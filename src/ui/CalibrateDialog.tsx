@@ -83,7 +83,7 @@ function Choose({ profile, onDraw, onAnswer, onClose }: {
         {sheet === 'each'
           ? 'Use a new sheet for each test, and put the pen above its starting corner.'
           : `Each test has its own place on one A4 sheet. Lay it ${sheet === 'upright' ? 'upright' : 'sideways'}, put the pen above its ` +
-            'starting corner, press Set corner, and leave the sheet there. Take a new sheet only to repeat a test.'}
+            'starting corner, press Set corner, and leave the sheet there.'}
       </p>
       {problem && <Banner variant="warn">{problem}</Banner>}
       {test('speed', '1. Speed', `Draws ${STRIP_SPEEDS.length} strips, each faster than the one before, to find how fast your plotter can draw well.`)}
