@@ -33,6 +33,7 @@ import { useSerial } from '../store/serial'
 import { usePlotSession } from '../store/plotSession'
 import { toast } from '../store/toast'
 import { SerialPlotCluster } from './PlotHUD'
+import { WORDMARK } from './wordmark'
 import { Button, IconButton, Menu, MenuItem, MenuSeparator } from './primitives'
 import { MOD_KEY } from './shortcuts'
 import { DocumentMenu } from './DocumentMenu'
@@ -67,6 +68,16 @@ export function LogoMark({ className }: { className?: string }) {
         strokeLinejoin="round"
       />
       <circle cx="236" cy="304" r="50" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** The app's name in its own single-stroke script font, as the plotter would draw it. */
+export function Wordmark({ className }: { className?: string }) {
+  const { width, height, d } = WORDMARK
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} height="30" className={className} role="img" aria-label="Pen Printer">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
@@ -183,10 +194,8 @@ export function Toolbar() {
 
       {/* Logo — hidden on the narrowest phones to give the doc name room. */}
       <div className="hidden items-center gap-2 sm:flex">
-        <LogoMark className="text-accent" />
-        <span className="hidden text-[15px] font-semibold tracking-tight lg:inline">
-          Pen Printer
-        </span>
+        <LogoMark className="text-accent lg:hidden" />
+        <Wordmark className="hidden text-accent lg:block" />
       </div>
 
       <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />

@@ -13,7 +13,7 @@ import { useUI } from '../store/ui'
 import { HelpDialog } from './HelpDialog'
 import { Banner, Button, IconButton } from './primitives'
 import { Toaster } from './Toaster'
-import { LogoMark } from './Toolbar'
+import { LogoMark, Wordmark } from './Toolbar'
 
 const LOADING_LABEL = {
   fetching: 'Fetching the shared document…',
@@ -145,8 +145,8 @@ export function ShareViewer() {
     <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden bg-bg text-text">
       <header className="flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
         <a href={location.pathname} className="flex shrink-0 items-center gap-2" title="Open Pen Printer">
-          <LogoMark className="text-accent" />
-          <span className="hidden text-[15px] font-semibold tracking-tight sm:inline">Pen Printer</span>
+          <LogoMark className="text-accent sm:hidden" />
+          <Wordmark className="hidden text-accent sm:block" />
         </a>
         <span className="mx-1 h-5 w-px bg-border" aria-hidden />
         <span className="min-w-0 truncate text-sm font-medium">{state.name.trim() || 'Untitled'}</span>
