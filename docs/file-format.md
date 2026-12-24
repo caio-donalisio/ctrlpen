@@ -58,3 +58,11 @@ pattern and compatibility rules:
 
 - `{"kind": "kurvengefahr/profiles", "schemaVersion": ..., "profiles": [...]}` - saved machine
   profiles (the ⋯ beside Profile).
+
+## Machine commands in opened files
+
+A document carries its machine profile, including start, end and pause commands that go to the plotter
+unchanged. When you open a `.kgz` file, they are kept only if they match a preset or a profile you have
+saved; otherwise the preset's are used, and the app says so. Speeds, sizes and pen heights are kept, so check
+Plotter settings before you print a file from someone else. Importing a profile keeps its commands: import
+only profiles you trust.

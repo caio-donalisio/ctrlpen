@@ -2,7 +2,7 @@ name: CI
 
 # Every push to main: full build (tsc + vite, catches what manual deploys would otherwise hit),
 # the vitest suite (live hardware tests self-skip without EBB_DEVICE/GRBL_DEVICE), and the
-# crate's native cargo tests + rustfmt/clippy. Deploys are manual (deploy.yml, workflow_dispatch).
+# crate's native cargo tests + rustfmt/clippy.
 on:
   push:
     branches: [main]
@@ -39,6 +39,8 @@ jobs:
       - run: npm ci
       - run: npm run build # prebuild → build:wasm, then tsc + vite build
       - run: npm test # vitest; needs crate/pkg from the build step
+      - run: pip install uv && uv run pytest -q
+        working-directory: print-helper
       - run: cargo fmt --manifest-path crate/Cargo.toml --check
       - run: cargo clippy --manifest-path crate/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --manifest-path crate/Cargo.toml

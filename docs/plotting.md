@@ -44,6 +44,8 @@ property, not an element: it makes motion but no mark.
 
 ## Preview
 
+![The preview with its timeline](images/preview.png)
+
 Preview (the toolbar's play button) shows the exact toolpath: every stroke in plot order, travels
 included, with a scrubbable timeline and a moving pen playhead. It is
 the same geometry and the same ordering the machine will get, so surprises show up here, not on

@@ -1,5 +1,7 @@
 # The editor
 
+![The editor with a printed page](images/editor.png)
+
 The canvas is the machine's bed at true scale: one canvas unit is one millimeter, and the page
 outline is exactly the plottable area of the selected [machine profile](machines.md). What you
 compose is what plots - the same geometry drives the screen, the preview, and the output.

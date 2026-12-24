@@ -1,0 +1,106 @@
+# Getting started
+
+From nothing to the first drawing. You need a pen plotter with a USB cable, a Windows 10 or 11
+computer, and Edge or Chrome.
+
+## 1. Install the tools
+
+CtrlPen has no ready-made download yet, so these are needed to build it. In PowerShell:
+
+```powershell
+winget install -e --id Git.Git
+winget install -e --id OpenJS.NodeJS.LTS
+winget install -e --id Rustlang.Rustup
+winget install -e --id astral-sh.uv
+```
+
+Rust on Windows also needs Microsoft's C++ Build Tools. If you don't have them, get them from
+[Microsoft](https://visualstudio.microsoft.com/visual-cpp-build-tools/) and choose **Desktop
+development with C++**. Then open a new PowerShell window and run:
+
+```powershell
+rustup target add wasm32-unknown-unknown
+npm install -g wasm-pack
+```
+
+Do you use WSL? You can build there instead, and run only the installer from Windows. That is how
+CtrlPen is developed; building directly on Windows has not been tried yet.
+
+## 2. Build and install
+
+```powershell
+git clone https://github.com/caio-donalisio/ctrlpen.git
+cd ctrlpen
+npm install
+npm run build
+powershell -ExecutionPolicy Bypass -File .\print-helper\windows\install.ps1
+```
+
+The installer asks two things:
+
+- **Name**: what the print dialog will show, such as `AX4 Plotter`.
+- **Machine preset**: the type of plotter.
+
+| Preset | For |
+| --- | --- |
+| `ax4` | AX4 |
+| `4xidraw` | 4xiDraw |
+| `eleksdraw` | EleksDraw |
+| `grbl-plotter` | Any other GRBL plotter |
+| `axidraw-v3` | AxiDraw V3 and compatible |
+
+Windows then asks for administrator approval, only to add the printer. The print helper starts with
+Windows from now on.
+
+## 3. Print a page
+
+Open any document, press Ctrl+P, choose your plotter, and print. The page opens in CtrlPen. Nothing
+moves yet.
+
+An A4 page is turned to fit the plotter. Click the small page icon with a green arrow, beside the zoom,
+to read it upright. This changes only the view.
+
+## 4. Connect
+
+Close any other program that uses the plotter, such as Candle. In the side panel, press **Connect
+plotter...** and pick the port. It is often listed as "USB Serial". A green dot and the
+firmware's name appear when it works.
+
+## 5. Test the pen
+
+Open **Plotter settings...** and use the pen test to raise and lower the pen. If it moves the wrong way
+or not far enough, change **Up** and **Down** and test again. Then clamp the pen so that it is clear of the
+paper when up, and touches it when down.
+
+![Plotter settings, with bed size, speeds and pen heights](images/settings.png)
+
+Check that **Bed W** and **Bed H** match how far your plotter can really travel. They are what stops a
+drawing from running into the frame.
+
+## 6. Place the paper
+
+Most small plotters can't find out where the pen is, so you show them:
+
+1. Tape the sheet down, square to the plotter.
+2. Move the pen by hand to just above the paper's starting corner, the one with the black dot on the
+   screen.
+3. Press **Set corner**.
+4. Press **Trace paper outline**. The raised pen goes around the edge of the sheet and comes back.
+
+![The question asked before the outline is traced, saying how far the pen will go](images/outline.png)
+
+If the pen doesn't follow the edge, straighten the sheet and trace again.
+
+## 7. Print
+
+Press **Print**, and stay beside the plotter the first time. You can pause or stop from the bar at the
+bottom. After the last line of a page, CtrlPen asks for a new sheet if there are more.
+
+![A print in progress](images/printing.png)
+
+## Next
+
+- [Get better lines](troubleshooting.md#the-lines-are-not-sharp)
+- [Print in several colors](plotting.md#pens-and-pressure)
+- [Print without a click, and add more plotters](../print-helper/README.md)
+- [Update or remove CtrlPen](../print-helper/README.md#install)

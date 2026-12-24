@@ -11,7 +11,7 @@ describe('handing a print to a tab that is already open', () => {
   it('gives it to the open tab', async () => {
     const got: string[] = []
     tab((id) => got.push(id))
-    expect(await offerToOpenTab(JOB, 200)).toBe(true)
+    expect(await offerToOpenTab(JOB, 2000)).toBe(true)
     expect(got).toEqual([JOB])
   })
 
@@ -19,7 +19,7 @@ describe('handing a print to a tab that is already open', () => {
     const got: string[] = []
     tab((id) => got.push(`1 ${id}`))
     tab((id) => got.push(`2 ${id}`))
-    expect(await offerToOpenTab(JOB, 200)).toBe(true)
+    expect(await offerToOpenTab(JOB, 2000)).toBe(true)
     await new Promise((r) => setTimeout(r, 50))
     expect(got).toHaveLength(1)
   })

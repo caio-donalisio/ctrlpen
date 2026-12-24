@@ -1,11 +1,13 @@
 # Print helper
 
-Adds a Windows printer for each pen plotter. Print to it from any app, and the page opens in Pen
-Printer as strokes, ready to check and plot. Nothing is plotted until you press Print.
+Adds a Windows printer for each pen plotter. Print to it from any app, and the page opens in
+CtrlPen as strokes, ready to check and plot. Nothing is plotted until you press Print.
 
 It is a separate program from the app and is licensed under the [MIT license](LICENSE).
 
 ## Install
+
+For the whole setup, step by step, see [Getting started](../docs/getting-started.md).
 
 You need Windows 10 or 11, Edge or Chrome, and [uv](https://docs.astral.sh/uv/). Build the app with
 `npm run build`, then in PowerShell, from the `windows` folder:

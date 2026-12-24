@@ -100,6 +100,8 @@ export function DocumentMenu() {
         toast.error('That file is not a valid CtrlPen document.')
         return
       }
+      if (res.droppedCommands)
+        toast.info("The file's own start, end and pause commands were left out. Check Plotter settings before you print.")
     } catch {
       toast.error('Could not read that file.')
     }

@@ -1,52 +1,94 @@
 # CtrlPen
 
-Press Ctrl+P, get pen on paper. CtrlPen adds your pen plotter to the Windows print dialog: print
-from Word, a browser, or any other app, and the page is drawn in ink.
+**Press Ctrl+P, get pen on paper.** CtrlPen turns a pen plotter into a Windows printer: print from
+Word, a browser, or any other app, and the page is drawn in ink.
 
-- **Print from any Windows app.** The [print helper](print-helper/README.md) turns each page into
-  pen strokes, keeps the layout, and opens it in the app, ready to plot. Text becomes single
-  lines and photos become hatching.
-- **Several plotters.** Each one is its own printer in Windows, with its own
-  [machine profile](docs/machines.md).
-- **Automatic plotting**, if you want it: a countdown starts the plot, and you are asked for a new
-  sheet between pages.
-- **Made for real paper.** Trace the outline of the sheet with the pen raised to check its
-  position, see where the pen is while it draws, pause, and resume a plot that was cut short.
-- **Draw your own pages.** Text, SVG and DXF files, and photos in
-  ten line styles, with hatch fills and effects.
+![A printed page in CtrlPen: single-line text, flowers and a hatched bar chart, split between four pens](docs/images/editor.png)
 
-Plots live over USB on GRBL 0.9 or 1.1 and AxiDraw-style machines, in Edge or Chrome. For anything
-else, download the G-code. Your documents stay on your computer.
+[Get started](docs/getting-started.md) | [User guide](docs/README.md) |
+[Troubleshooting](docs/troubleshooting.md) | [Contributing](CONTRIBUTING.md)
 
-So far, printing has been tried on one real plotter, an AX4 with GRBL 0.9.
+## What it does
 
-## Install
+- **Prints from any Windows app.** Each plotter appears in the print dialog. Text becomes single pen
+  lines, filled areas become hatching, and scanned line drawings such as sheet music are traced.
+- **Splits colors between pens.** Choose how many pens to use, and CtrlPen suggests which ones and
+  stops for each change.
+- **Checks the paper first.** The raised pen traces the edge of the sheet, so you can straighten it
+  before any ink goes down.
+- **Shows the pen as it draws.** Follow the position and time left, pause, and resume a print that was
+  cut short.
+- **Handles several pages and plotters.** It asks for a new sheet between pages, and each plotter has
+  its own printer and settings.
+- **Lets you change the page.** Crop, move, scale, add text, import SVG, DXF and images, and choose the
+  fill pattern.
 
-You need Windows, [uv](https://docs.astral.sh/uv/), Node.js, and Rust with the
-`wasm32-unknown-unknown` target and `wasm-pack`.
+Your documents stay on your computer: everything runs locally, in Edge or Chrome.
 
-```bash
+| Preview the pen's path | Follow the print |
+| --- | --- |
+| ![The preview, with a timeline showing how much of the page is drawn](docs/images/preview.png) | ![A print in progress, with a cross at the pen's position](docs/images/printing.png) |
+
+*The screenshots use a simulated plotter.*
+
+## Will it work with my plotter?
+
+| Plotter | How it prints | Tried on a real one? |
+| --- | --- | --- |
+| GRBL 0.9 or 1.1 (AX4, EleksDraw, 4xiDraw, homemade) | Live over USB, or as a G-code file | Yes: one AX4 with GRBL 0.9 |
+| AxiDraw and iDraw (EBB board) | Live over USB | Not with CtrlPen |
+| Other G-code machines, such as a 3D printer holding a pen | As a G-code file | Not with CtrlPen |
+
+CtrlPen is young. Stay beside the plotter for the first prints, ready to switch it off. Reports from
+other machines are very welcome.
+
+## Quick start
+
+You need Windows 10 or 11, Edge or Chrome, and [the build tools](docs/getting-started.md#1-install-the-tools).
+There is no ready-made download yet, so you build it once:
+
+```powershell
+git clone https://github.com/caio-donalisio/ctrlpen.git
+cd ctrlpen
 npm install
 npm run build
+powershell -ExecutionPolicy Bypass -File .\print-helper\windows\install.ps1
 ```
 
-Then follow the [print helper's instructions](print-helper/README.md) to add your plotter.
+The installer asks for your plotter's name and type, and Windows asks for administrator approval to
+add the printer. Then print something to it: the page opens in CtrlPen, and nothing moves until you
+press **Print**.
 
-The [docs](docs/) cover [the editor](docs/editor.md), [elements](docs/elements.md),
-[effects](docs/effects.md), [plotting](docs/plotting.md), [machines](docs/machines.md), the
-[`.kgz` file format](docs/file-format.md), and the [browser API](docs/browser-api.md).
+[Getting started](docs/getting-started.md) goes through it step by step, up to the first drawing.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Any Windows app] -->|Ctrl+P| B[Windows printer]
+  B -->|PDF| C[Print helper]
+  C -->|pen strokes| D[CtrlPen in the browser]
+  D -->|USB| E[Plotter]
+```
+
+| Folder | What is in it |
+| --- | --- |
+| `src/` | The app: React and TypeScript |
+| `crate/` | The geometry: Rust compiled to WebAssembly |
+| `print-helper/` | The Windows printer and PDF conversion: Python and PowerShell |
+| `docs/` | The user guide |
 
 ## Development
 
 ```bash
-npm run dev        # builds the wasm crate, then starts Vite
-npm run build:wasm # after a change in crate/
+npm run dev         # builds the geometry, then starts the app
+npm run build:wasm  # after a change in crate/
 npm test
 cargo test --manifest-path crate/Cargo.toml
+cd print-helper && uv run pytest
 ```
 
-The app is client-only React. The geometry is Rust compiled to WebAssembly (`crate/`). The print
-helper is Python and talks to the app only over a local web address and `.kgz` files.
+See [Contributing](CONTRIBUTING.md) before you open a pull request.
 
 ## Credits and license
 
@@ -56,4 +98,5 @@ and the plotting pipeline are Kurvengefahr's. CtrlPen adds printing, and leaves 
 handwriting synthesis, share links, Logo programs, 3D models, generative patterns, and the Prusa presets.
 
 Licensed under the [GNU GPL v2.0](LICENSE) (GPL-2.0-only), except the
-[print helper](print-helper/LICENSE), which is MIT.
+[print helper](print-helper/LICENSE), which is MIT. The outline fonts are
+[DejaVu](crate/fonts/LICENSE-DejaVu.txt), and the single-line fonts are the Hershey fonts.

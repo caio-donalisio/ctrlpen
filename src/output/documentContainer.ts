@@ -6,9 +6,11 @@ import { exportDocumentContainer, parseDocumentContainer, type ContainerImage } 
 import { BLOB_PARAM_KEYS, getImageBlob, putImageBlob, referencedImageIds } from '../store/images'
 import { useDocuments } from '../store/documents'
 import { useDoc } from '../store/document'
+import { useLibrary } from '../store/library'
+import { withKnownCommands } from '../store/startCommands'
 import { documentFile, CURRENT_DOC_SCHEMA, type DocSnapshot, type StoredDoc } from '../store/persistence/schema'
 
-export type ImportDocumentResult = { status: 'ok' } | { status: 'unsupported' | 'invalid'; message: string }
+export type ImportDocumentResult = { status: 'ok'; droppedCommands: boolean } | { status: 'unsupported' | 'invalid'; message: string }
 
 /** Rewrite each element's blob-referencing params (`BLOB_PARAM_KEYS`) through `idMap` (import
  *  re-mints blob ids). */
@@ -52,8 +54,9 @@ export async function importDocumentContainer(file: Blob): Promise<ImportDocumen
   const res = await parseDocumentContainer(file)
   if (res.status !== 'ok') return res
   const { name, snapshot } = await stageContainerImport(res.value)
-  useDocuments.getState().loadImported(name, snapshot)
-  return { status: 'ok' }
+  const { profile, dropped } = withKnownCommands(snapshot.profile, useLibrary.getState().customProfiles)
+  useDocuments.getState().loadImported(name, { ...snapshot, profile })
+  return { status: 'ok', droppedCommands: dropped }
 }
 
 /** The active document as its file envelope — the same JSON as `document.json` inside a `.kgz`. */

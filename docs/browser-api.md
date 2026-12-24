@@ -18,7 +18,7 @@ machine's own origin.
 ## Documents
 
 - `importDocument(data)` - import a `.kgz` container (as `ArrayBuffer`, `Uint8Array`, or `Blob`)
-  as a new document and bind this tab to it. Resolves to `{status: 'ok'}` or
+  as a new document and bind this tab to it. Resolves to `{status: 'ok', droppedCommands}` or
   `{status: 'invalid' | 'unsupported', message}`; never throws.
 - `exportDocument()` - the active document as a `.kgz` `Blob`, referenced image blobs included.
 - `getDocument()` - the active document as plain JSON: the same envelope as `document.json` inside

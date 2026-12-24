@@ -3,6 +3,9 @@
 The user manual. The [README](../README.md) has the quick feature tour; these pages cover how the
 app actually works, aimed at someone comfortable with vector tools and plotters.
 
+New here? Start with [Getting started](getting-started.md). If something goes wrong, see
+[Troubleshooting](troubleshooting.md).
+
 Using the app:
 
 - [The editor](editor.md) - documents, the canvas, tools, selection, node editing, the inspector,

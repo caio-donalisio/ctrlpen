@@ -1,4 +1,4 @@
-# Contributing to Kurvengefahr
+# Contributing to CtrlPen
 
 Thanks for your interest! A few house rules - some of them a little unusual - so expectations
 are clear up front.
@@ -33,7 +33,8 @@ mean a gouged bed, a torn page, or a plotter walking off its rails.
 
 - `CLAUDE.md` and the module headers document the architecture and its invariants - read the
   header of a subsystem before changing it (this applies to humans and AI agents alike).
-- Build and test: `npm run dev`, `npm test`, and `cargo test` in `crate/`. See the
+- Build and test: `npm run dev`, `npm test`, `cargo test` in `crate/`, and `uv run pytest` in
+  `print-helper/`. See the
   [README](README.md) for prerequisites.
-- License: [GPL-2.0-only](LICENSE). By contributing you agree to license your contribution under
+- License: [GPL-2.0-only](LICENSE), and [MIT](print-helper/LICENSE) for `print-helper/`. By contributing you agree to license your contribution under
   the same terms.
