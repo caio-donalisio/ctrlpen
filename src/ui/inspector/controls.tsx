@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react'
 import { useDoc } from '../../store/document'
 import { Field, controlClass, cx } from '../primitives'
+import { SpinButtons } from '../SpinButtons'
+import { stepped } from '../spin'
 
 // Display value rounded to a sensible number of decimals (full precision is still stored and
 // editable — this only affects what's shown when not actively typing). mm/degrees/scale read fine at
@@ -43,15 +45,17 @@ export function Num({
     if (!focused) setText(display(value, dec))
   }, [value, focused, dec])
 
-  const stepBy = (dir: number) => {
-    const base = Number.isFinite(parseFloat(text)) ? parseFloat(text) : value
-    const next = Number(((Number.isFinite(base) ? base : 0) + dir * step).toFixed(6))
-    setText(String(next))
+  const stepBy = (dir: 1 | -1) => {
+    // While typing, go on from what is in the field; otherwise the field follows the value.
+    const typed = focused ? parseFloat(text) : NaN
+    const next = stepped(Number.isFinite(typed) ? typed : value, dir, step)
+    if (focused) setText(String(next))
     onChange(next)
   }
 
   return (
     <Field label={label} title={title}>
+      <div className="flex min-w-0 items-center">
       <input
         type="text"
         inputMode="decimal"
@@ -74,6 +78,8 @@ export function Num({
           }
         }}
       />
+      <SpinButtons label={label} onStep={stepBy} />
+      </div>
     </Field>
   )
 }
@@ -119,6 +125,12 @@ export function SliderNum({
     const n = parseFloat(raw)
     if (Number.isFinite(n)) onChange(clampNum(n))
   }
+  const stepBy = (dir: 1 | -1) => {
+    const typed = focused ? parseFloat(text) : NaN
+    const next = clampNum(stepped(Number.isFinite(typed) ? typed : value, dir, step))
+    if (focused) setText(display(next, dec))
+    onChange(next)
+  }
   const sliderVal = Math.min(max, Math.max(min, value))
 
   return (
@@ -134,6 +146,7 @@ export function SliderNum({
           disabled={disabled}
           onChange={(e) => onChange(clampNum(parseFloat(e.target.value)))}
         />
+        <div className="flex shrink-0 items-center">
         <input
           type="text"
           inputMode="decimal"
@@ -149,7 +162,14 @@ export function SliderNum({
             setText(e.target.value)
             commit(e.target.value)
           }}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+            e.preventDefault()
+            stepBy(e.key === 'ArrowUp' ? 1 : -1)
+          }}
         />
+        <SpinButtons label={label} onStep={stepBy} disabled={disabled} />
+        </div>
       </div>
     </Field>
   )

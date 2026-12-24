@@ -12,6 +12,8 @@ import { useViewTurn } from '../store/viewTurn'
 import { TurnView } from './icons'
 import { PlotHUD } from './PlotHUD'
 import { IconButton } from './primitives'
+import { SpinButtons } from './SpinButtons'
+import { stepped } from './spin'
 import { toMachine } from '../core/pipeline/toMachine'
 import { penOffsetOf } from '../core/types'
 
@@ -116,6 +118,7 @@ function SnapControl() {
         <input type="checkbox" className="h-3.5 w-3.5" checked={grid} onChange={(e) => s.setGrid(e.target.checked)} />
         Grid
       </label>
+      <span className="flex items-center">
       <input
         type="number"
         value={gridSize}
@@ -126,6 +129,8 @@ function SnapControl() {
         title="Grid size (mm)"
         aria-label="Grid size in millimetres"
       />
+      <SpinButtons label="grid size" onStep={(dir) => s.setGridSize(stepped(gridSize, dir, 0.5, 0.5))} />
+      </span>
     </span>
   )
 }

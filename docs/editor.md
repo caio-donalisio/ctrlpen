@@ -70,6 +70,9 @@ and is remembered for the next prints. Dark areas stay denser than light ones. T
 area, use the Fill section in its properties; page fill options then leave it alone. Photos have their own drawing methods, shown when one
 is selected.
 
+Number fields have small up and down buttons: click for one step, hold to keep going. The arrow keys do the
+same while typing.
+
 Above the selection sit the plotter's profile, its connection and automatic plotting. The
 **Plotter settings** button, at the bottom, opens the rest of the machine profile
 ([machines](machines.md)). Changes there take effect with Apply or OK.
