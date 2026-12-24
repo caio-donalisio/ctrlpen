@@ -65,6 +65,13 @@ moves slowly around the edge of the sheet and returns. If it doesn't follow the 
 the sheet, put the pen back on the corner, and trace again. When it does, press Plot without moving
 the pen or the paper. The outline has the size of the printed page, or A4 for other documents.
 
+### Go on after a stop (GRBL)
+
+If a plot is stopped, or the page is reloaded or loses the plotter, **Resume** appears beside Plot
+for that document. Leave the sheet where it is, put the raised pen exactly on its starting corner,
+and press Resume: it draws the last few millimetres again and goes on. You can change speed or pen
+heights first, but not the drawing.
+
 Machine-specific behavior - homing, pen actuation, pausing semantics - is covered in
 [machines](machines.md).
 

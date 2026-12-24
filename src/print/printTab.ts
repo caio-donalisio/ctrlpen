@@ -148,6 +148,17 @@ const machine: AutoPlotMachine = {
 /** The Plot button: this page, then the rest of its print. */
 export const plotFromHere = (): Promise<void> => whileWorking(() => plotPages(machine))
 
+/** The Resume button: the rest of a page that was cut short, then the rest of its print. */
+export function resumeFromHere(): Promise<void> {
+  let resume = true
+  const plot = () => {
+    const result = usePlotSession.getState().start({ resume })
+    resume = false
+    return result
+  }
+  return whileWorking(() => plotPages({ ...machine, plot }))
+}
+
 async function handlePrint(job: PrintedJob, newTab: boolean): Promise<void> {
   const auto = useAutoPlot.getState()
   // In a tab that was already connected, the user chose the port.

@@ -21,6 +21,7 @@ import { usePreview } from './preview'
 import { useDocuments } from './documents'
 import { outlineProfile, outlineTape, OUTLINE_SPEED } from '../print/outline'
 import { paperOf, placePaper } from '../print/paper'
+import { clearProgress, progressOf, resumeTape, saveProgress, tapeSignature } from '../print/resume'
 import { useTools } from './tools'
 import { toast } from './toast'
 
@@ -46,8 +47,9 @@ interface PlotSessionStore {
   etaMs: number | null
   currentPen: number
   prompt: PlotPrompt | null
-  /** Resolves to how the plot ended, or null if it never ran or failed (the user is told why). */
-  start: () => Promise<'done' | 'cancelled' | null>
+  /** Resolves to how the plot ended, or null if it never ran or failed (the user is told why).
+   *  `resume` goes on where this document's last plot was cut short (GRBL only). */
+  start: (opts?: { resume?: boolean }) => Promise<'done' | 'cancelled' | null>
   /** Follow the paper's edge with the pen up, from where the pen is now (GRBL only). */
   traceOutline: () => Promise<void>
   pause: () => void
@@ -59,6 +61,8 @@ interface PlotSessionStore {
 
 let run: PlotDriver | null = null
 let promptResolve: ((go: boolean) => void) | null = null
+
+const SAVE_PROGRESS_MS = 250
 
 const blockUnload = (e: BeforeUnloadEvent) => e.preventDefault()
 
@@ -118,7 +122,7 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
   currentPen: 0,
   prompt: null,
 
-  start: async () => {
+  start: async ({ resume = false } = {}) => {
     if (get().phase !== 'idle') return null
     const { elements, profile, fiducial } = useDoc.getState()
     const ebb = currentEbb()
@@ -131,6 +135,7 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
     }
     set({ phase: 'planning', done: 0, total: 0, etaMs: null, prompt: null })
     let stopPlayhead: (() => void) | null = null
+    let onDone = () => {}
     try {
       const out = await runPipeline(elements, profile, fiducial)
       const empty =
@@ -170,8 +175,24 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
           },
         })
       } else if (out.kind === 'grbl' && profile.kind === 'grbl' && grbl) {
-        const { tape } = out
-        set({ total: tape.totalDist, currentPen: tape.pen[0] ?? 0, phase: 'plotting' })
+        const docId = useDocuments.getState().activeId
+        const signature = tapeSignature(out.tape)
+        const saved = resume ? progressOf(docId) : null
+        if (resume && saved?.signature !== signature) {
+          toast.error('This drawing has changed since it was stopped, so it can only be plotted from the start.')
+          return null
+        }
+        const tape = saved ? resumeTape(out.tape, saved.dist) : out.tape
+        let savedAt = 0
+        const keepProgress = (mm: number) => {
+          const now = performance.now()
+          if (now - savedAt < SAVE_PROGRESS_MS) return
+          savedAt = now
+          saveProgress(docId, { dist: mm, total: tape.totalDist, signature })
+        }
+        if (!saved) clearProgress(docId)
+        onDone = () => clearProgress(docId)
+        set({ total: tape.totalDist, done: tape.dist[0], currentPen: tape.pen[0] ?? 0, phase: 'plotting' })
         const playhead = startGrblPlayhead()
         stopPlayhead = playhead.stop
         // ETA from the observed plot rate (EMA over position reports) — pause gaps are skipped,
@@ -192,6 +213,7 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
             lastT = now
             lastD = mm
             playhead.onDist(mm)
+            keepProgress(mm)
             set({ done: mm, etaMs: rate > 0 ? (tape.totalDist - mm) / rate : null })
           },
         })
@@ -201,7 +223,10 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
       }
 
       const result = await run.run()
-      if (result === 'done') toast.success('Plot finished.')
+      if (result === 'done') {
+        onDone()
+        toast.success('Plot finished.')
+      }
       else toast.info('Plot stopped — the pen returned home.')
       return result
     } catch (e) {

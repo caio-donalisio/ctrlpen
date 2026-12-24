@@ -2,11 +2,13 @@
 // plot HUD — a bottom-of-canvas transport bar (same slot and styling as the preview transport)
 // with progress + ETA + current pen + pause/stop, plus the operator-prompt modal (fiducial
 // alignment / pen swaps have no LCD to pause on; the app is the operator interface).
-import { Pause, Play, Printer, Scan, Square } from 'lucide-react'
+import { Pause, Play, Printer, Scan, Square, StepForward } from 'lucide-react'
 import { confirmDialog } from '../store/dialogs'
 import { useDoc } from '../store/document'
 import { usePlotSession } from '../store/plotSession'
-import { plotFromHere } from '../print/printTab'
+import { plotFromHere, resumeFromHere } from '../print/printTab'
+import { progressOf } from '../print/resume'
+import { useDocuments } from '../store/documents'
 import { useSerial } from '../store/serial'
 import { validateProfile } from '../core/profileValidation'
 import { PenPosition } from './PenPosition'
@@ -28,6 +30,7 @@ const PHASE_LABEL: Record<string, string> = {
  *  the transport bar ({@link PlotHUD}) owns the controls, so this renders nothing. */
 export function SerialPlotCluster() {
   const phase = usePlotSession((s) => s.phase)
+  const docId = useDocuments((s) => s.activeId)
   const connected = useSerial((s) => s.connected)
   const elements = useDoc((s) => s.elements)
   const profileInvalid = useDoc((s) => validateProfile(s.profile).length > 0)
@@ -37,6 +40,18 @@ export function SerialPlotCluster() {
 
   if (phase !== 'idle') return null
 
+  const stopped = kind === 'grbl' ? progressOf(docId) : null
+  const resume = async () => {
+    const ok = await confirmDialog({
+      title: 'Resume plot',
+      message:
+        'Keep the same sheet in place and put the pen, raised, exactly above its starting corner. ' +
+        'After Stop it is already there. After a reload or a lost connection, move it back by hand with the plotter ' +
+        'switched off, then switch it on and connect again.',
+      confirmLabel: 'Resume',
+    })
+    if (ok) await resumeFromHere()
+  }
   const machine = kind === 'axidraw' ? 'AxiDraw' : 'plotter'
   const parkHint =
     kind === 'axidraw'
@@ -60,6 +75,17 @@ export function SerialPlotCluster() {
         >
           <Scan size={15} />
           <span className="hidden lg:inline">Trace paper outline</span>
+        </Button>
+      )}
+      {stopped && (
+        <Button
+          onClick={() => void resume()}
+          disabled={disabled}
+          aria-label="Resume plot"
+          title={connected ? 'Go on where this plot stopped' : 'Connect the plotter in Machine settings to go on'}
+        >
+          <StepForward size={15} />
+          <span className="hidden sm:inline">Resume at {Math.floor((stopped.dist / stopped.total) * 100)}%</span>
         </Button>
       )}
       <Button
