@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^[a-z0-9-]{1,40}$')][string]$Id,
     [Parameter(Mandatory)][ValidatePattern('^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,59}$')][string]$Name,
-    [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9-]{1,80}$')][string]$Preset
+    [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9-]{1,80}$')][string]$Preset,
+    [ValidateSet('A4', 'Letter', 'A3', 'A5')][string]$Paper = 'A4'
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
@@ -20,4 +21,6 @@ if ($plotters | Where-Object { $_.id -cne $Id -and $_.name -eq $Name }) {
 Invoke-PrinterAdmin -Action add -Id $Id -Name $Name
 $entry = [pscustomobject]@{ id = $Id; name = $Name; preset = $Preset }
 Write-Plotters (@($plotters | Where-Object { $_.id -cne $Id }) + $entry)
+# Windows starts new PDF printers on Letter in some regions, which would misplace every page.
+Set-PrintConfiguration -PrinterName $Name -PaperSize $Paper
 Write-Host "'$Name' is ready in the Windows print dialog."
