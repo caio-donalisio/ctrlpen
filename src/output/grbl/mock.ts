@@ -79,6 +79,18 @@ export class MockGrbl implements LineTransport {
     this.lineCb(this.old ? 'ALARM: Hard/soft limit' : `ALARM:${code}`)
   }
 
+  /** The board restarts by itself (a dip in its power, interference): it forgets what it was sent and
+   *  counts from zero wherever it stands. `noise` arrives just before the banner. */
+  restart(noise = ''): void {
+    const banner = this.opts.banner ?? `Grbl ${this.old ? '0.9i' : '1.1h'} ['$' for help]`
+    this.reset(false)
+    this.wpos = { x: 0, y: 0, z: 0 }
+    setTimeout(() => this.lineCb(noise + banner), 1)
+  }
+
+  /** Lose the next `ok`, as a disturbed cable can. */
+  loseAck = false
+
   /** Simulate the USB cable being yanked. */
   unplug(): void {
     if (this.dead) return
@@ -127,6 +139,10 @@ export class MockGrbl implements LineTransport {
       this.unackedBytes -= line.length + 1
       this.inFlight--
       if (this.opts.bufferedMoveMs === undefined) this.trackPosition(line)
+      if (this.loseAck) {
+        this.loseAck = false
+        return
+      }
       for (const reply of this.replyTo(line)) this.lineCb(reply)
     })
   }
@@ -195,7 +211,7 @@ export class MockGrbl implements LineTransport {
     }, 0)
   }
 
-  private reset(): void {
+  private reset(banner = this.opts.bannerOnReset !== false): void {
     if (this.old && this.held && this.holdReports <= DECEL_MM.length) this.resetWhileMoving = true
     this.generation++ // pending acks are discarded
     this.unackedBytes = 0
@@ -203,7 +219,7 @@ export class MockGrbl implements LineTransport {
     this.moving = 0
     this.held = false
     this.buffer = ''
-    if (this.opts.bannerOnReset !== false) this.boot()
+    if (banner) this.boot()
   }
 
   onLine(cb: (line: string) => void): void {

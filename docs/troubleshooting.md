@@ -18,6 +18,19 @@ The plotter counts from where the pen was when the job started. Put the pen on t
 press **Set corner**, and trace the outline before printing. Do it again after switching the plotter off
 or moving the pen by hand. Check **Bed W** and **Bed H** in Plotter settings too.
 
+## The print stops in the middle
+
+CtrlPen says why it stopped. The usual causes:
+
+- **"The plotter restarted by itself"**: its power dipped, often when the pen motor moves. Use the plotter's
+  own power supply, not only USB, and check that its plug sits firmly. Keep the USB cable away from the motors.
+- **"Data was lost" or "stopped answering"**: try a short, good USB cable, plugged into the computer
+  and not into a hub.
+- **"Disconnected"**: the cable came loose, or the computer went to sleep.
+
+To go on, leave the sheet where it is. Move the pen back to the paper's starting corner with the plotter
+switched off, switch it on, connect, press **Set corner**, and then **Resume**.
+
 ## The lines are not sharp
 
 Try these in order, with a small test drawing:

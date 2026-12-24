@@ -265,6 +265,8 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
         onDone()
         toast.success('Print finished.')
       }
+      else if (run instanceof GrblRun && !run.atStart)
+        toast.error('Print stopped, but the pen could not go back to its corner. Put it back before you print or resume.')
       else toast.info('Print stopped — the pen returned home.')
       return result
     } catch (e) {
