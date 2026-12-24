@@ -13,7 +13,7 @@ import {
   FlipHorizontal,
   FlipVertical,
   Copy,
-} from 'lucide-react'
+} from '../icons'
 import type { ClipParams } from '../../elements/clip'
 import { useDoc, type AlignEdge } from '../../store/document'
 import { useUI } from '../../store/ui'

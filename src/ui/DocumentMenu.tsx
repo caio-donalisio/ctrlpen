@@ -4,7 +4,7 @@
 // boundary) the whole thing collapses to one icon button: the title moves inside the menu as a
 // tap-to-rename row, freeing toolbar width for the plot controls.
 import { useEffect, useState } from 'react'
-import { ChevronDown, FilePlus, Copy, Trash2, Upload, Download, FileText, FolderOpen, Pencil, Printer, Save } from 'lucide-react'
+import { ChevronDown, FilePlus, Copy, Trash2, Upload, Download, FileText, FolderOpen, Pencil, Printer, Save } from './icons'
 import { importContentFile } from '../canvas/importImage'
 import { useExportDialog } from '../store/exportDialog'
 import { printDocument } from '../output/print'

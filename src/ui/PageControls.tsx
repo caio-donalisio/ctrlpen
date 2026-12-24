@@ -1,5 +1,5 @@
 // The pages of a print: previous, next, and which other pages to draw on this one's sheet.
-import { Check, ChevronLeft, ChevronRight, Layers } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Layers } from './icons'
 import { layersOn, withLayer, withoutLayer } from '../print/pages'
 import { pagesOf } from '../print/paper'
 import { useAutoPlot } from '../store/autoPlot'

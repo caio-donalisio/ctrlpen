@@ -2,7 +2,7 @@
 // plot HUD, which takes over the status bar while a plot runs,
 // with progress + ETA + current pen + pause/stop, plus the operator-prompt modal (fiducial
 // alignment / pen swaps have no LCD to pause on; the app is the operator interface).
-import { Pause, Play, Printer, Scan, Square, StepForward } from 'lucide-react'
+import { Pause, Play, Printer, Scan, Stop, StepForward } from './icons'
 import { confirmDialog } from '../store/dialogs'
 import { useDoc } from '../store/document'
 import type { PromptKind } from '../output/session'
@@ -170,7 +170,7 @@ export function PlotHUD() {
           if (ok) s.cancel()
         }}
       >
-        <Square size={14} />
+        <Stop size={14} />
       </IconButton>
       {prompt && <OperatorPrompt kind={prompt.kind} penName={pens.find((p) => p.id === prompt.pen)?.name} />}
     </div>

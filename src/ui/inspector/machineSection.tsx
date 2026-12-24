@@ -14,7 +14,7 @@ import {
   RefreshCw,
   Printer,
   Cable,
-} from 'lucide-react'
+} from '../icons'
 import { useDoc } from '../../store/document'
 import { confirmDialog, promptDialog } from '../../store/dialogs'
 import { toast } from '../../store/toast'

@@ -1,5 +1,5 @@
 // Non-destructive effect stack editor for the selected element.
-import { Trash2, ArrowUp, ArrowDown, Dices, Stamp } from 'lucide-react'
+import { Trash2, ArrowUp, ArrowDown, Dices, Stamp } from '../icons'
 import { useDoc } from '../../store/document'
 import type { EffectSpec, EffectType } from '../../core/types'
 import { EFFECT_DEFS, effectDef, defaultEffect } from '../../effects/registry'

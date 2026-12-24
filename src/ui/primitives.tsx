@@ -9,6 +9,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from 'react'
+import { X } from './icons'
 import { useWindowDrag } from './windowDrag'
 
 /** Tiny classname joiner (drops falsy values). */
@@ -365,9 +366,7 @@ export function Modal({
             {title}
           </h2>
           <IconButton aria-label="Close dialog" title="Close (Esc)" onClick={onClose}>
-            <span aria-hidden className="text-base leading-none">
-              ✕
-            </span>
+            <X />
           </IconButton>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>

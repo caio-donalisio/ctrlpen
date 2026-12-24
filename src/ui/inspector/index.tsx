@@ -1,7 +1,7 @@
 // The one panel beside the page, ordered by how often each part is used: the plotter and its
 // connection, what is on the page, then its colors, and the buttons for fills and the settings made
 // once per machine. Pure view over the store. On narrow viewports it is a slide-over drawer (see `useUI`); on desktop it is docked.
-import { X } from 'lucide-react'
+import { X } from '../icons'
 import { useDoc } from '../../store/document'
 import { useUI } from '../../store/ui'
 import { IconButton, cx } from '../primitives'

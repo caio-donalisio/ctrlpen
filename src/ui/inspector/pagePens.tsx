@@ -1,6 +1,6 @@
 // How many pens draw a colour page, and which. Only there when the page has colours.
 import { useMemo } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from '../icons'
 import { penChoices } from '../../print/inks'
 import { useDoc } from '../../store/document'
 import { choicesFor, PEN_SOURCES, usePens, type PenSource } from '../../store/pens'

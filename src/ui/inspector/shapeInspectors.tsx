@@ -1,6 +1,6 @@
 // Per-type inspectors for the vector shapes: rect / ellipse / polygon / path.
 import { useState } from 'react'
-import { Link2, Ungroup } from 'lucide-react'
+import { Link2, Ungroup } from '../icons'
 import { useDoc } from '../../store/document'
 import { Button, Field, SectionTitle } from '../primitives'
 import { Num, numFieldClass } from './controls'

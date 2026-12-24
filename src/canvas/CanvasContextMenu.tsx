@@ -20,7 +20,7 @@ import {
   FlipVertical,
   Group,
   Ungroup,
-} from 'lucide-react'
+} from '../ui/icons'
 import { useDoc } from '../store/document'
 import { isMultiPen } from '../elements/registry'
 import { ContextMenu, MenuItem, MenuSeparator, MenuLabel } from '../ui/primitives'

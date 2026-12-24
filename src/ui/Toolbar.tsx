@@ -17,7 +17,7 @@ import {
   Type,
   Crop,
   Image as ImageIcon,
-} from 'lucide-react'
+} from './icons'
 import { useDoc } from '../store/document'
 import { usePreview } from '../store/preview'
 import { useTools } from '../store/tools'

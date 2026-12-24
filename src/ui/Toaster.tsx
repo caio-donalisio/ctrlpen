@@ -1,16 +1,9 @@
 // Transient toast stack, top-centered over the canvas. Mounted once in App. Feedback for app-bar
-// actions (Plot). Calm neutral surface cards (like the app's modals/menus) with a colored icon —
-// signal-red for errors, an emerald check for success, muted for info.
-import { CheckCircle2, AlertTriangle, Info, X } from 'lucide-react'
-import { useToast, type ToastKind } from '../store/toast'
-import { cx } from './primitives'
+// actions (Plot). Raised boxes with the signs of a Windows 95 message.
+import { CheckCircle2, AlertTriangle, Info, X } from './icons'
+import { useToast } from '../store/toast'
 
 const ICON = { success: CheckCircle2, error: AlertTriangle, info: Info }
-const ICON_COLOR: Record<ToastKind, string> = {
-  success: 'text-emerald-500',
-  error: 'text-danger-text',
-  info: 'text-muted',
-}
 
 export function Toaster() {
   const toasts = useToast((s) => s.toasts)
@@ -24,9 +17,10 @@ export function Toaster() {
           <div
             key={t.id}
             role="status"
+            data-ui="notice"
             className="pointer-events-auto flex w-full items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-text shadow-lg motion-safe:animate-toast-in"
           >
-            <Icon size={18} className={cx('shrink-0', ICON_COLOR[t.kind])} />
+            <Icon />
             <span className="min-w-0 flex-1">{t.message}</span>
             <button
               className="-mr-1 shrink-0 rounded p-1 text-faint transition-colors hover:bg-bg hover:text-text"

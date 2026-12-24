@@ -55,8 +55,9 @@ body {
   color: #000;
   box-shadow: var(--raised);
 }
-[data-ui='dialog-title'] button span {
-  font-size: 10px;
+[data-ui='dialog-title'] button svg {
+  width: 12px;
+  height: 12px;
 }
 /* Bars and panels */
 header[role='toolbar'],
@@ -145,8 +146,68 @@ aside {
   border-color: transparent;
 }
 
+/* Icons are drawn in their own colours; one that can't be used is etched into the button. */
+button:disabled [data-ui='icon'] {
+  filter: grayscale(1) contrast(0) drop-shadow(1px 1px #fff);
+}
+:is([data-ui='button'], [data-ui='icon-button'], [data-ui='tool']):disabled {
+  opacity: 1;
+}
+
+/* The toolbar's buttons are always raised, as in WordPad. */
+header[role='toolbar'] :is([data-ui='icon-button'], [data-ui='tool']) {
+  width: 26px;
+  height: 26px;
+  box-shadow: var(--raised);
+}
+header[role='toolbar'] :is([data-ui='icon-button'], [data-ui='tool']):active,
+header[role='toolbar'] [data-ui='tool'][aria-pressed='true'],
+header[role='toolbar'] [data-ui='icon-button'][aria-pressed='true'] {
+  box-shadow: var(--pressed);
+}
+[data-ui='button'] {
+  height: auto;
+  min-height: 26px;
+  padding-block: 2px;
+}
+
+/* Dividers are etched: a dark line and a light one. */
+header[role='toolbar'] > span.w-px,
+header[role='toolbar'] [role='group'] > span.w-px {
+  background: #808080;
+  box-shadow: 1px 0 #fff;
+}
+aside > div.border-t,
+[data-ui='menu'] .h-px {
+  border-color: #808080;
+  box-shadow: inset 0 1px #fff;
+}
+[data-ui='menu'] .h-px {
+  height: 2px;
+  background: linear-gradient(#808080 50%, #fff 50%);
+}
+
+/* The element list is a white well, like Explorer's. */
+[data-ui='list'] {
+  padding: 3px;
+  background: #fff;
+  box-shadow: var(--sunken);
+}
+[data-ui='list'] [data-ui='row'] {
+  padding-block: 2px;
+}
+[data-ui='list'] [data-ui='row'][data-selected='false']:hover,
+[data-ui='list'] button:hover {
+  background: transparent;
+}
+
+[data-ui='notice'] {
+  border: 0;
+  box-shadow: var(--raised);
+}
+
 /* Fields */
-:is(input:not([type='checkbox'], [type='range'], [type='color']), select, textarea) {
+:is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select, textarea) {
   border: 0;
   background-color: #fff;
   color: #000;
@@ -155,6 +216,26 @@ aside {
 :is(input, textarea)::selection {
   background: #000080;
   color: #fff;
+}
+:is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select) {
+  height: 24px;
+}
+select:not([multiple], [size]) {
+  appearance: none;
+  padding-right: 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M0 0h15v15H0z'/%3E%3Cpath fill='%23808080' d='M1 1h14v14H1z'/%3E%3Cpath fill='%23dfdfdf' d='M1 1h13v13H1z'/%3E%3Cpath fill='%23c0c0c0' d='M2 2h12v12H2z'/%3E%3Cpath fill='%23000' d='M4 6h7v1h-1v1H9v1H8v1H7V9H6V8H5V7H4z'/%3E%3C/svg%3E");
+  background-position: right 2px center;
+  background-repeat: no-repeat;
+  background-size: 16px 20px;
+}
+input[type='radio'] {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%23808080' d='M4 0h4v1H4zM2 1h2v1H2zM8 1h2v1H8zM1 2h1v2H1zM0 4h1v4H0zM1 8h1v2H1z'/%3E%3Cpath fill='%23000' d='M4 1h4v1H4zM2 2h2v1H2zM8 2h2v1H8zM2 3h1v1H2zM1 4h1v4H1zM2 8h1v1H2z'/%3E%3Cpath fill='%23fff' d='M4 2h4v1h2v5H9v1H8v1H4V9H3V8H2V4h1V3h1zM10 2h1v2h-1zM11 4h1v4h-1zM10 8h1v2h-1zM8 10h2v1H8zM4 11h4v1H4zM2 10h2v1H2z'/%3E%3C/svg%3E") no-repeat;
+}
+input[type='radio']:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%23808080' d='M4 0h4v1H4zM2 1h2v1H2zM8 1h2v1H8zM1 2h1v2H1zM0 4h1v4H0zM1 8h1v2H1z'/%3E%3Cpath fill='%23000' d='M4 1h4v1H4zM2 2h2v1H2zM8 2h2v1H8zM2 3h1v1H2zM1 4h1v4H1zM2 8h1v1H2z'/%3E%3Cpath fill='%23fff' d='M4 2h4v1h2v5H9v1H8v1H4V9H3V8H2V4h1V3h1zM10 2h1v2h-1zM11 4h1v4h-1zM10 8h1v2h-1zM8 10h2v1H8zM4 11h4v1H4zM2 10h2v1H2z'/%3E%3Cpath fill='%23000' d='M5 4h2v1h1v2H7v1H5V7H4V5h1z'/%3E%3C/svg%3E");
 }
 input[type='checkbox'] {
   appearance: none;
@@ -237,4 +318,31 @@ input[type='range']::-webkit-slider-thumb {
 ::-webkit-scrollbar-thumb {
   background: #c0c0c0;
   box-shadow: var(--raised);
+}
+::-webkit-scrollbar-corner {
+  background: #c0c0c0;
+}
+::-webkit-scrollbar-button:single-button {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M0 0h15v15H0z'/%3E%3Cpath fill='%23808080' d='M1 1h14v14H1z'/%3E%3Cpath fill='%23dfdfdf' d='M1 1h13v13H1z'/%3E%3Cpath fill='%23c0c0c0' d='M2 2h12v12H2z'/%3E%3Cpath fill='%23000' d='M7 5h1v1h1v1h1v1h1v1H4V8h1V7h1V6h1z'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:vertical:increment {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M0 0h15v15H0z'/%3E%3Cpath fill='%23808080' d='M1 1h14v14H1z'/%3E%3Cpath fill='%23dfdfdf' d='M1 1h13v13H1z'/%3E%3Cpath fill='%23c0c0c0' d='M2 2h12v12H2z'/%3E%3Cpath fill='%23000' d='M4 6h7v1h-1v1H9v1H8v1H7V9H6V8H5V7H4z'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M0 0h15v15H0z'/%3E%3Cpath fill='%23808080' d='M1 1h14v14H1z'/%3E%3Cpath fill='%23dfdfdf' d='M1 1h13v13H1z'/%3E%3Cpath fill='%23c0c0c0' d='M2 2h12v12H2z'/%3E%3Cpath fill='%23000' d='M9 4v7H8v-1H7V9H6V8H5V7h1V6h1V5h1V4z'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:horizontal:increment {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M0 0h15v15H0z'/%3E%3Cpath fill='%23808080' d='M1 1h14v14H1z'/%3E%3Cpath fill='%23dfdfdf' d='M1 1h13v13H1z'/%3E%3Cpath fill='%23c0c0c0' d='M2 2h12v12H2z'/%3E%3Cpath fill='%23000' d='M6 4h1v1h1v1h1v1h1v1H9v1H8v1H7v1H6z'/%3E%3C/svg%3E");
+}
+
+/* Nothing faded in 1995. */
+*,
+*::before,
+*::after {
+  transition: none !important;
 }

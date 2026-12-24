@@ -2,7 +2,7 @@
 // multiplier. The animation loop advances the playhead by speed·dt each frame; scrubbing
 // writes the same `dist`, so manual and automatic control are the same parameter.
 import { useEffect } from 'react'
-import { Play, Pause, RotateCcw } from 'lucide-react'
+import { Play, Pause, RotateCcw } from './icons'
 import { usePreview } from '../store/preview'
 import { PenPosition } from './PenPosition'
 import { Button } from './primitives'

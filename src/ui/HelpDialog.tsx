@@ -1,6 +1,6 @@
 // The About dialog: a short description, the credit and licence, and links to the docs and the
 // source. Opened from the toolbar's ... menu; state lives in `useUI`.
-import { BookOpen } from 'lucide-react'
+import { BookOpen } from './icons'
 import type { ReactNode } from 'react'
 import { useUI } from '../store/ui'
 import { Modal } from './primitives'
@@ -9,7 +9,7 @@ const REPO_URL = 'https://github.com/caio-donalisio/ctrlpen'
 const UPSTREAM_URL = 'https://github.com/tibordp/kurvengefahr'
 const DOCS_URL = `${REPO_URL}/tree/main/docs`
 
-/** GitHub mark — inlined (this lucide build has no brand icons), `currentColor`. */
+/** GitHub mark — inlined, `currentColor`. */
 function GithubMark() {
   return (
     <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden>

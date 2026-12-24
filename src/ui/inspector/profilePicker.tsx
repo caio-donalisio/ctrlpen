@@ -3,7 +3,7 @@
 // profiles first (they're *your* machines), then presets by kind, with the work area as a
 // right-aligned hint. Filter + arrow keys + Enter; Esc or outside click closes.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, Search } from 'lucide-react'
+import { Check, ChevronDown, Search } from '../icons'
 import { useDoc } from '../../store/document'
 import { useLibrary } from '../../store/library'
 import { PRESET_GROUP_LABELS, PROFILE_PRESETS } from '../../store/profiles'

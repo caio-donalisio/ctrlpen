@@ -1,5 +1,5 @@
 // Per-type inspectors for the content elements: text / raster.
-import { Dices } from 'lucide-react'
+import { Dices } from '../icons'
 import { useDoc } from '../../store/document'
 import { pressureEnabled } from '../../core/types'
 import { SEEDED_METHODS, type RasterParams, type RasterMethod } from '../../elements/raster'

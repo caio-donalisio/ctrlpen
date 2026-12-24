@@ -28,8 +28,8 @@ import {
   Image as ImageIcon,
   Scissors,
   Crop,
-  type LucideIcon,
-} from 'lucide-react'
+  type Icon as PixelIcon,
+} from './icons'
 import type { ClipParams } from '../elements/clip'
 import { useDoc } from '../store/document'
 import { elementLabel, isContainer } from '../elements/registry'
@@ -43,7 +43,7 @@ import { SectionTitle, controlClass, cx } from './primitives'
 // Naming lives in the element registry (each type's `label`/`describe`) — see elements/registry.ts.
 const labelOf = elementLabel
 
-const TYPE_ICON: Record<string, LucideIcon> = {
+const TYPE_ICON: Record<string, PixelIcon> = {
   text: Type,
   rect: Square,
   ellipse: Circle,
@@ -467,7 +467,7 @@ export function ElementsTree() {
           below the fold — the Elements header + effect above stay pinned. */}
       {/* Rows aren't text-selectable — Shift-click range-select would otherwise drag a text
           selection across the labels. */}
-      <ul className="-mr-1 flex max-h-[30vh] flex-col gap-0.5 overflow-y-auto pr-1 select-none">
+      <ul data-ui="list" className="flex max-h-[30vh] flex-col gap-0.5 overflow-y-auto pr-1 select-none">
         {rows.map((r) => (r.kind === 'element' ? renderElement(r.el) : renderContainerRow(r.el)))}
       </ul>
     </>
