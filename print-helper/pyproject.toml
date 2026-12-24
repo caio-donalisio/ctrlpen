@@ -1,0 +1,21 @@
+[project]
+name = "pen-printer"
+version = "0.1.0"
+description = "Turns Windows print jobs into Pen Printer documents"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["pdfplumber>=0.11", "pypdfium2>=4.30"]
+
+[dependency-groups]
+dev = ["pytest>=8", "reportlab>=4"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pen_printer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
