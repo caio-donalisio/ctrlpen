@@ -2,7 +2,6 @@
 import { useEffect } from 'react'
 import {
   Trash2,
-  Eye,
   AlignStartVertical,
   AlignCenterVertical,
   AlignEndVertical,
@@ -235,17 +234,7 @@ export function ElementSection() {
   const convertToPath = useDoc((s) => s.convertToPath)
   const flipSelected = useDoc((s) => s.flipSelected)
 
-  if (selectedIds.length === 0) {
-    return (
-      <div className="mt-6 flex flex-col items-center gap-2 px-4 text-center">
-        <Eye size={22} className="text-faint" />
-        <p className="text-xs text-muted">
-          Nothing selected. Pick a tool to draw, or click an element to edit. Shift-click or drag a
-          marquee to select several.
-        </p>
-      </div>
-    )
-  }
+  if (selectedIds.length === 0) return null
 
   if (selectedIds.length > 1) return <MultiSelectSection count={selectedIds.length} />
   if (!element) return null

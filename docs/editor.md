@@ -59,8 +59,8 @@ the selected type's own controls - text and font settings, tracing method, and
 so on, covered per type in [elements](elements.md). With several elements selected it also offers
 alignment, boolean operations, and combine/weld - see [paths](elements.md#shapes-and-paths).
 
-The **Machine** tab holds the machine profile ([machines](machines.md)), and **Preferences** the
-theme and automatic plotting.
+Above the selection sit the plotter's profile, its connection and automatic plotting. **Plotter
+settings**, at the bottom, unfolds the rest of the machine profile ([machines](machines.md)).
 
 ## Editing paths
 

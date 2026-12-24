@@ -6,7 +6,6 @@ import { useTools } from '../store/tools'
 import { useDoc } from '../store/document'
 import { useDocuments } from '../store/documents'
 import { useViewport } from '../store/viewport'
-import { THEMES, useTheme } from '../store/theme'
 import { useUI } from '../store/ui'
 import { useExportDialog } from '../store/exportDialog'
 import { undo, redo } from '../store/history'
@@ -86,8 +85,6 @@ function buildCommands(): Command[] {
   // G-code is a file artifact only G-code machines have; an AxiDraw plots live over serial.
   if (doc.profile.kind !== 'axidraw') add('gcode', 'Generate G-code', 'File', () => void exportGcode())
 
-  for (const th of THEMES)
-    add(`theme-${th}`, `Theme: ${th === 'win95' ? 'Windows 95' : th[0].toUpperCase() + th.slice(1)}`, 'View', () => useTheme.getState().setTheme(th))
   add('help', 'Keyboard shortcuts', 'Help', () => useUI.getState().toggleHelp())
 
   return cmds

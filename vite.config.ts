@@ -19,8 +19,8 @@ export default defineConfig({
         short_name: 'CtrlPen',
         description:
           'Print to a pen plotter from any Windows app, or draw your own pages: text, photos and SVG, sent live over USB or saved as G-code.',
-        theme_color: '#ffffff',
-        background_color: '#f4f4f5',
+        theme_color: '#000080',
+        background_color: '#c0c0c0',
         display: 'standalone',
         start_url: '/',
       },

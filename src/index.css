@@ -6,42 +6,40 @@
 @custom-variant can-hover (@media (hover: hover));
 
 /* Design tokens. Tailwind v4 reads these and generates matching utilities
-   (bg-accent, text-muted, rounded-card, text-2xs, …). The palette is a calm
-   neutral surface + a pen-ink blue accent. Red is kept for errors and
-   destructive actions (danger), so it always means "careful". */
+   (bg-accent, text-muted, text-2xs, …). They are the Windows 95 system colours;
+   win95.css draws the bevels. */
 @theme {
   /* Neutrals / surfaces */
-  --color-bg: #f4f4f5; /* app background */
-  --color-canvas: #e4e4e7; /* area behind the Konva stage (unchanged) */
-  --color-surface: #ffffff; /* panels, cards */
-  --color-border: #d4d4d8;
-  --color-border-strong: #c4c4c8;
-  --color-text: #18181b;
-  --color-muted: #71717a;
-  --color-faint: #a1a1aa;
+  --color-bg: #c0c0c0;
+  --color-canvas: #008080;
+  --color-surface: #c0c0c0;
+  --color-border: #808080;
+  --color-border-strong: #000000;
+  --color-text: #000000;
+  --color-muted: #000000;
+  --color-faint: #404040;
 
-  /* Accent — pen-ink blue. The bright tint is for selection/rings; the deeper
-     "solid" shades back white text on buttons. */
-  --color-accent: #2f5fd0;
-  --color-accent-solid: #2450b8;
-  --color-accent-solid-hover: #1c4199;
-  --color-accent-subtle: #edf2fd;
-  --color-accent-border: #a9bff0;
-  --color-accent-text: #2450b8;
+  /* Accent: the navy of title bars and selections. */
+  --color-accent: #000080;
+  --color-accent-solid: #000080;
+  --color-accent-solid-hover: #000080;
+  --color-accent-subtle: #dfdfdf;
+  --color-accent-border: #000080;
+  --color-accent-text: #000080;
 
   /* Danger (red) — errors, delete */
-  --color-danger-subtle: #fff0f1;
-  --color-danger-border: #f3aeaf;
-  --color-danger-text: #ce2c31;
+  --color-danger-subtle: #c0c0c0;
+  --color-danger-border: #808080;
+  --color-danger-text: #800000;
 
   /* Warn (amber) — dirty / substitution states */
-  --color-warn-text: #92400e;
-  --color-warn-bg: #fffbeb;
-  --color-warn-border: #f0c36d;
+  --color-warn-text: #000000;
+  --color-warn-bg: #ffffe1;
+  --color-warn-border: #000000;
 
   /* Typography */
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: 'Microsoft Sans Serif', 'MS Sans Serif', Tahoma, Arial, sans-serif;
+  --font-mono: 'Microsoft Sans Serif', 'MS Sans Serif', Tahoma, Arial, sans-serif;
   --text-2xs: 0.6875rem; /* 11px — badges, micro-labels */
   --text-2xs--line-height: 1rem;
   --text-xs: 0.75rem; /* 12px — secondary */
@@ -50,7 +48,7 @@
 
   /* Radius + depth */
   --radius-card: 0.5rem; /* 8px */
-  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 3px rgb(0 0 0 / 0.06);
+  --shadow-panel: var(--raised);
 
   /* Toast slide-in (top-centered notifications) — generates the `animate-toast-in` utility. */
   --animate-toast-in: toast-in 180ms ease-out;
@@ -64,42 +62,6 @@
       transform: translateY(0);
     }
   }
-}
-
-/* Dark theme: re-point the same tokens, so every utility (bg-surface, text-muted, …) tracks the
-   mode for free — no `dark:` variants in the chrome. Toggled by the `.dark` class on <html>
-   (store/theme.ts + the no-flash boot script in index.html). `html.dark` outranks `:root`.
-   The Konva canvas keeps its own light colours: the white paper *is* the plotted result, so only
-   the surround (--color-canvas) darkens; the render path is untouched. */
-html.dark {
-  --color-bg: #18181b;
-  --color-canvas: #0a0a0c; /* surround behind the stage */
-  --color-surface: #232328; /* panels sit just above the app bg */
-  --color-border: #34343b;
-  --color-border-strong: #4a4a52;
-  --color-text: #f4f4f5;
-  --color-muted: #a1a1aa;
-  --color-faint: #6c6c75;
-
-  /* Accent stays ink blue; text/border/subtle shift for legibility on dark surfaces. */
-  --color-accent: #5b86ea;
-  --color-accent-solid: #2f5fd0;
-  --color-accent-solid-hover: #4472e0;
-  --color-accent-subtle: #182340;
-  --color-accent-border: #34508f;
-  --color-accent-text: #9db8fa;
-
-  /* Danger (red) — errors, delete */
-  --color-danger-subtle: #2c1517;
-  --color-danger-border: #6f2c2f;
-  --color-danger-text: #f4787b;
-
-  /* Warn (amber) on dark */
-  --color-warn-text: #fcd34d;
-  --color-warn-bg: #2a2207;
-  --color-warn-border: #57480f;
-
-  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.5);
 }
 
 @layer base {

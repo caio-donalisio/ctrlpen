@@ -19,7 +19,7 @@ the installer again to update. To remove everything, run `uninstall.ps1` in
 
 ## Plot without a click
 
-In the app, under **Preferences**, turn on **Plot automatically**. A print then opens, connects and
+In the app's side panel, turn on **Plot automatically**. A print then opens, connects and
 starts after a countdown with **Cancel** and **Now** buttons. Set the countdown to 0 to start at
 once. The plotter can't tell whether paper is there, so leave a sheet in place and the pen on its
 starting corner.

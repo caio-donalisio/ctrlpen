@@ -9,18 +9,6 @@
       content="Print to a pen plotter from any Windows app, or draw your own pages: text, photos and SVG, sent live over USB or saved as G-code."
     />
     <title>CtrlPen</title>
-    <!-- Apply the saved theme before first paint so it never flashes another look.
-         Mirrors store/theme.ts (key + resolution); that store is the source of truth at runtime. -->
-    <script>
-      try {
-        var t = localStorage.getItem('kg-theme')
-        if (['light', 'dark', 'system'].indexOf(t) < 0) t = 'win95'
-        var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
-        document.documentElement.classList.toggle('dark', dark)
-        document.documentElement.classList.toggle('win95', t === 'win95')
-        document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
-      } catch (e) {}
-    </script>
   </head>
   <body>
     <div id="root"></div>

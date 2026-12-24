@@ -102,7 +102,7 @@ export async function openPrintJob(search: string): Promise<PrintedJob | null> {
     }
     if (!chosen) {
       problems.push('no machine profile matches this plotter')
-      say('error', `No machine profile found for ${job.plotter.name}. Check the Machine tab before plotting.`, WARNING_MS)
+      say('error', `No machine profile found for ${job.plotter.name}. Check the plotter in the side panel before plotting.`, WARNING_MS)
     }
     for (const warning of job.warnings) say('error', warning, WARNING_MS)
     if (job.pages.length > 0) {

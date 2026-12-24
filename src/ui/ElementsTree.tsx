@@ -450,7 +450,7 @@ export function ElementsTree() {
   return (
     <>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <SectionTitle flush>Elements</SectionTitle>
+        <SectionTitle flush>On this page</SectionTitle>
         <div className="flex items-center gap-1">
           {ungroupIds.length > 0 && (
             <button
@@ -512,7 +512,7 @@ export function ElementsTree() {
           below the fold — the Elements header + effect above stay pinned. */}
       {/* Rows aren't text-selectable — Shift-click range-select would otherwise drag a text
           selection across the labels. The rename inputs opt back in (select-text) below. */}
-      <ul className="-mr-1 flex max-h-[45vh] flex-col gap-0.5 overflow-y-auto pr-1 select-none">
+      <ul className="-mr-1 flex max-h-[30vh] flex-col gap-0.5 overflow-y-auto pr-1 select-none">
         {rows.map((r) => (r.kind === 'element' ? renderElement(r.el) : renderContainerRow(r.el)))}
       </ul>
     </>

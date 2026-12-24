@@ -1,34 +1,8 @@
-/* The Windows 95 look: the `.win95` class on <html> (store/theme.ts). It re-points the design tokens
-   and draws the classic bevels on the parts marked `data-ui`. Kept outside any layer, so it wins over
-   the Tailwind utilities. The paper on the canvas keeps its own colours. */
-html.win95 {
-  --color-bg: #c0c0c0;
-  --color-canvas: #008080; /* the desktop */
-  --color-surface: #c0c0c0;
-  --color-border: #808080;
-  --color-border-strong: #000000;
-  --color-text: #000000;
-  --color-muted: #000000;
-  --color-faint: #404040;
-
-  --color-accent: #000080;
-  --color-accent-solid: #000080;
-  --color-accent-solid-hover: #000080;
-  --color-accent-subtle: #dfdfdf;
-  --color-accent-border: #000080;
-  --color-accent-text: #000080;
-
-  --color-danger-subtle: #c0c0c0;
-  --color-danger-border: #808080;
-  --color-danger-text: #800000;
-
-  --color-warn-text: #000000;
-  --color-warn-bg: #ffffe1; /* the tooltip yellow */
-  --color-warn-border: #000000;
-
-  --font-sans: 'Microsoft Sans Serif', 'MS Sans Serif', Tahoma, Arial, sans-serif;
-  --font-mono: 'Microsoft Sans Serif', 'MS Sans Serif', Tahoma, Arial, sans-serif;
-
+/* The Windows 95 look: classic bevels on the parts marked `data-ui`, over the tokens in index.css.
+   Kept outside any layer, so it wins over the Tailwind utilities. The paper on the canvas keeps its
+   own colours. */
+:root {
+  color-scheme: light;
   --raised:
     inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
   --pressed:
@@ -36,25 +10,24 @@ html.win95 {
   --sunken:
     inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #000;
   --shallow: inset -1px -1px #fff, inset 1px 1px #808080;
-  --shadow-panel: var(--raised);
 }
 
-.win95 * {
+* {
   border-radius: 0 !important;
 }
 
 /* The pen colour and the save state stay round: they are lamps, not controls. */
-.win95 span.rounded-full {
+span.rounded-full {
   border-radius: 9999px !important;
 }
 
-.win95 body {
+body {
   -webkit-font-smoothing: none;
 }
 
 /* Title bars */
-.win95 [data-ui='titlebar'],
-.win95 [data-ui='dialog-title'] {
+[data-ui='titlebar'],
+[data-ui='dialog-title'] {
   margin: 3px 3px 0;
   padding: 2px 4px;
   border: 0;
@@ -62,56 +35,51 @@ html.win95 {
   color: #fff;
   font-weight: 700;
 }
-.win95 [data-ui='titlebar'] svg {
+[data-ui='titlebar'] svg {
   height: 20px;
   width: auto;
 }
-.win95 [data-ui='titlebar'] path {
+[data-ui='titlebar'] path {
   stroke-width: 1.8;
 }
-.win95 [data-ui='titlebar'] svg[viewBox='0 0 512 512'] path {
+[data-ui='titlebar'] svg[viewBox='0 0 512 512'] path {
   stroke-width: 56;
 }
-.win95 [data-ui='dialog-title'] h2 {
+[data-ui='dialog-title'] h2 {
   color: #fff;
 }
-.win95 [data-ui='dialog-title'] button {
+[data-ui='dialog-title'] button {
   width: 18px;
   height: 16px;
   background: #c0c0c0;
   color: #000;
   box-shadow: var(--raised);
 }
-.win95 [data-ui='dialog-title'] button span {
+[data-ui='dialog-title'] button span {
   font-size: 10px;
 }
-.win95 [data-ui='brand'],
-.win95 [data-ui='brand'] + span {
-  display: none;
-}
-
 /* Bars and panels */
-.win95 header[role='toolbar'],
-.win95 nav[aria-label='Tools'],
-.win95 aside {
+header[role='toolbar'],
+nav[aria-label='Tools'],
+aside {
   border: 0;
   box-shadow: inset 1px 1px #fff, inset -1px -1px #808080;
 }
-.win95 [role='dialog'],
-.win95 [data-ui='menu'] {
+[role='dialog'],
+[data-ui='menu'] {
   border: 0;
   box-shadow: var(--raised);
 }
-.win95 [data-ui='menu'] {
+[data-ui='menu'] {
   padding: 3px;
 }
-.win95 .backdrop-blur-\[1px\] {
+.backdrop-blur-\[1px\] {
   background: transparent;
   backdrop-filter: none;
 }
 
 /* Buttons */
-.win95 [data-ui='button'] {
+[data-ui='button'] {
   border: 0;
   background: #c0c0c0;
   color: #000;
@@ -119,94 +87,94 @@ html.win95 {
   box-shadow: var(--raised);
 }
 /* The default button wears a black frame. */
-.win95 [data-ui='button'][data-variant='primary'] {
+[data-ui='button'][data-variant='primary'] {
   outline: 1px solid #000;
   font-weight: 700;
 }
-.win95 [data-ui='button'][data-variant='danger'] {
+[data-ui='button'][data-variant='danger'] {
   color: #800000;
 }
-.win95 [data-ui='button']:active {
+[data-ui='button']:active {
   box-shadow: var(--pressed);
 }
-.win95 :is([data-ui='icon-button'], [data-ui='tool']) {
+:is([data-ui='icon-button'], [data-ui='tool']) {
   color: #000;
 }
-.win95 :is([data-ui='icon-button'], [data-ui='tool']):hover {
+:is([data-ui='icon-button'], [data-ui='tool']):hover {
   background: #c0c0c0;
   box-shadow: inset 1px 1px #fff, inset -1px -1px #808080;
 }
-.win95 [data-ui='icon-button']:active,
-.win95 [data-ui='tool']:active,
-.win95 [data-ui='tool'][aria-pressed='true'] {
+[data-ui='icon-button']:active,
+[data-ui='tool']:active,
+[data-ui='tool'][aria-pressed='true'] {
   box-shadow: var(--pressed);
 }
 /* A tool in use sits in the dithered well of an old toolbar. */
-.win95 [data-ui='tool'][aria-pressed='true'] {
+[data-ui='tool'][aria-pressed='true'] {
   background: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px;
 }
-.win95 [data-ui='titlebar'] ~ * button:disabled,
-.win95 [data-ui='button']:disabled {
+[data-ui='titlebar'] ~ * button:disabled,
+[data-ui='button']:disabled {
   opacity: 1;
   color: #808080;
   text-shadow: 1px 1px #fff;
 }
 /* Keyboard focus: the dotted rectangle. */
-.win95 :is(button, [role='tab'], input[type='checkbox'], input[type='range']):focus-visible {
+:is(button, input[type='checkbox'], input[type='range']):focus-visible {
   outline: 1px dotted #000;
   outline-offset: -4px;
 }
-.win95 [data-ui='dialog-title'] button:focus-visible {
+[data-ui='dialog-title'] button:focus-visible {
   outline-offset: -2px;
 }
 
 /* Menus and lists */
-.win95 [data-ui='menu-item']:hover,
-.win95 [data-ui='menu-item']:focus-visible,
-.win95 [data-ui='row'][data-selected='true'],
-.win95 [role='option']:hover {
+[data-ui='menu-item']:hover,
+[data-ui='menu-item']:focus-visible,
+[data-ui='row'][data-selected='true'],
+[role='option']:hover {
   background: #000080;
   color: #fff;
 }
-.win95 [data-ui='menu-item']:hover *,
-.win95 [data-ui='menu-item']:focus-visible *,
-.win95 [data-ui='row'][data-selected='true'] :not(input),
-.win95 [role='option']:hover * {
+[data-ui='menu-item']:hover *,
+[data-ui='menu-item']:focus-visible *,
+[data-ui='row'][data-selected='true'] :not(input),
+[role='option']:hover * {
   color: #fff;
 }
-.win95 [data-ui='row'][data-selected='true'] {
+[data-ui='row'][data-selected='true'] {
   border-color: transparent;
 }
 
 /* Fields */
-.win95 :is(input:not([type='checkbox'], [type='range'], [type='color']), select, textarea) {
+:is(input:not([type='checkbox'], [type='range'], [type='color']), select, textarea) {
   border: 0;
   background-color: #fff;
   color: #000;
   box-shadow: var(--sunken);
 }
-.win95 :is(input, textarea)::selection {
+:is(input, textarea)::selection {
   background: #000080;
   color: #fff;
 }
-.win95 input[type='checkbox'] {
+input[type='checkbox'] {
   appearance: none;
   width: 13px;
   height: 13px;
   background: #fff;
   box-shadow: var(--sunken);
 }
-.win95 input[type='checkbox']:checked {
+input[type='checkbox']:checked {
   background: #fff
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M0 2v3l2 2 5-5V-1L2 4z'/%3E%3C/svg%3E")
     center / 7px 7px no-repeat;
 }
-.win95 input[type='range'] {
+input[type='range'] {
   appearance: none;
   height: 21px;
   background: linear-gradient(#808080, #808080) center / 100% 2px no-repeat;
 }
-.win95 input[type='range']::-webkit-slider-thumb {
+input[type='range']::-webkit-slider-thumb {
   appearance: none;
   width: 11px;
   height: 21px;
@@ -214,75 +182,50 @@ html.win95 {
   box-shadow: var(--raised);
 }
 
-.win95 [data-ui='field'] {
+[data-ui='field'] {
   border: 0;
   background: #fff;
   box-shadow: var(--sunken);
 }
 
-/* Tabs */
-.win95 [role='tablist'] {
-  padding-top: 5px;
-  gap: 0;
-}
-.win95 [role='tab'] {
-  margin: 0;
-  padding: 4px 9px;
-  border: 0;
-  font-weight: 400;
-  box-shadow: inset 1px 1px #fff, inset -1px 0 #000, inset -2px 0 #808080;
-}
-.win95 [role='tab'][aria-selected='true'] {
-  margin: -2px -2px -1px;
-  padding: 6px 11px 5px;
-  background: #c0c0c0;
-  z-index: 1;
-}
-.win95 [role='radio'][aria-checked='true'] {
-  box-shadow: var(--pressed);
-}
-.win95 [role='radio'][aria-checked='false'] {
-  box-shadow: var(--raised);
-}
-
 /* Blocks marching along: the copy dialog's progress bar */
-.win95 [data-ui='progress'] {
+[data-ui='progress'] {
   height: 18px;
   padding: 3px;
   background: #c0c0c0;
   box-shadow: var(--shallow);
 }
-.win95 [data-ui='progress'] > div {
+[data-ui='progress'] > div {
   background: repeating-linear-gradient(90deg, #000080 0 9px, transparent 9px 11px);
   transition: none;
 }
 
-.win95 [data-ui='statusbar'] {
+[data-ui='statusbar'] {
   border: 0;
   background: #c0c0c0;
   box-shadow: inset 0 1px #fff;
 }
-.win95 [data-ui='statusbar'] > span:not(.w-px, .flex-1) {
+[data-ui='statusbar'] > span:not(.w-px, .flex-1) {
   padding: 2px 6px;
   box-shadow: var(--shallow);
 }
 
 /* Labels in sentence case */
-.win95 .uppercase {
+.uppercase {
   text-transform: none;
   letter-spacing: 0;
   font-weight: 700;
 }
 
 /* Scroll bars */
-.win95 ::-webkit-scrollbar {
+::-webkit-scrollbar {
   width: 16px;
   height: 16px;
 }
-.win95 ::-webkit-scrollbar-track {
+::-webkit-scrollbar-track {
   background: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px;
 }
-.win95 ::-webkit-scrollbar-thumb {
+::-webkit-scrollbar-thumb {
   background: #c0c0c0;
   box-shadow: var(--raised);
 }

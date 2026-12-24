@@ -33,7 +33,6 @@ import { useSerial } from '../store/serial'
 import { usePlotSession } from '../store/plotSession'
 import { toast } from '../store/toast'
 import { SerialPlotCluster } from './PlotHUD'
-import { LogoMark, Wordmark } from './Brand'
 import { Button, IconButton, Menu, MenuItem, MenuSeparator } from './primitives'
 import { MOD_KEY } from './shortcuts'
 import { DocumentMenu } from './DocumentMenu'
@@ -45,7 +44,7 @@ function plotErrorMessage(code: string): string {
   switch (code) {
     case 'DENIED': return 'Permission needed — allow access in the extension'
     case 'NOT_GRANTED':
-    case 'NO_HOST_PERMISSION': return 'Reconnect the printer in Machine settings'
+    case 'NO_HOST_PERMISSION': return 'Reconnect the printer in the side panel'
     case 'PRINTER_UNREACHABLE': return "Couldn't reach the printer"
     case 'AUTH_FAILED': return 'Printer rejected the credentials'
     case 'PRINTER_BUSY': return 'Printer is busy'
@@ -165,13 +164,6 @@ export function Toolbar() {
         <PanelRight size={17} />
       </IconButton>
 
-      {/* Logo — hidden on the narrowest phones to give the doc name room. */}
-      <div data-ui="brand" className="hidden items-center gap-2 sm:flex">
-        <LogoMark className="text-accent lg:hidden" />
-        <Wordmark className="hidden text-accent lg:block" />
-      </div>
-
-      <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
       <DocumentMenu />
       <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
 
@@ -234,7 +226,7 @@ export function Toolbar() {
             profileInvalid
               ? 'Fix the machine profile to plot'
               : !printerConnected
-                ? `${printer.printerName} is disconnected — reconnect it in Machine settings`
+                ? `${printer.printerName} is disconnected — reconnect it in the side panel`
                 : `Plot to ${printer.printerName}`
           }
         >

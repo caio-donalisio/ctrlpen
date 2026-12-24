@@ -9,7 +9,6 @@ import { printJobId } from './print/inbox'
 import { initPrintTab } from './print/printTab'
 import { offerToOpenTab } from './print/tabHandoff'
 import { Button } from './ui/primitives'
-import '@fontsource-variable/inter/index.css'
 import './index.css'
 import './win95.css'
 

@@ -1,4 +1,5 @@
-// The Machine tab: profile selector/library, pens, bed/motion, pen Z/offset, G-code, direct plotting.
+// The plotter's parts of the panel: profile and connection, and the settings made once per machine
+// (pens, bed/motion, pen lift, G-code).
 import { useEffect, useState } from 'react'
 import {
   Trash2,
@@ -36,7 +37,6 @@ import {
   Field,
   SectionTitle,
   Banner,
-  Disclosure,
   Menu,
   MenuItem,
   MenuSeparator,
@@ -229,7 +229,8 @@ function PensSection() {
   )
 }
 
-export function MachineSection() {
+/** The everyday part: which plotter, and whether it is connected. */
+export function PlotterSection() {
   const profile = useDoc((s) => s.profile)
   const errors = validateProfile(profile)
 
@@ -245,14 +246,20 @@ export function MachineSection() {
         </Banner>
       )}
       <ProfileControls />
-      {profile.kind === 'prusa' ? (
-        <PrusaMachineSection profile={profile} />
-      ) : profile.kind === 'axidraw' ? (
-        <AxidrawMachineSection profile={profile} />
-      ) : (
-        <GrblMachineSection profile={profile} />
-      )}
+      {profile.kind === 'prusa' ? <PhysicalPrinterSection /> : <SerialDeviceSection profile={profile} />}
     </>
+  )
+}
+
+/** What is set once per machine: pens, size, speeds, pen lift, G-code. */
+export function PlotterSettings() {
+  const profile = useDoc((s) => s.profile)
+  return profile.kind === 'prusa' ? (
+    <PrusaMachineSection profile={profile} />
+  ) : profile.kind === 'axidraw' ? (
+    <AxidrawMachineSection profile={profile} />
+  ) : (
+    <GrblMachineSection profile={profile} />
   )
 }
 
@@ -263,7 +270,6 @@ function PrusaMachineSection({ profile }: { profile: PrusaProfile }) {
 
   return (
     <>
-      <PhysicalPrinterSection />
       <PensSection />
 
       <SectionTitle>Bed &amp; motion</SectionTitle>
@@ -384,7 +390,6 @@ function AxidrawMachineSection({ profile }: { profile: AxidrawProfile }) {
 
   return (
     <>
-      <SerialDeviceSection profile={profile} />
       <PensSection />
 
       <SectionTitle title="Usable pen travel. The carriage is parked at the top-left corner before a plot — that corner is (0,0).">
@@ -480,28 +485,6 @@ function GrblMachineSection({ profile }: { profile: GrblProfile }) {
 
   return (
     <>
-      <SerialDeviceSection profile={profile} />
-      <Disclosure label="Advanced">
-        <Field
-          label="Baud rate"
-          title="Must match the board's UART speed (GRBL default 115200). Changing it disconnects — reconnect after."
-        >
-          <select
-            className={controlClass}
-            value={profile.baudRate}
-            onChange={(e) => {
-              setProfile({ baudRate: Number(e.target.value) })
-              if (useSerial.getState().connected) void useSerial.getState().disconnect()
-            }}
-          >
-            {BAUD_RATES.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </Disclosure>
       <PensSection />
 
       <SectionTitle title="Usable pen travel from the work origin. Without homing, the origin is wherever the pen sits when the job starts.">
@@ -595,6 +578,27 @@ function GrblMachineSection({ profile }: { profile: GrblProfile }) {
         </>
       )}
       <GrblPenTest profile={profile} />
+
+      <SectionTitle>Connection</SectionTitle>
+      <Field
+        label="Baud rate"
+        title="Must match the board's UART speed (GRBL default 115200). Changing it disconnects — reconnect after."
+      >
+        <select
+          className={controlClass}
+          value={profile.baudRate}
+          onChange={(e) => {
+            setProfile({ baudRate: Number(e.target.value) })
+            if (useSerial.getState().connected) void useSerial.getState().disconnect()
+          }}
+        >
+          {BAUD_RATES.map((b) => (
+            <option key={b} value={b}>
+              {b}
+            </option>
+          ))}
+        </select>
+      </Field>
 
       <SectionTitle>G-code</SectionTitle>
       <Field

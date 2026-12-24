@@ -70,7 +70,7 @@ export function SerialPlotCluster() {
           title={
             connected
               ? 'Move the raised pen around the edge of the paper, starting from the current pen position'
-              : 'Connect the plotter in Machine settings to trace the paper outline'
+              : 'Connect the plotter in the side panel to trace the paper outline'
           }
         >
           <Scan size={15} />
@@ -82,7 +82,7 @@ export function SerialPlotCluster() {
           onClick={() => void resume()}
           disabled={disabled}
           aria-label="Resume plot"
-          title={connected ? 'Go on where this plot stopped' : 'Connect the plotter in Machine settings to go on'}
+          title={connected ? 'Go on where this plot stopped' : 'Connect the plotter in the side panel to go on'}
         >
           <StepForward size={15} />
           <span className="hidden sm:inline">Resume at {Math.floor((stopped.dist / stopped.total) * 100)}%</span>
@@ -95,7 +95,7 @@ export function SerialPlotCluster() {
         aria-label={`Plot on the ${machine}`}
         title={
           !connected
-            ? `Connect the ${machine} in Machine settings to plot`
+            ? `Connect the ${machine} in the side panel to plot`
             : profileInvalid
               ? 'Fix the machine profile to plot'
               : `Plot on the ${machine} (${parkHint})`

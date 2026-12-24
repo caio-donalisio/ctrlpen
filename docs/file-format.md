@@ -57,4 +57,4 @@ Machine profiles export as a plain JSON file (not zipped), with the same envelop
 pattern and compatibility rules:
 
 - `{"kind": "kurvengefahr/profiles", "schemaVersion": ..., "profiles": [...]}` - saved machine
-  profiles (Machine tab).
+  profiles (the ⋯ beside Profile).
