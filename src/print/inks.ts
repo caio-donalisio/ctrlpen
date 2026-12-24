@@ -119,7 +119,7 @@ interface Ink {
 function inksOf(elements: DocElement[]): Ink[] {
   const weights = new Map<string, number>()
   for (const el of elements) {
-    if (el.type === 'group' || el.type === 'clip') continue
+    if (el.type === 'group' || el.type === 'clip' || el.clipRole === 'mask') continue
     const color = el.ink ? fullInk(el.ink) : BLACK // photos are drawn in black
     weights.set(color, (weights.get(color) ?? 0) + amount(el))
   }

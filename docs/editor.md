@@ -17,8 +17,14 @@ survives a page reload.
 
 ## Tools
 
-The toolbar has three: **Select**, **Text** (then click the page), and **Import** for an
+The toolbar has four: **Select**, **Text** (then click the page), **Crop**, and **Import** for an
 image, SVG, or DXF file. To draw something new, use a drawing program and print or import it.
+
+## Cropping
+
+Choose **Crop** and drag a rectangle around what to keep. It crops what is selected, or the whole
+page when nothing is. The rest is only hidden: select the crop and choose **Remove crop** to get it
+back.
 
 ## Selecting and arranging
 

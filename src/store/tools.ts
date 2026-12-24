@@ -1,9 +1,10 @@
 // What a click on the page does (a transient UI concern, like viewport): `select` is the default
-// arrow; `text` places a text and goes back to `select`.
+// arrow; `text` places a text and `crop` keeps what a dragged rectangle holds, then both go back to
+// `select`.
 import { create } from 'zustand'
 import { usePreview } from './preview'
 
-export type Tool = 'select' | 'text'
+export type Tool = 'select' | 'text' | 'crop'
 
 interface ToolsStore {
   tool: Tool

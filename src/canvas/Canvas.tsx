@@ -14,6 +14,7 @@ import type Konva from 'konva'
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { useDoc } from '../store/document'
 import { usePreview } from '../store/preview'
+import { toast } from '../store/toast'
 import { useTools } from '../store/tools'
 import { useUI } from '../store/ui'
 import { useViewport, useCursor } from '../store/viewport'
@@ -413,7 +414,10 @@ export function Canvas() {
     }
     if (placing && e.evt.button === 0) {
       const p = pointerMM(e.target.getStage())
-      if (p) placeText(p, e.evt.altKey)
+      if (p && tool === 'crop') {
+        marqueeStart.current = p
+        setMarquee({ a: p, b: p })
+      } else if (p) placeText(p, e.evt.altKey)
       return
     }
     // Empty canvas (stage or bed) → start a marquee selection (resolved on mouse-up).
@@ -501,7 +505,13 @@ export function Canvas() {
       const doc = useDoc.getState()
       const editEl = nodeEditing ? doc.elements.find((el) => el.id === doc.selectedIds[0]) : undefined
 
-      if (editEl && editEl.type === 'path') {
+      if (tool === 'crop') {
+        // A click or a sliver is no crop: stay ready for a real one.
+        if (x1 - x0 >= 1 && y1 - y0 >= 1) {
+          if (doc.crop({ x0, y0, x1, y1 })) useTools.getState().setTool('select')
+          else toast.info('Nothing to keep there. Drag the rectangle over part of the drawing.')
+        }
+      } else if (editEl && editEl.type === 'path') {
         // Node-edit mode: the marquee rubber-bands this path's control points, not elements.
         if (tiny) {
           // Click on empty: clear the node selection if any, else exit node editing.

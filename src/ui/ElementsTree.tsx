@@ -30,6 +30,7 @@ import {
   Crop,
   type LucideIcon,
 } from 'lucide-react'
+import type { ClipParams } from '../elements/clip'
 import { useDoc } from '../store/document'
 import { elementLabel, isContainer } from '../elements/registry'
 import { useGeneration, needsManualRegen } from '../core/generation'
@@ -334,6 +335,7 @@ export function ElementsTree() {
     const expanded = !!query.trim() || !collapsed.has(el.id)
     const isEditing = editing === el.id
     const isClip = el.type === 'clip'
+    const releaseLabel = !isClip ? 'Ungroup' : (el.params as ClipParams).crop ? 'Remove crop' : 'Release clip'
     const ContainerIcon = isClip ? Scissors : Folder
     return (
       <li key={el.id} className="flex flex-col gap-0.5">
@@ -415,8 +417,8 @@ export function ElementsTree() {
           </button>
           <button
             className="rounded p-1 text-faint opacity-60 transition-colors hover:bg-surface hover:text-text can-hover:opacity-0 can-hover:group-hover:opacity-100"
-            title={isClip ? 'Release clip' : 'Ungroup'}
-            aria-label={isClip ? 'Release clip' : 'Ungroup'}
+            title={releaseLabel}
+            aria-label={releaseLabel}
             onClick={(e) => {
               e.stopPropagation()
               isClip ? unclip(el.id) : ungroup(el.id)

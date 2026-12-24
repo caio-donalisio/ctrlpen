@@ -5,7 +5,10 @@
 // elements tagged `parent`; the mask additionally tagged `clipRole: 'mask'`.
 import { registerElement } from '../registry'
 
-export type ClipParams = Record<string, never>
+export interface ClipParams {
+  /** Made with the Crop tool: its mask is only the crop's edge and goes away with it. */
+  crop?: true
+}
 
 export const defaultClipParams = (): ClipParams => ({})
 
@@ -15,5 +18,5 @@ registerElement('clip', {
   multiPen: true,
   container: true,
   isLocked: () => false,
-  sanitizeParams: () => ({}),
+  sanitizeParams: (raw) => ((raw as ClipParams | null)?.crop === true ? { crop: true } : {}),
 })

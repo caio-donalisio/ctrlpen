@@ -117,3 +117,9 @@ describe('penChoices from a set of pens', () => {
     expect(assignPens(page, pens, DEFAULT_FILL).map((e) => pens.find((p) => p.id === e.pen)!.name)).toEqual(['Ink black', 'Biro red', 'Biro red'])
   })
 })
+
+it('does not take the edge of a crop for something black', () => {
+  const red: DocElement = { id: 'r', type: 'path', pen: 0, ink: '#d00000', transform: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 }, params: { contours: [], hatch: { pattern: 'none', spacing: 1, angle: 0, stroke: true } } }
+  const edge: DocElement = { ...red, id: 'm', ink: undefined, clipRole: 'mask' }
+  expect(penChoices([red, edge])).toEqual(penChoices([red]))
+})

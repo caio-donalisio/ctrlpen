@@ -14,6 +14,7 @@ import {
   FlipVertical,
   Copy,
 } from 'lucide-react'
+import type { ClipParams } from '../../elements/clip'
 import { useDoc, type AlignEdge } from '../../store/document'
 import { useUI } from '../../store/ui'
 import { isMultiPen } from '../../elements/registry'
@@ -251,6 +252,16 @@ export function ElementSection() {
       {element.type === 'text' && <TextInspector id={element.id} params={element.params as TextParams} />}
       {element.type === 'path' && <PathInspector id={element.id} params={element.params as PathParams} />}
       {element.type === 'raster' && <RasterInspector id={element.id} params={element.params as RasterParams} />}
+
+      {element.type === 'clip' && (element.params as ClipParams).crop && (
+        <Button
+          className="mt-3 w-full"
+          title="Show everything the crop hides again"
+          onClick={() => useDoc.getState().unclip(element.id)}
+        >
+          Remove crop
+        </Button>
+      )}
 
       {element.type !== 'path' && (
         <Button

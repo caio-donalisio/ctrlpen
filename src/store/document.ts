@@ -8,6 +8,7 @@ import { dropFromCache, generateLocal, isContainer } from '../elements/registry'
 import '../elements/shapes' // side-effect: registers rect/ellipse/path before persistence boot
 import '../elements/text' // side-effect: registers the text element before persistence boot
 import '../elements/raster' // side-effect: registers the raster image type before persistence boot
+import type { ClipParams } from '../elements/clip'
 import '../elements/clip' // side-effect: registers the clip container element before persistence boot
 import '../elements/group' // side-effect: registers the group container element before persistence boot
 import { GRBL_PLOTTER, findBuiltinProfile } from './profiles'
@@ -334,7 +335,11 @@ interface DocStore {
   /** Clip-to-shape: consume the last-selected element as the mask, wrap the rest into a new `clip`
    *  element (non-destructive, nestable). Needs ≥2 selected. */
   clipSelected: () => void
-  /** Release a clip: bake its transform into the members, restore the mask, remove the clip. */
+  /** Keep only what lies inside a rectangle on the page: of the selection, or of everything when
+   *  nothing is selected. Nothing is deleted; `unclip` undoes it. False if nothing would be left. */
+  crop: (area: BBox) => boolean
+  /** Release a clip: bake its transform into the members, restore the mask (a crop has none to
+   *  restore), remove the clip. */
   unclip: (clipId: string) => void
   /** Weld each selected path's open contours that share endpoints into single continuous contours
    *  (closing any that loop), so an outline assembled from pieces can fill. Preserves Béziers. */
@@ -389,7 +394,7 @@ interface DocStore {
   notifyGeometry: (id?: string) => void
 }
 
-export const useDoc = create<DocStore>((set) => ({
+export const useDoc = create<DocStore>((set, get) => ({
   elements: [],
   profile: GRBL_PLOTTER,
   selectedIds: [],
@@ -723,18 +728,64 @@ export const useDoc = create<DocStore>((set) => ({
       return { elements, selectedIds: [clipId] }
     }),
 
+  crop: ({ x0, y0, x1, y1 }) => {
+    const { elements, selectedIds } = get()
+    const byId = new Map(elements.map((e) => [e.id, e]))
+    const chosen = new Set(selectedIds)
+    const insideChosen = (e: DocElement): boolean =>
+      !!e.parent && (chosen.has(e.parent) || (byId.has(e.parent) && insideChosen(byId.get(e.parent)!)))
+    const targets = elements.filter((e) =>
+      chosen.size ? chosen.has(e.id) && !insideChosen(e) && e.clipRole !== 'mask' : !e.parent,
+    )
+
+    // One crop per container the targets are in, each with the rectangle in that container's space.
+    const crops: DocElement[] = []
+    const cropOf = new Map<string, string>()
+    const added: DocElement[] = []
+    for (const parent of new Set(targets.map((e) => e.parent))) {
+      const id = crypto.randomUUID()
+      const container = parent ? byId.get(parent) : undefined
+      const frame = container ? effectiveTransform(container, byId) : IDENTITY_TRANSFORM
+      const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => pageToLocal(frame, x, y))
+      crops.push({
+        id, type: 'clip', name: 'Crop', pen: 0, transform: { ...IDENTITY_TRANSFORM }, params: { crop: true },
+        ...(parent ? { parent } : {}),
+      })
+      added.push({
+        id: crypto.randomUUID(), type: 'path', name: 'Crop edge', pen: 0, transform: { ...IDENTITY_TRANSFORM },
+        parent: id, clipRole: 'mask',
+        params: {
+          contours: [{ nodes: corners.map((c) => cornerNode(c.x, c.y)), closed: true }],
+          hatch: { pattern: 'none', spacing: 1, angle: 0, stroke: true },
+        } as PathParams,
+      })
+      for (const e of targets) if (e.parent === parent) cropOf.set(e.id, id)
+    }
+    const next = [
+      ...elements.map((e) => (cropOf.has(e.id) ? { ...e, parent: cropOf.get(e.id) } : e)),
+      ...added,
+      ...crops,
+    ]
+    const membersOf = new Map<string, DocElement[]>()
+    for (const e of next) if (e.parent) membersOf.set(e.parent, [...(membersOf.get(e.parent) ?? []), e])
+    if (!crops.some((c) => elementLocalGeometry(c, membersOf).length > 0)) return false
+    set({ elements: next, selectedIds: crops.map((c) => c.id) })
+    return true
+  },
+
   unclip: (clipId) =>
     set((state) => {
       const clip = state.elements.find((e) => e.id === clipId && e.type === 'clip')
       if (!clip) return {}
+      const isCrop = (clip.params as ClipParams).crop === true
       const restored: string[] = []
       const elements = state.elements
-        .filter((e) => e.id !== clipId)
+        .filter((e) => e.id !== clipId && !(isCrop && e.parent === clipId && e.clipRole === 'mask'))
         .map((e) => {
           if (e.parent !== clipId) return e
           restored.push(e.id)
           const { parent: _p, clipRole: _cr, ...rest } = e
-          return { ...rest, transform: composeTransforms(clip.transform, e.transform) }
+          return { ...rest, ...(clip.parent ? { parent: clip.parent } : {}), transform: composeTransforms(clip.transform, e.transform) }
         })
       dropFromCache(clipId)
       return { elements: pruneEmptyContainers(elements), selectedIds: restored }

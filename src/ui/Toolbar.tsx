@@ -15,6 +15,7 @@ import {
   Focus,
   MousePointer2,
   Type,
+  Crop,
   Image as ImageIcon,
 } from 'lucide-react'
 import { useDoc } from '../store/document'
@@ -45,6 +46,7 @@ import { useViewport } from '../store/viewport'
 const TOOLS = [
   { tool: 'select', icon: MousePointer2, label: 'Select' },
   { tool: 'text', icon: Type, label: 'Text' },
+  { tool: 'crop', icon: Crop, label: 'Crop: drag a rectangle around what to keep' },
 ] as const
 
 /** Map a bridge failure to a short, human toast. CANCELLED is intentionally absent (silent). */
