@@ -28,13 +28,31 @@ function Write-Plotters([object[]]$Plotters) {
     Move-Item -Force $tmp $PlottersFile
 }
 
+# This folder can be changed by any program the user runs, and the approval prompt may stay open for a
+# while. So the elevated side reads the script once, checks that it is the one we read before asking,
+# and runs what it read.
+function Get-AdminCommand([string]$Script, [string]$Action, [string]$Id, [string]$Name, [string]$UserSid) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $hash = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($Script)))
+    $path = $Script.Replace("'", "''")
+    return "`$b = [IO.File]::ReadAllBytes('$path'); " +
+        "if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash(`$b)) -ne '$hash') { exit 3 }; " +
+        "& ([scriptblock]::Create([Text.Encoding]::UTF8.GetString(`$b).TrimStart([char]0xFEFF))) " +
+        "-Action '$Action' -Id '$Id' -Name '$Name' -UserSid '$UserSid'"
+}
+
 function Invoke-PrinterAdmin([string]$Action, [string]$Id, [string]$Name) {
-    $script = Join-Path $PSScriptRoot 'printer-admin.ps1'
+    # Also the only thing between a hand-edited plotter list and the elevated command line.
+    if ($Action -notin 'add', 'remove' -or $Id -cnotmatch '^[a-z0-9-]{1,40}\z' -or $Name -notmatch '^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,59}\z') {
+        throw 'The plotter has a name or id that is not allowed. Nothing was changed.'
+    }
     $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-    $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -Action $Action -Id $Id -Name `"$Name`" -UserSid $sid"
+    $command = Get-AdminCommand (Join-Path $PSScriptRoot 'printer-admin.ps1') $Action $Id $Name $sid
+    $shell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     try {
-        $p = Start-Process powershell.exe -Verb RunAs -ArgumentList $arguments -Wait -PassThru
+        $p = Start-Process $shell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$command`"" -Wait -PassThru
     }
     catch { throw 'Administrator approval was not given. Nothing was changed.' }
+    if ($p.ExitCode -eq 3) { throw 'The administrator script changed while waiting for approval. Nothing was changed.' }
     if ($p.ExitCode -ne 0) { throw 'Windows could not change the printer. Nothing was saved.' }
 }

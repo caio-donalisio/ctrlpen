@@ -1,0 +1,81 @@
+// Build the download for Windows from a finished `npm run build`: release/ctrlpen-<version>.zip.
+// Needs npm and cargo.
+import { execFileSync } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { zipSync } from 'fflate'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const run = (cmd, args) => execFileSync(cmd, args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 })
+const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+const name = `ctrlpen-${version}`
+const out = join(root, 'release', name)
+
+if (!existsSync(join(root, 'dist', 'index.html'))) throw new Error('Run `npm run build` first.')
+rmSync(join(root, 'release'), { recursive: true, force: true })
+mkdirSync(join(out, 'print-helper'), { recursive: true })
+
+const copy = (from, to = from) => cpSync(join(root, from), join(out, to), { recursive: true, filter: (f) => !f.includes('__pycache__') })
+copy('dist')
+copy('LICENSE')
+copy('crate/fonts/LICENSE-DejaVu.txt', 'LICENSE-DejaVu.txt')
+for (const part of ['src', 'windows', 'pyproject.toml', 'uv.lock', 'README.md', 'LICENSE']) copy(`print-helper/${part}`)
+
+const crlf = (s) => s.replace(/\r?\n/g, '\r\n')
+writeFileSync(
+  join(out, 'Install.cmd'),
+  crlf(`@echo off
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0print-helper\\windows\\install.ps1"
+echo.
+pause
+`),
+)
+writeFileSync(
+  join(out, 'README.txt'),
+  crlf(`CtrlPen ${version}
+Turns a pen plotter into a Windows printer.
+
+1. Install uv, if you don't have it. In PowerShell: winget install -e --id astral-sh.uv
+2. Unzip this whole folder. Don't run anything from inside the ZIP.
+3. Double-click Install.cmd and answer the questions.
+
+You can delete this folder afterwards. To update, do the same with a newer version.
+
+Guide:   https://github.com/caio-donalisio/ctrlpen/blob/main/docs/getting-started.md
+Source:  https://github.com/caio-donalisio/ctrlpen/tree/v${version}
+
+CtrlPen is a modified version of Kurvengefahr by Tibor Djurica Potpara. It comes without any
+warranty, under the GNU GPL v2.0 (LICENSE). The print helper is under the MIT license. The other
+software it contains is listed in THIRD-PARTY-LICENSES.txt.
+`),
+)
+
+// Everything built into dist/ keeps its license text.
+const notices = new Map()
+function notice(title, license, dir, source) {
+  const texts = readdirSync(dir)
+    .filter((f) => /^(licen[cs]e|copying|notice|unlicense)/i.test(f) && !/\.(js|ts|json|html)$/i.test(f))
+    .map((f) => readFileSync(join(dir, f), 'utf8').trim())
+  notices.set(title, `${title} (${license})\n\n${texts.join('\n\n') || `The package has no license text of its own. Source: ${source}`}`)
+}
+for (const dir of run('npm', ['ls', '--omit=dev', '--all', '--parseable']).trim().split('\n').slice(1)) {
+  const p = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+  if (!p.name.startsWith('@types/') && p.name !== 'csstype') notice(`${p.name} ${p.version}`, p.license, dir, p.repository?.url ?? p.repository)
+}
+const crates = ['tree', '--manifest-path', 'crate/Cargo.toml', '--target', 'wasm32-unknown-unknown', '-e', 'normal', '--prefix', 'none', '-f', '{p}']
+const used = new Set(run('cargo', crates).split('\n').map((l) => l.split(' ').slice(0, 2).join(' ').replace(' v', ' ')))
+for (const p of JSON.parse(run('cargo', ['metadata', '--manifest-path', 'crate/Cargo.toml', '--format-version', '1'])).packages)
+  if (p.source && used.has(`${p.name} ${p.version}`)) notice(`${p.name} ${p.version}`, p.license, dirname(p.manifest_path), p.repository)
+writeFileSync(join(out, 'THIRD-PARTY-LICENSES.txt'), crlf([...notices.values()].join(`\n\n${'-'.repeat(80)}\n\n`) + '\n'))
+
+const missing = [...notices].filter(([, t]) => t.includes('has no license text')).map(([n]) => n)
+if (missing.length) console.warn(`No license text found for: ${missing.join(', ')}`)
+const files = {}
+for (const f of readdirSync(out, { recursive: true, withFileTypes: true }))
+  if (f.isFile()) {
+    const path = join(f.parentPath, f.name)
+    files[relative(join(root, 'release'), path).replaceAll('\\', '/')] = readFileSync(path)
+  }
+writeFileSync(join(root, 'release', `${name}.zip`), zipSync(files, { level: 9 }))
+console.log(`release/${name}.zip, ${notices.size} notices`)

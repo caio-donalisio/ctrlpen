@@ -9,8 +9,9 @@ It is a separate program from the app and is licensed under the [MIT license](LI
 
 For the whole setup, step by step, see [Getting started](../docs/getting-started.md).
 
-You need Windows 10 or 11, Edge or Chrome, and [uv](https://docs.astral.sh/uv/). Build the app with
-`npm run build`, then in PowerShell, from the `windows` folder:
+You need Windows 10 or 11, Edge or Chrome, and [uv](https://docs.astral.sh/uv/). From the
+[download](https://github.com/caio-donalisio/ctrlpen/releases), run `Install.cmd`. From the source, build the
+app with `npm run build`, then in PowerShell, from the `windows` folder:
 
     powershell -ExecutionPolicy Bypass -File .\install.ps1
 
