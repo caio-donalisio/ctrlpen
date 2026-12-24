@@ -4,7 +4,6 @@
 //   • `HelpDialog` — the discoverable reference table (SHORTCUT_GROUPS)
 import {
   MousePointer2,
-  Signature,
   Type,
   Square,
   Circle,
@@ -48,7 +47,6 @@ export const TOOL_GROUPS: ToolDef[][] = [
     { tool: 'fill', icon: PaintBucket, label: 'Flood fill', key: 'B' },
   ],
   [
-    { tool: 'handwriting', icon: Signature, label: 'Handwriting', key: 'T' },
     { tool: 'text', icon: Type, label: 'Text', key: 'Y' },
   ],
   [{ tool: 'fiducial', icon: Crosshair, label: 'Fiducial (align point)', key: 'X' }],

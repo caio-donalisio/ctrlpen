@@ -12,7 +12,7 @@ from Word, a browser, or any other app, and the page is drawn in ink.
   sheet between pages.
 - **Made for real paper.** Trace the outline of the sheet with the pen raised to check its
   position, see where the pen is while it draws, pause, and resume a plot that was cut short.
-- **Draw your own pages.** Text, handwriting, shapes, freehand, SVG and DXF files, and photos in
+- **Draw your own pages.** Text, shapes, freehand, SVG and DXF files, and photos in
   ten line styles, with hatch fills and effects.
 
 Plots live over USB on GRBL 0.9 or 1.1 and AxiDraw-style machines, in Edge or Chrome. For anything
@@ -52,8 +52,8 @@ helper is Python and talks to the app only over a local web address and `.kgz` f
 
 CtrlPen is a modified version of [Kurvengefahr](https://github.com/tibordp/kurvengefahr) by Tibor
 Djurica Potpara, based on commit `2561bb3` and changed since 2026-12-24. The editor, the geometry,
-and the plotting pipeline are Kurvengefahr's. CtrlPen adds printing, and leaves out share links,
-Logo programs, 3D models, generative patterns, and the Prusa presets.
+and the plotting pipeline are Kurvengefahr's. CtrlPen adds printing, and leaves out
+handwriting synthesis, share links, Logo programs, 3D models, generative patterns, and the Prusa presets.
 
 Licensed under the [GNU GPL v2.0](LICENSE) (GPL-2.0-only), except the
 [print helper](print-helper/LICENSE), which is MIT.

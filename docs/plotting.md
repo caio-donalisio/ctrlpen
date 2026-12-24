@@ -20,9 +20,8 @@ elements modulate pressure per point (the pressure-hatch tracing method, taper),
 ## Stroke order
 
 Within each pen, a travel optimizer reorders (and, where safe, reverses) strokes to minimize
-pen-up travel. Elements whose drawing order is part of the
-composition are treated with respect: handwriting plots in natural writing order, unless the element's Global optimize toggle hands
-its strokes to the optimizer.
+pen-up travel. Locked groups of strokes keep their drawing
+order.
 
 The reachable area is the bed intersected with what the pen can actually reach (on machines with
 a pen offset the two differ); anything outside is greyed out in the editor and clipped from the
@@ -80,7 +79,7 @@ Export (in the document menu) renders what would plot:
   document order (named as in the Elements tree), each carrying its pen's color and name (an
   element that draws with several pens gets a group per pen inside). Where an element has a natural
   split, it gets one sub-group per part: outline and fill for hatch-filled shapes and text, one per
-  tone band for tonal hatching, one per iso level for contour maps, one per line for handwriting.
+  tone band for tonal hatching, one per iso level for contour maps.
 - **PDF** - vector, one page at exactly the bed size.
 - **PNG** - transparent raster at a resolution you choose.
 

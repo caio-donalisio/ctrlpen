@@ -4,7 +4,7 @@
 //!   - **chain** touching strokes into continuous polylines (fewer pen-up/pen-down cycles),
 //!   - **drop collinear** interior points (smaller G-code).
 //!
-//! Locked chains (nonzero `group`, e.g. handwriting) pass through untouched, and so do
+//! Locked chains (nonzero `group`) pass through untouched, and so do
 //! **variable-pressure** strokes (raster `pressurehatch`): their exact point sequence *is* the tonal
 //! signal, so dropping "collinear" points would quantize the pressure ramp into visible width bands,
 //! and dedupe/chain are meaningless for a dense parallel rake — cleanup would corrupt, not simplify.

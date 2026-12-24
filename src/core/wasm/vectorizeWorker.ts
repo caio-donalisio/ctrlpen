@@ -1,7 +1,6 @@
 // Image vectorization worker. Traces an uploaded raster into pen strokes off the main thread:
 // loading the blob from IndexedDB and decoding the image are async, and tracing a few-MP bitmap is
-// too heavy for the UI thread. Owns its *own* WASM instance (separate from the handwriting worker's,
-// which carries the ~7 MB model). Speaks the same message protocol as the handwriting worker so the
+// too heavy for the UI thread. Owns its *own* WASM instance. Speaks the shared message protocol so the
 // generation controller drives both identically: one `partial` (the full geometry) then `done`, or
 // an `error`. Every method traces live as params change, so the decoded image is cached (keyed by
 // imageId, which is immutable) — a re-trace on a slider edit re-runs only the Rust, not the decode.

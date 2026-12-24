@@ -64,7 +64,7 @@ export interface KurvengefahrApi {
   /** Render what would plot as a transparent PNG Blob at `pxPerMm` (defaulted to a crisp,
    *  bounded size). Null only if canvas encoding fails. */
   renderPng: (pxPerMm?: number) => Promise<Blob | null>
-  /** Worker-backed generation snapshot: `busy` while any async element (handwriting, raster) still
+  /** Worker-backed generation snapshot: `busy` while any async element (raster) still
    *  lacks settled geometry; `errors` lists elements whose generation failed (they never settle). */
   generationStatus: () => { busy: boolean; errors: string[] }
   /** Fit the whole bed into the viewport (same as the toolbar Zoom-to-fit). */

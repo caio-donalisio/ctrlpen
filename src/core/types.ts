@@ -19,7 +19,7 @@ export interface Stroke {
   points: Point[]
   /** Pen / layer id. `Emit` groups by this and drops an M0 pause between groups. */
   pen: PenId
-  /** If true the optimizer may reverse the stroke (direction is free, e.g. handwriting/vector).
+  /** If true the optimizer may reverse the stroke (direction is free, e.g. vector).
    *  Set false when direction carries meaning. */
   reversible: boolean
   /** Per-stroke feed override (mm/min). Resolved in `Emit` as

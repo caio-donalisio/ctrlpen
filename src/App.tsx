@@ -78,7 +78,7 @@ function useSystemClipboard() {
   }, [])
 }
 
-/** Drive worker-backed generation (handwriting + raster): whenever the document changes, reconcile
+/** Drive worker-backed generation (raster): whenever the document changes, reconcile
  *  what needs (re)generating off the main thread — initial generation for new elements, and a
  *  debounced re-trace for edited "live" (auto-regenerate) elements. */
 function useGenerationManager() {

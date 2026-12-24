@@ -23,7 +23,7 @@ import { applyDash } from './dash'
 /** Build page-space geometry for the whole document (generate + effect + place).
  *
  *  Grouping is assigned here, where elements are concatenated: a locked element (e.g. a
- *  handwriting element with global optimization off) gets a unique chain id and fixed
+ *  locked element with global optimization off) gets a unique chain id and fixed
  *  direction, so the optimizer keeps its strokes in natural order as one unit. Everything else
  *  stays group 0 — free singletons in the global bag.
  *

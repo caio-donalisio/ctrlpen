@@ -7,7 +7,6 @@ import { usePreview } from './preview'
 
 export type Tool =
   | 'select'
-  | 'handwriting'
   | 'text'
   | 'rect'
   | 'ellipse'

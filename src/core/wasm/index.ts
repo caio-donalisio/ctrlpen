@@ -2,13 +2,9 @@
 // substitution note. `initWasm()` is idempotent and resolves before first render (see main.tsx),
 // so these can be called synchronously everywhere.
 //
-// Handwriting *generation* does NOT live here: it runs in a Web Worker with its own WASM instance
-// and the ~7 MB model blob (see core/wasm/genWorker.ts + core/generation.ts), so the heavy RNN
-// never blocks the UI. The main thread never loads the model.
 import init, {
   optimize,
   plan_axidraw,
-  substitution_note,
   apply_effects,
   clip,
   clip_polygon,
@@ -42,7 +38,6 @@ export function initWasm(): Promise<void> {
 export {
   optimize,
   plan_axidraw,
-  substitution_note,
   apply_effects,
   clip,
   clip_polygon,

@@ -16,7 +16,6 @@ import {
   Group as GroupIcon,
   Ungroup,
   Search,
-  Signature,
   Type,
   Square,
   Circle,
@@ -44,7 +43,6 @@ import { SectionTitle, controlClass, cx } from './primitives'
 const labelOf = elementLabel
 
 const TYPE_ICON: Record<string, LucideIcon> = {
-  handwriting: Signature,
   text: Type,
   rect: Square,
   ellipse: Circle,
@@ -56,7 +54,6 @@ const TYPE_ICON: Record<string, LucideIcon> = {
 
 /** The generation badge (loading / generating / error / edited) for an element row. */
 function statusBadge(phase: string | undefined, dirty: boolean): { text: string; warn: boolean; busy: boolean } {
-  if (phase === 'loading-model') return { text: '⏳', warn: false, busy: true }
   if (phase === 'generating') return { text: '✎', warn: false, busy: true }
   if (phase === 'error') return { text: '⚠', warn: true, busy: false }
   if (dirty) return { text: '●', warn: true, busy: false }

@@ -161,9 +161,6 @@ export function drawPointerDown(p: Pt, mods: Mods): void {
     // into a staircase and destroy the organic character that's the whole point. (Moving/resizing/
     // node-editing the resulting path still snaps, via the node/transform handlers.)
     setDraft({ kind: 'freehand', pts: [p] })
-  } else if (tool === 'handwriting') {
-    useDoc.getState().addHandwriting(undefined, sp)
-    useTools.getState().setTool('select')
   } else if (tool === 'text') {
     useDoc.getState().addElement('text', defaultTextParams(), sp)
     useTools.getState().setTool('select')

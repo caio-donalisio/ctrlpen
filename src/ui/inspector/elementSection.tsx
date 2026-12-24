@@ -20,7 +20,6 @@ import { useUI } from '../../store/ui'
 import { isMultiPen } from '../../elements/registry'
 import { drawableRegion } from '../../core/pipeline/clip'
 import { pressureEnabled } from '../../core/types'
-import type { HandwritingParams } from '../../elements/handwriting'
 import type { RasterParams } from '../../elements/raster'
 import type { TextParams } from '../../elements/text'
 import type { RectParams, EllipseParams, PolygonParams, PathParams } from '../../elements/shapes'
@@ -35,7 +34,6 @@ import {
   PathInspector,
 } from './shapeInspectors'
 import {
-  HandwritingInspector,
   TextInspector,
   RasterInspector,
 } from './contentInspectors'
@@ -255,9 +253,6 @@ export function ElementSection() {
   const t = element.transform
   return (
     <>
-      {element.type === 'handwriting' && (
-        <HandwritingInspector id={element.id} params={element.params as HandwritingParams} />
-      )}
       {element.type === 'rect' && <RectInspector id={element.id} params={element.params as RectParams} />}
       {element.type === 'ellipse' && (
         <EllipseInspector id={element.id} params={element.params as EllipseParams} />

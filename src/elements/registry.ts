@@ -1,7 +1,7 @@
 // Element type registry + per-element memoization of local geometry.
 //
 // Each element type either generates **synchronously** (a pure `generate(params) → Geometry`, for
-// cheap/future element types) or **asynchronously** (handwriting: the model runs in a Web Worker —
+// cheap/future element types) or **asynchronously** (raster tracing runs in a Web Worker —
 // see core/generation.ts). We memoize local-mm geometry on a stable hash of the geometry-affecting
 // params, keyed by element id, so the expensive step only re-runs when params actually change.
 //
@@ -20,8 +20,8 @@ interface ElementType {
   /** Human name for the type, shown wherever elements are listed (Elements tree, etc.). Absent →
    *  the capitalized type id, so even a label-less type displays sensibly. */
   label?: string
-  /** Content-derived instance label — what THIS element is, not what type it is (handwriting's
-   *  text snippet). Return null when the content adds nothing; the
+  /** Content-derived instance label — what THIS element is, not what type it is (a text
+   *  snippet). Return null when the content adds nothing; the
    *  display falls back to `label`. Never sees a user-given `name` (that always wins upstream). */
   describe?: (params: any) => string | null
   /** Synchronous generator, or undefined for async (worker-backed) types. */
@@ -32,7 +32,7 @@ interface ElementType {
   sanitizeParams?: (raw: unknown) => unknown
   /** Bake a scale factor into the params (returning new params), so the Konva Transformer's resize
    *  edits real dimensions instead of leaving a residual transform scale. Types without this keep
-   *  the scale in their transform (e.g. handwriting scales its ink). */
+   *  the scale in their transform (e.g. text). */
   applyScale?: (params: any, sx: number, sy: number) => unknown
   /** Natively multi-colour: the generator assigns per-stroke `pen`s itself, so concatenation must
    *  NOT stamp the element's single `pen` over them (containers, whose members carry
@@ -44,8 +44,7 @@ interface ElementType {
   container?: boolean
   /** Async types only: when this returns true, param edits trigger a **debounced auto-regenerate**
    *  (live preview) instead of waiting for a manual "Regenerate". Decided per-params so a type can
-   *  be live in a cheap mode and manual in a heavy one. Absent / false = manual (the default, e.g.
-   *  handwriting — its model run is too slow to fire on every keystroke). */
+   *  be live in a cheap mode and manual in a heavy one. Absent / false = manual (the default). */
   autoRegenerate?: (params: any) => boolean
   /** Async + bakes-scale types: the local-mm box the geometry is fit into. After a resize bakes a
    *  new box into params, the stale (still-old-sized) ink is provisionally rescaled by

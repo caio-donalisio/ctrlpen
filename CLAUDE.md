@@ -8,7 +8,7 @@ app side of printing is `src/print/`. Names saved in documents and browser stora
 Browser CAM for pen plotters. Three machine families: G-code plotters (Prusa printers + a
 spring-loaded pen-holder toolhead, or any G-code machine), AxiDraw-style EBB machines (streamed
 live over Web Serial), and GRBL 1.1 plotters (G-code download or live Web Serial). Client-only
-React/TS SPA. Inputs: handwriting (the original MVP), text, vector shapes/paths, SVG and DXF
+React/TS SPA. Inputs: text, vector shapes/paths, SVG and DXF
 import, and raster stylization — all reduced to the same
 `Stroke[]` IR.
 
@@ -23,8 +23,7 @@ here.
 **All "fancy" geometry/toolpath compute lives in Rust** (`crate/`, compiled to WASM; `npm run
 build:wasm` after any change). TS owns the app shell, UI, view-state, and boundary marshalling —
 nothing more. New geometry computation goes in Rust unless genuinely view-coupled (per-frame
-render loops, DOM viewport math). No TF.js / no JS ML — the handwriting model is a pure-Rust
-forward pass. Geometry tolerances/tessellation resolution are centralized in `crate/src/tess.rs`.
+render loops, DOM viewport math). Geometry tolerances/tessellation resolution are centralized in `crate/src/tess.rs`.
 
 **The IR is the waist**: `Stroke` = one pen-down polyline in mm + metadata (`src/core/types.ts` ↔
 `crate/src/geom.rs`). Everything that makes marks produces `Stroke[]`; everything that makes
@@ -48,7 +47,7 @@ when a branch changes.
   never an overwrite, so variable-pressure generators compose with the knob for free. Rendered as
   line weight on screen; realized per machine (e.g. interpolated pen-down Z) at emit.
 - `reversible` — the optimizer may flip the stroke. `group` nonzero = one locked, ordered,
-  contiguous chain (handwriting's reading order); 0 = free singleton in the optimization bag.
+  contiguous chain; 0 = free singleton in the optimization bag.
 
 **Pipeline** (`src/core/pipeline`): generate (Rust, memoized on a stable hash of geometry-affecting
 params) → effect (Rust, local mm, memoized) → place (local→page affine) → clip (to the reachable
@@ -59,9 +58,9 @@ effects/transform/pen/pressure → re-place; machine settings → re-emit only.
 
 **WASM boundary**: flat CSR typed-array buffers (`src/core/wasm/serde.ts` ↔ `geom.rs`), one decode
 path; call `.free()` after reading a returned struct. Main-thread WASM initializes before first
-render, so geometry calls are synchronous in app code. The exceptions are the two worker-backed
-generators — handwriting (manual regenerate; the model run is slow), raster (live,
-debounced) — each with its own WASM instance behind one shared message protocol/controller
+render, so geometry calls are synchronous in app code. The exception is raster
+tracing (worker-backed, live, debounced), with its own WASM instance behind a message
+protocol/controller
 (`core/generation.ts`). Rich param unions cross the boundary as one JSON string (serde struct =
 schema) instead of positional args.
 
@@ -111,9 +110,6 @@ Run through this before every commit:
 
 ## Non-obvious design choices
 
-- **Handwriting** generates per-*word*, primed on one golden exemplar (per-line + chained priming
-  drifted into scribble). Regeneration is **manual** (edits mark dirty + dim; N param tweaks = one
-  run); only brand-new elements auto-generate. Raster regenerates **live** instead.
 - **Containers (`group`/`clip`) are real elements**, not tags: membership is `DocElement.parent`,
   member transforms are container-local, z-order invariant is members-before-container.
 - **Effects are non-destructive and NOT geometry params** — they apply in Rust in local space, the
@@ -122,7 +118,7 @@ Run through this before every commit:
 - **Tool ≠ type**: pen and freehand both create `path` (corner node = zero-length handles, so
   polyline and Bézier share one type; a "line tool" is just two pen clicks). Polygon covers stars
   via a flag. Resize bakes scale into params via the registry `applyScale` hook (types without it,
-  like handwriting, keep scale in the transform).
+  like text, keep scale in the transform).
 - **Snapping is grid-only** (Alt bypasses) — object/point snapping was removed by request. No
   z-ordering anywhere: strokes have no fill, paint order is invisible, and the optimizer reorders
   for plotting anyway.

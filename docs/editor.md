@@ -28,7 +28,6 @@ Each tool is one key (hover any button for its shortcut; press `?` for the full 
 | `P` | Pen (Bézier) |
 | `F` | Freehand |
 | `B` | Flood fill |
-| `T` | Handwriting |
 | `Y` | Text |
 | `X` | Fiducial (registration point) |
 

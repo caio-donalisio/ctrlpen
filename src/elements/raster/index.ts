@@ -1,5 +1,5 @@
 // The raster image element. The source image lives as a blob in IndexedDB (see store/images.ts);
-// the document only stores its `imageId` plus the stylization params. Like handwriting, this is an
+// the document only stores its `imageId` plus the stylization params. This is an
 // **async** type — tracing runs in a Web Worker (loading the blob + decoding the image are async,
 // and stylizing a few-MP image is too heavy for the main thread). The controller drives the worker,
 // fills the registry cache, and re-renders; `generateLocal` just reads the cached strokes.
@@ -78,7 +78,7 @@ export interface RasterParams {
 
 // Async (worker-backed): no synchronous `generate`. Free singletons in the optimization bag. Resize
 // bakes into the physical box so tracing stays crisp at any size (and the element goes dirty →
-// Regenerate, like handwriting edits). Single pen.
+// Regenerate). Single pen.
 registerElement('raster', {
   label: 'Image',
   isLocked: () => false,
@@ -89,7 +89,7 @@ registerElement('raster', {
     targetHeightMm: p.targetHeightMm * Math.abs(sy),
   }),
   // Every method re-traces live (debounced) as params change — they're all fast enough off-thread,
-  // so there's no manual "Regenerate" for raster (unlike handwriting's slow model run).
+  // so there's no manual "Regenerate" for raster.
   autoRegenerate: () => true,
   // Tonal hatching tags each tone band (mirrors the band angle formula in crate/src/raster/tone.rs);
   // the contour map tags each iso level.

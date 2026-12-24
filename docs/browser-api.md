@@ -30,7 +30,7 @@ machine's own origin.
 - `listElements()` - light metadata for every element in z-order:
   `{id, type, name?, pen, parent?, hidden?}`.
 - `addElement(type, params?, at?)` - add an element of any registered type (`rect`, `ellipse`,
-  `polygon`, `path`, `text`, `handwriting`, `raster`, ...) at a page-space transform
+  `polygon`, `path`, `text`, `raster`, ...) at a page-space transform
   `{x, y, rotation?, scaleX?, scaleY?}`, and select it. Partial params are fine - see the
   sanitization convention above. Returns the new element's id, or `null` for an unknown type. The
   param shapes are the same ones the `.kgz` format persists; they are defined in
@@ -51,7 +51,7 @@ machine's own origin.
 
 ## App state
 
-- `generationStatus()` - `{busy, errors}` for worker-backed generation (handwriting, raster
+- `generationStatus()` - `{busy, errors}` for worker-backed generation (raster
   tracing). `busy` stays true while any such element still lacks settled geometry; `errors` lists
   elements whose generation failed (those never settle). Poll this before reading geometry or
   taking a screenshot.
@@ -72,11 +72,10 @@ const url = URL.createObjectURL(kg.renderSvg())
 window.open(url)
 ```
 
-Handwriting is the asynchronous exception - after adding one, poll `generationStatus()` until
-`busy` is false:
+Traced images are the asynchronous exception - if the document has any, poll `generationStatus()`
+until `busy` is false:
 
 ```js
-kg.addElement('handwriting', { text: 'hello from a userscript' }, { x: 20, y: 40 })
 while (kg.generationStatus().busy) await new Promise((r) => setTimeout(r, 250))
 const gcode = await kg.buildGcode()
 ```

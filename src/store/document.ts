@@ -5,7 +5,6 @@ import { create } from 'zustand'
 import type { DocElement, Fiducial, EffectSpec, MachineProfile, PenId, Transform } from '../core/types'
 import { IDENTITY_TRANSFORM } from '../core/types'
 import { dropFromCache, generateLocal, isContainer } from '../elements/registry'
-import { defaultHandwritingParams } from '../elements/handwriting'
 import '../elements/shapes' // side-effect: registers rect/ellipse/path before persistence boot
 import '../elements/text' // side-effect: registers the text element before persistence boot
 import '../elements/raster' // side-effect: registers the raster image type before persistence boot
@@ -48,7 +47,6 @@ function shapeOutline(el: DocElement): Geometry | null {
   return null
 }
 
-let seedCounter = 1
 
 export type AlignEdge = 'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom'
 
@@ -133,7 +131,7 @@ function pointsToContour(pts: Point[]): Contour {
 /** Build an editable `path` element from any other element's **pre-effect** geometry, preserving
  *  transform / pen / group / name — and the **effect stack** (Convert to path collapses only the
  *  generator; the effects still apply live on top, so it looks identical). Shapes become their
- *  outline (keeping the hatch); ink (handwriting, raster, …) is expanded stroke-by-stroke into
+ *  outline (keeping the hatch); ink (raster, …) is expanded stroke-by-stroke into
  *  contours. Returns null if there's nothing to convert yet. */
 function elementToPath(el: DocElement): DocElement | null {
   if (el.type === 'path') return null
@@ -287,7 +285,6 @@ interface DocStore {
   /** The document's single alignment fiducial (page-space mm), or null. */
   fiducial: Fiducial | null
 
-  addHandwriting: (text?: string, at?: { x: number; y: number }) => void
   /** Add an element of any registered type at a page-space transform; selects it. Returns its id. */
   addElement: (type: string, params: unknown, transform?: Partial<Transform>) => string
   /** Add many elements at once (one history step). Optionally wrap them in a new `group` container
@@ -402,20 +399,6 @@ export const useDoc = create<DocStore>((set, get) => ({
   selectedIds: [],
   transformPathId: null,
   fiducial: null,
-
-  addHandwriting: (text = 'CtrlPen', at = { x: 20, y: 20 }) =>
-    set((state) => {
-      const params = defaultHandwritingParams(text)
-      params.style.seed = ++seedCounter
-      const el: DocElement = {
-        id: crypto.randomUUID(),
-        type: 'handwriting',
-        transform: { ...IDENTITY_TRANSFORM, x: at.x, y: at.y },
-        params,
-        pen: 0,
-      }
-      return { elements: [...state.elements, el], selectedIds: [el.id] }
-    }),
 
   addElement: (type, params, transform) => {
     const id = crypto.randomUUID()

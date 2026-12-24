@@ -41,19 +41,6 @@ Layout is honest typesetting, not stroke scattering: font metrics, kerning, lett
 spacing, and a wrap width with left/center/right/justify alignment. Single-stroke fonts also draw
 accented Western European letters such as `ã`, `ç`, `é`, and `ü`.
 
-## Handwriting
-
-A recurrent neural network (Graves' handwriting synthesis model) writes your text as actual
-handwriting - generated stroke by stroke, not a font. The knobs: size, line height, wrap width
-and alignment, slant, word and paragraph spacing, plus two that shape the hand itself: **seed**
-(a different random variation of the same text) and **neatness** (loose and natural through neat
-and legible). The same seed and settings always reproduce the same ink.
-
-Generation runs a real model, so it takes a moment: edits mark the element stale (it dims) and
-you regenerate explicitly with the toolbar's Regenerate button - tweak as many knobs as you
-like, then run once. By default the strokes plot in natural writing order; the Global optimize
-toggle releases them to the [travel optimizer](plotting.md#stroke-order) instead.
-
 ## Images (raster tracing)
 
 Import a photo or drawing (file import, or just paste an image) and restyle it as strokes. One

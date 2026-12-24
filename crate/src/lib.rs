@@ -3,8 +3,6 @@
 //! motion is here.
 //!
 //! WASM entry points:
-//!   - `init_model` / `generate_word` — the Graves RNN-MDN handwriting model (one word at a time).
-//!   - `clean_text` / `substitution_note` — alphabet substitution (cleaned text + a human note).
 //!   - `tessellate_rect/ellipse/path`, `hatch`, `concentric`, `simplify_polyline`, `split_cubic`
 //!     — vector shapes, multi-contour paths, even-odd hatch fills, and path-edit helpers.
 //!   - `boolean` — polygon booleans (union/intersect/difference/xor) for combining shapes.
@@ -19,13 +17,11 @@ mod accents;
 mod boolean;
 mod cleanup;
 mod clip;
-mod compose;
 mod dxf;
 mod effects;
 mod fill;
 mod geom;
 mod hatch;
-mod model;
 mod plan;
 mod poly;
 mod raster;
@@ -34,123 +30,11 @@ mod spiral;
 mod svg;
 mod tess;
 mod text;
-mod typeset;
-
-use std::cell::RefCell;
 
 use wasm_bindgen::prelude::*;
 
 use clip::Rect;
 use geom::{decode, GeometryBuffers, Stroke};
-use model::Model;
-use typeset::place_word;
-
-thread_local! {
-    /// The handwriting model, loaded once via `init_model`. WASM is single-threaded, so a
-    /// thread-local is effectively a module global.
-    static MODEL: RefCell<Option<Model>> = const { RefCell::new(None) };
-}
-
-/// Load the f16 weight blob (see `tools/convert_weights.py`). Idempotent-friendly: re-loading
-/// just replaces the weights. JS fetches the blob lazily and calls this before generating.
-#[wasm_bindgen]
-pub fn init_model(bytes: &[u8]) -> Result<(), JsValue> {
-    let model = Model::load(bytes).map_err(|e| JsValue::from_str(&e))?;
-    MODEL.with(|m| *m.borrow_mut() = Some(model));
-    Ok(())
-}
-
-/// Whether the handwriting model has been loaded.
-#[wasm_bindgen]
-pub fn model_ready() -> bool {
-    MODEL.with(|m| m.borrow().is_some())
-}
-
-/// Positioned geometry for one word plus its advance width (mm). Exposes the same flat-buffer
-/// getters as `GeometryBuffers` so JS decodes the geometry identically, with `width` read separately
-/// for layout.
-#[wasm_bindgen]
-pub struct WordResult {
-    geom: GeometryBuffers,
-    width: f32,
-}
-
-#[wasm_bindgen]
-impl WordResult {
-    #[wasm_bindgen(getter)]
-    pub fn xy(&self) -> Vec<f32> {
-        self.geom.xy()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn pressure(&self) -> Vec<f32> {
-        self.geom.pressure()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn offsets(&self) -> Vec<u32> {
-        self.geom.offsets()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn pen(&self) -> Vec<u16> {
-        self.geom.pen()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn reversible(&self) -> Vec<u8> {
-        self.geom.reversible()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn group(&self) -> Vec<u32> {
-        self.geom.group()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn part(&self) -> Vec<u16> {
-        self.geom.part()
-    }
-    /// Advance width in mm (used by the worker to lay words out left→right and wrap).
-    #[wasm_bindgen(getter)]
-    pub fn width(&self) -> f32 {
-        self.width
-    }
-}
-
-/// Synthesize one already-substituted, space-free `word`, primed on the golden sample for a
-/// consistent hand, scaled to `font_size_mm` (+ optional extra `slant_deg`), with its baseline at
-/// y=0 and x from 0. The worker places it on the page. Deterministic for `(word, seed, bias)`.
-/// Errors if the model isn't loaded.
-#[wasm_bindgen]
-pub fn generate_word(
-    word: &str,
-    font_size_mm: f32,
-    slant_deg: f32,
-    seed: u32,
-    bias: f32,
-) -> Result<WordResult, JsValue> {
-    MODEL.with(|m| {
-        let borrow = m.borrow();
-        let model = borrow
-            .as_ref()
-            .ok_or_else(|| JsValue::from_str("handwriting model not loaded"))?;
-        let ink = model.generate_word(word, seed, bias);
-        Ok(WordResult {
-            geom: GeometryBuffers::from_strokes(&place_word(&ink, font_size_mm, slant_deg)),
-            width: ink.width * font_size_mm,
-        })
-    })
-}
-
-/// Substitute out-of-alphabet characters, returning the cleaned text (newlines/spaces preserved).
-/// The worker splits this into words + line breaks before generating.
-#[wasm_bindgen]
-pub fn clean_text(text: &str) -> String {
-    compose::substitute(text).0
-}
-
-/// The character-substitution note for `text` (e.g. `"Q→q, ’→'"`), or empty if every character is
-/// in the model's alphabet. Stateless and model-independent, so the UI can warn as the user types.
-#[wasm_bindgen]
-pub fn substitution_note(text: &str) -> String {
-    compose::substitute(text).1
-}
-
 /// Vector-shape tessellation. Each returns local-mm strokes the registry's `generate()` decodes
 /// like any other geometry; the shape's transform is applied downstream in `place`.
 #[wasm_bindgen]
@@ -404,7 +288,7 @@ pub fn clip_polygon(
 
 /// Greedy nearest-neighbour ordering from `(start_x, start_y)`. The unit of ordering is a
 /// *chain*: strokes sharing a nonzero group are one locked, contiguous, fixed-direction unit
-/// (the whole handwriting element, internal pen-ups and all); group-0 strokes are free
+/// (internal pen-ups and all); group-0 strokes are free
 /// singletons that may be reordered and (if reversible) flipped. Geometry is preserved.
 /// `pen_order` is the document's pen palette as a list of pen ids; pen groups are plotted in that
 /// order (predictable manual swaps), with any stray pens not in the list appended last.

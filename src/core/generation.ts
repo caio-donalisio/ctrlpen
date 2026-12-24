@@ -1,31 +1,24 @@
-// Async generation controller for worker-backed element types (handwriting).
+// Async generation controller for worker-backed element types (raster tracing).
 //
-// The main thread never runs the model. This module owns the generation Web Worker, fills the
-// registry cache with finished geometry, and re-renders. Generation status (loading model /
-// per-line progress / error) is published in a small zustand store the UI reads.
+// This module owns the generation Web Worker, fills the registry cache with finished geometry, and
+// re-renders. Status (progress / error) is published in a small zustand store the UI reads.
 //
-// Regeneration is **manual**: editing an element's params marks it *dirty* (cached geometry's hash
-// no longer matches the params) but does NOT regenerate — the user clicks "Regenerate" (so editing
-// several params at once isn't N wasted runs). The one exception is a brand-new element, which
-// generates once automatically so it appears without a click.
-//
-// Rendering is **progressive**: the worker streams one line's geometry at a time; we append each to
-// the cache and bump the document, so lines appear on the canvas as they're synthesized.
+// A new element generates once by itself. After that, types that set `autoRegenerate` follow every
+// edit, and any other is marked dirty until the user clicks "Regenerate".
 import { create } from 'zustand'
 import type { DocElement, Geometry } from './types'
 import { getCached, geometryHash, markGenerated, isAsyncType, isAutoRegenerate, getProvisionalExtent } from '../elements/registry'
 import { unflatten } from './wasm/serde'
 import { useDoc } from '../store/document'
 
-export type GenPhase = 'loading-model' | 'generating' | 'error'
+export type GenPhase = 'generating' | 'error'
 export interface GenStatus {
   phase: GenPhase
   /** Lines completed / total (for `generating`). */
   done?: number
   total?: number
   message?: string
-  /** Structured error payload from the worker (opaque to the controller) — e.g. the Logo
-   *  interpreter's `{message, line, col, from, to}` for editor diagnostics. */
+  /** Structured error payload from the worker (opaque to the controller). */
   detail?: unknown
 }
 
@@ -92,7 +85,6 @@ interface PartialMsg {
   part: Uint16Array
 }
 type WorkerOut =
-  | { type: 'loading-model'; jobId: number; elementId: string }
   | PartialMsg
   | { type: 'done'; jobId: number; elementId: string }
   | { type: 'error'; jobId: number; elementId: string; message: string; detail?: unknown }
@@ -160,22 +152,17 @@ function scheduleAutoRegen(id: string): void {
   )
 }
 
-// Two worker-backed types, each with its own WASM instance: handwriting (carries the ~7 MB
-// model) and raster vectorization. Both speak the same
-// message protocol, so one `handleMessage` serves them; only the worker handle differs by type.
-type WorkerKind = 'handwriting' | 'raster'
+// Worker-backed types, each with its own WASM instance and the same message protocol.
+type WorkerKind = 'raster'
 const workers = new Map<WorkerKind, Worker>()
 
-const workerKindFor = (type: string): WorkerKind =>
-  type === 'raster' ? type : 'handwriting'
+const workerKindFor = (_type: string): WorkerKind => 'raster'
 
 // Each `new Worker(new URL(...))` stays a static literal so the bundler can see the entry.
 function spawnWorker(kind: WorkerKind): Worker {
   switch (kind) {
     case 'raster':
       return new Worker(new URL('./wasm/vectorizeWorker.ts', import.meta.url), { type: 'module' })
-    case 'handwriting':
-      return new Worker(new URL('./wasm/genWorker.ts', import.meta.url), { type: 'module' })
   }
 }
 
@@ -211,10 +198,6 @@ function handleMessage(msg: WorkerOut) {
   const job = inflight.get(msg.elementId)
   if (!job || job.jobId !== msg.jobId) return // superseded
 
-  if (msg.type === 'loading-model') {
-    setStatus(msg.elementId, { phase: 'loading-model' })
-    return
-  }
   if (msg.type === 'error') {
     inflight.delete(msg.elementId)
     failed.set(msg.elementId, job.hash)

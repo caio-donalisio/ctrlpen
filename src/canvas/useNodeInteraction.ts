@@ -1,6 +1,6 @@
 // Shared canvas interaction for a positioned node (ElementNode, ContainerNode): click-select, the
 // grid-snapped multi-node drag (one anchor drives a shared delta), and resize/rotate commit that
-// bakes scale into params for shape types (containers/handwriting keep scale in the transform).
+// bakes scale into params for shape types (containers keep scale in the transform).
 // Extracted so a container and an ordinary element drag through exactly the same gesture (one step).
 //
 // Container members are the exception: their stored transform is *container-local*, but the canvas

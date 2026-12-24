@@ -1,7 +1,7 @@
 // The `text` element: typed text laid out as strokes by Rust, in two modes. SINGLE uses Hershey
 // single-stroke fonts (centrelines — the staple plotter text); OUTLINE uses TTF glyph outlines,
 // which are closed contours we hatch-fill (even-odd ⇒ holes in O/A/e). Synchronous, like the other
-// shapes. Scale stays in the transform (no applyScale), like handwriting.
+// shapes. Scale stays in the transform (no applyScale).
 import { registerElement } from '../registry'
 import { textGeometry } from '../../core/wasm/shapes'
 import { type Hatch, defaultHatch, sanitizeHatch, pathFill, outlineAndFill, outlineFillLabel } from '../shapes/hatch'

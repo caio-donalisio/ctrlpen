@@ -34,7 +34,7 @@ images/<id>.png      one entry per referenced raster image (stored; PNG is alrea
   the ids are re-minted, so containers never collide with images already in the browser's store.
 
 Units are millimeters throughout; page coordinates have their origin at the top-left of the bed
-with +Y down. Generated geometry is never stored - handwriting and traced images regenerate on
+with +Y down. Generated geometry is never stored - traced images regenerate on
 load, deterministically for the same params and seed.
 
 ## Compatibility

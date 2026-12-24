@@ -1,10 +1,7 @@
-// Per-type inspectors for the content elements: handwriting / text / raster.
+// Per-type inspectors for the content elements: text / raster.
 import { Dices } from 'lucide-react'
 import { useDoc } from '../../store/document'
-import { useGeneration, regenerate, needsManualRegen } from '../../core/generation'
-import { substitution_note } from '../../core/wasm'
 import { pressureEnabled } from '../../core/types'
-import type { HandwritingParams } from '../../elements/handwriting'
 import { SEEDED_METHODS, type RasterParams, type RasterMethod } from '../../elements/raster'
 import {
   HERSHEY_FONTS,
@@ -14,7 +11,6 @@ import {
   type TextAlign,
 } from '../../elements/text'
 import {
-  Button,
   IconButton,
   Field,
   SectionTitle,
@@ -26,122 +22,6 @@ import {
 import { Num, SliderNum } from './controls'
 import { HatchControls } from './hatch'
 import { GenerationNote } from './GenerationNote'
-
-export function HandwritingInspector({ id, params }: { id: string; params: HandwritingParams }) {
-  const setParams = useDoc((s) => s.setParams)
-  const update = (patch: Partial<HandwritingParams>) => setParams(id, { ...params, ...patch })
-  const setLayout = (patch: Partial<HandwritingParams['layout']>) =>
-    update({ layout: { ...params.layout, ...patch } })
-  const setStyle = (patch: Partial<HandwritingParams['style']>) =>
-    update({ style: { ...params.style, ...patch } })
-
-  // Stateless, model-independent: warn about characters the model can't draw.
-  const subs = substitution_note(params.text)
-  // Dirty = params edited since the last generation (and nothing currently running).
-  const busy = useGeneration((s) => !!s.status[id])
-  const dirty = !busy && needsManualRegen(id, 'handwriting', params)
-
-  return (
-    <>
-      <SectionTitle>Handwriting</SectionTitle>
-      <GenerationNote id={id} reserveIdle={false} />
-      {dirty && (
-        <Banner
-          action={
-            <Button variant="primary" className="h-7 px-2.5 text-xs" onClick={() => regenerate(id)}>
-              Regenerate
-            </Button>
-          }
-        >
-          ● Edited — preview is out of date
-        </Banner>
-      )}
-      <Field full>
-        <textarea
-          className={textareaClass}
-          rows={3}
-          value={params.text}
-          onChange={(e) => update({ text: e.target.value })}
-        />
-      </Field>
-      {subs && (
-        <Banner variant="warn">
-          <span title="The model's alphabet is limited; these were remapped.">
-            ⚠ Substituted: {subs}
-          </span>
-        </Banner>
-      )}
-      <Num label="Font (mm)" value={params.layout.fontSizeMm} step={0.5}
-        onChange={(v) => setLayout({ fontSizeMm: v })} />
-      <Num label="Line height" value={params.layout.lineHeightEm} step={0.1}
-        onChange={(v) => setLayout({ lineHeightEm: v })} />
-      <Num label="Wrap (mm)" value={params.layout.maxWidthMm} step={5}
-        onChange={(v) => setLayout({ maxWidthMm: v })} />
-      <Num label="Slant (°)" value={params.layout.slantDeg} step={1}
-        onChange={(v) => setLayout({ slantDeg: v })} />
-      <Num label="Word gap (em)" value={params.layout.wordSpacingEm} step={0.05}
-        title="Space between words, in ems of the font size."
-        onChange={(v) => setLayout({ wordSpacingEm: Math.max(0, v) })} />
-      <Num label="Paragraph gap (em)" value={params.layout.paragraphSpacingEm} step={0.1}
-        title="Extra vertical space after a hard line break, in ems."
-        onChange={(v) => setLayout({ paragraphSpacingEm: Math.max(0, v) })} />
-      <Field label="Align">
-        <select
-          className={controlClass}
-          value={params.layout.align}
-          onChange={(e) => setLayout({ align: e.target.value as HandwritingParams['layout']['align'] })}
-        >
-          <option value="left">left</option>
-          <option value="center">center</option>
-          <option value="right">right</option>
-          <option value="justify">justify</option>
-        </select>
-      </Field>
-      <div className="my-3 flex flex-col gap-2.5">
-        <Field
-          label="Neatness"
-          title="Neatness. Lower = looser/more natural, higher = neater and more legible."
-        >
-          <div className="flex items-center gap-2">
-            <input
-              type="range"
-              className="min-w-0 flex-1"
-              min={0}
-              max={2.5}
-              step={0.05}
-              value={params.style.bias}
-              onChange={(e) => setStyle({ bias: parseFloat(e.target.value) })}
-            />
-            <span className="min-w-[2.6em] text-right text-xs tabular-nums text-muted">
-              {params.style.bias.toFixed(2)}
-            </span>
-          </div>
-        </Field>
-        <Field
-          label="Global optimize"
-          title="Off: plot strokes in natural reading order (one locked unit). On: let the optimizer reorder this element's strokes with everything else."
-        >
-          <input
-            type="checkbox"
-            className="h-4 w-4 justify-self-start"
-            checked={params.globalOptimize}
-            onChange={(e) => update({ globalOptimize: e.target.checked })}
-          />
-        </Field>
-      </div>
-      <Button
-        className="w-full"
-        title="Re-roll the letterforms and regenerate"
-        onClick={() => {
-          setStyle({ seed: Math.floor(Math.random() * 1e9) })
-          regenerate(id)
-        }}
-      >
-        <Dices size={15} /> Re-roll
-      </Button>
-    </>
-  )
-}
 
 export function TextInspector({ id, params }: { id: string; params: TextParams }) {
   const setParams = useDoc((s) => s.setParams)

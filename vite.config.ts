@@ -18,28 +18,15 @@ export default defineConfig({
         name: 'CtrlPen',
         short_name: 'CtrlPen',
         description:
-          'Print to a pen plotter from any Windows app, or draw your own pages: text, handwriting, photos, SVG and generative art, sent live over USB or saved as G-code.',
+          'Print to a pen plotter from any Windows app, or draw your own pages: text, photos and SVG, sent live over USB or saved as G-code.',
         theme_color: '#ffffff',
         background_color: '#f4f4f5',
         display: 'standalone',
         start_url: '/',
       },
       workbox: {
-        // Precache the app shell so it boots offline. The WASM (~80 KB) and Inter fonts are small
-        // enough to precache; the ~7 MB model blob is deliberately excluded here and runtime-cached
-        // below so install stays light and the model is only fetched on first generation.
+        // Precache the app shell so it boots offline.
         globPatterns: ['**/*.{js,css,html,svg,woff2,wasm}'],
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) => url.pathname.endsWith('.bin'),
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'kg-model',
-              cacheableResponse: { statuses: [0, 200] },
-              expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 90 },
-            },
-          },
-        ],
       },
     }),
   ],
