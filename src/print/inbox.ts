@@ -12,7 +12,7 @@ import { findBuiltinProfile } from '../store/profiles'
 import { rememberPlotter } from './saveCalibration'
 import type { DocSnapshot } from '../store/persistence/schema'
 import { useToast } from '../store/toast'
-import { useFills } from '../store/fills'
+import { fillsFor } from '../store/fills'
 import { pageWithPens } from '../store/pens'
 import type { PrintedJob } from './autoPlot'
 import { restyleFills } from './fills'
@@ -94,7 +94,7 @@ export async function openPrintJob(search: string): Promise<PrintedJob | null> {
     const of = pages.length
     for (const [i, { page, parsed }] of [...pages.entries()].reverse()) {
       const { name, snapshot } = await stageContainerImport(parsed)
-      const split = pageWithPens(restyleFills(snapshot.elements, useFills.getState().style), profile)
+      const split = pageWithPens(restyleFills(snapshot.elements, fillsFor(profile)), profile)
       snapshot.elements = split.elements
       useDocuments.getState().loadImported(name, { ...fitPageToBed(snapshot, page, profile), profile: split.profile })
       const docId = useDocuments.getState().activeId

@@ -19,6 +19,7 @@ import { useDoc } from '../../store/document'
 import { confirmDialog, promptDialog } from '../../store/dialogs'
 import { toast } from '../../store/toast'
 import { useLibrary, withOwnPens } from '../../store/library'
+import { respaceFills } from '../../store/fills'
 import { useSerial, currentEbb, currentGrbl, type SerialKind } from '../../store/serial'
 import { usePlotSession } from '../../store/plotSession'
 import { changedSettings, findBuiltinProfile } from '../../store/profiles'
@@ -31,6 +32,7 @@ import { downloadJson, pickJsonFile } from '../../output/download'
 import type { AxidrawProfile, GrblProfile, MachineProfile, Pen, PrusaProfile } from '../../core/types'
 import { pressureEnabled } from '../../core/types'
 import { grblPenLines, newEmitCtx } from '../../core/pipeline/emitGrbl'
+import { lineWidthOf } from '../../canvas/penWidth'
 import { validateProfile } from '../../core/profileValidation'
 import {
   Button,
@@ -293,6 +295,7 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
   const apply = () => {
     if (!changed) return
     useDoc.getState().setProfile(changes)
+    if ('lineMm' in changes) respaceFills()
     // The board has to be opened again at the new speed.
     if ('baudRate' in changes && useSerial.getState().connected) void useSerial.getState().disconnect()
     setSaved(draft)
@@ -560,6 +563,10 @@ function GrblMachineSection({ profile }: { profile: GrblProfile }) {
   return (
     <>
       <PensSection pens={profile.pens} />
+
+      <Num label="Line (mm)" title="How thick a line your pen draws. Calibrate, in the ... menu, finds it. Change it when you use another pen."
+        value={lineWidthOf(profile)} step={0.05}
+        onChange={(v) => setProfile({ lineMm: v })} />
 
       <SectionTitle title="Usable pen travel from the work origin. Without homing, the origin is wherever the pen sits when the job starts.">
         Bed &amp; motion

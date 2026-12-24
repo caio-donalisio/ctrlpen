@@ -2,6 +2,7 @@
 import { create } from 'zustand'
 import { HATCH_PATTERNS, sanitizeHatch, type HatchPattern } from '../elements/shapes'
 import { DEFAULT_FILL, restyleFills, type FillStyle } from '../print/fills'
+import type { MachineProfile } from '../core/types'
 import { useDoc } from './document'
 
 const KEY = 'pp-fills'
@@ -28,6 +29,16 @@ function load(): FillStyle {
   }
 }
 
+/** The chosen style, for the pen of this machine. */
+export const fillsFor = (profile: MachineProfile): FillStyle => ({
+  ...useFills.getState().style,
+  lineMm: profile.kind === 'grbl' ? profile.lineMm : undefined,
+})
+
+/** Lay the open page's fills out again, after the pen's width has changed. */
+export const respaceFills = (): void =>
+  useDoc.setState((s) => ({ elements: restyleFills(s.elements, fillsFor(s.profile)) }))
+
 interface FillStore {
   style: FillStyle
   change: (patch: Partial<FillStyle>) => void
@@ -43,7 +54,7 @@ export const useFills = create<FillStore>((set, get) => ({
     } catch {
       // Storage full or blocked: the choice lasts until the tab closes.
     }
-    useDoc.setState((s) => ({ elements: restyleFills(s.elements, style) }))
+    respaceFills()
   },
 }))
 

@@ -1,16 +1,34 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { emitGrbl } from '../core/pipeline/emitGrbl'
 import { planGrblTape } from '../core/pipeline/grblTape'
-import type { GrblProfile } from '../core/types'
+import type { Geometry, GrblProfile } from '../core/types'
 import { MockGrbl } from '../output/grbl/mock'
 import { Grbl } from '../output/grbl/protocol'
 import { GrblRun } from '../output/grbl/session'
 import { AX4 } from '../store/profiles'
-import { CALIBRATION_FITS, correctedStretch, safeSpeed, sizeTest, speedTest, STRIP_SPEEDS } from './calibration'
+import { correctedStretch, lineTest, PAIR_GAPS, safeSpeed, sheetFor, sizeTest, speedTest, STRIP_SPEEDS } from './calibration'
+import { DEFAULT_FILL, restyle } from './fills'
 
 const topLeft: GrblProfile = { ...structuredClone(AX4), origin: 'top-left' }
 const moves = (gcode: string) =>
   [...gcode.matchAll(/^G[01] X(\S+) Y(\S+)/gm)].map((m) => [Number(m[1]), Number(m[2])])
+
+type Box = [number, number, number, number]
+/** The part of the bed a drawing covers, in machine mm from the starting corner. */
+function box(drawing: Geometry, profile: GrblProfile): Box {
+  const tape = planGrblTape(drawing, profile)
+  const at = [...tape.x.keys()].filter((i) => tape.penDown[i])
+  const [xs, ys] = [at.map((i) => tape.x[i]), at.map((i) => tape.y[i])]
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+}
+/** No box touches another or the edge of the sheet. */
+function apart(boxes: Box[], width: number, height: number) {
+  boxes.forEach(([x0, y0, x1, y1], i) => {
+    expect(Math.min(x0, y0, width - x1, height - y1)).toBeGreaterThanOrEqual(9.9)
+    for (const [u0, v0, u1, v1] of boxes.slice(i + 1))
+      expect(Math.max(u0 - x1, x0 - u1, v0 - y1, y0 - v1)).toBeGreaterThanOrEqual(5)
+  })
+}
 
 describe('the calibration drawings', () => {
   it('draw each strip at its own speed, slowest first', () => {
@@ -21,15 +39,29 @@ describe('the calibration drawings', () => {
   })
 
   for (const profile of [AX4, topLeft])
-    it(`stay close to the starting corner (${profile.origin})`, () => {
-      for (const drawing of [speedTest(profile), sizeTest(profile)])
-        for (const [x, y] of moves(emitGrbl(planGrblTape(drawing, profile), profile))) {
-          expect(x).toBeGreaterThanOrEqual(0)
-          expect(y).toBeGreaterThanOrEqual(0)
-          expect(x).toBeLessThanOrEqual(CALIBRATION_FITS.width)
-          expect(y).toBeLessThanOrEqual(CALIBRATION_FITS.height)
-        }
+    it(`each have their own place on one sheet (${profile.origin})`, () => {
+      expect(sheetFor(profile.bed)).toBe('sideways')
+      apart([speedTest(profile), sizeTest(profile), lineTest(profile)].map((d) => box(d, profile)), 297, 210)
     })
+
+  it('use an upright sheet on a narrow bed', () => {
+    const narrow = { ...AX4, bed: { width: 210, height: 297 } }
+    expect(sheetFor(narrow.bed)).toBe('upright')
+    apart([speedTest(narrow), sizeTest(narrow), lineTest(narrow)].map((d) => box(d, narrow)), 210, 297)
+  })
+
+  it('need a sheet each on a small bed, and are refused on a tiny one', () => {
+    const small = { ...AX4, bed: { width: 200, height: 150 } }
+    expect(sheetFor(small.bed)).toBe('each')
+    for (const d of [speedTest(small), sizeTest(small), lineTest(small)]) apart([box(d, small)], 200, 150)
+    expect(sheetFor({ width: 100, height: 100 })).toBeNull()
+  })
+
+  it('draw pairs of lines at the distances asked about', () => {
+    const pairs = lineTest(AX4).filter((s) => s.points.length === 2 && Math.abs(s.points[0].y - s.points[1].y) === 12)
+    const gaps = PAIR_GAPS.map((_, i) => pairs[2 * i + 1].points[0].x - pairs[2 * i].points[0].x)
+    gaps.forEach((g, i) => expect(g).toBeCloseTo(PAIR_GAPS[i], 6))
+  })
 
   it('draw the same 100 mm square first and last', () => {
     const drawing = sizeTest(AX4)
@@ -73,6 +105,22 @@ describe('a size correction', () => {
       onProgress() {}, onPaused() {}, onResumed() {}, prompt: async () => true, onDist: (mm) => (reached = mm),
     }).run()
     expect(reached).toBeCloseTo(tape.totalDist, 1)
+  })
+})
+
+describe('the thickness of the pen', () => {
+  const dark = { pattern: 'lines', angle: 45, spacing: 0.6, stroke: false } as const
+  it('is the closest that fill lines get', () => {
+    const style = { ...DEFAULT_FILL, darkness: 200 }
+    expect(restyle(dark, style).spacing).toBe(0.3)
+    expect(restyle(dark, { ...style, lineMm: 0.5 }).spacing).toBe(0.5)
+    expect(restyle(dark, { ...DEFAULT_FILL, lineMm: 0.5 }).spacing).toBe(0.6)
+  })
+
+  it('is how wide lines are shown', async () => {
+    const { displayPenWidthMm, lineWidthOf } = await import('../canvas/penWidth')
+    expect(lineWidthOf(AX4)).toBe(0.4)
+    expect(displayPenWidthMm(1, false, lineWidthOf({ ...AX4, lineMm: 0.7 }))).toBe(0.7)
   })
 })
 
@@ -122,5 +170,7 @@ describe('saving the result', () => {
     expect(sanitizeProfile({ ...AX4, stretch: { x: 1.01, y: 1 } })).toMatchObject({ stretch: { x: 1.01, y: 1 } })
     expect(sanitizeProfile({ ...AX4, stretch: { x: 7, y: 'no' } })).toMatchObject({ stretch: { x: 1.1, y: 1 } })
     expect(sanitizeProfile(AX4)).not.toHaveProperty('stretch')
+    expect(sanitizeProfile({ ...AX4, lineMm: 0.5 })).toMatchObject({ lineMm: 0.5 })
+    expect(sanitizeProfile({ ...AX4, lineMm: 'x' })).not.toHaveProperty('lineMm')
   })
 })

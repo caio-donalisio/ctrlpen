@@ -22,7 +22,7 @@ function rgbOps(hex: string): string {
 
 /** The plottable geometry rendered as a PDF Blob (bed-sized page, per-pen stroke colors). */
 export function buildPdfBlob(): Blob {
-  const { geom, bed, penColor, pressureOn } = plottable()
+  const { geom, bed, penColor, pressureOn, full } = plottable()
   const { pens } = useDoc.getState().profile
   const groups = byPen(geom, pens.map((p) => p.id))
 
@@ -38,11 +38,11 @@ export function buildPdfBlob(): Blob {
         for (let i = 1; i < s.points.length; i++) {
           const a = s.points[i - 1]
           const b = s.points[i]
-          const w = displayPenWidthMm(((a.pressure ?? 1) + (b.pressure ?? 1)) / 2, true)
+          const w = displayPenWidthMm(((a.pressure ?? 1) + (b.pressure ?? 1)) / 2, true, full)
           cs += `${f3(w)} w ${f3(a.x)} ${f3(a.y)} m ${f3(b.x)} ${f3(b.y)} l S\n`
         }
       } else {
-        cs += `${f3(displayPenWidthMm(s.points[0].pressure ?? 1, pressureOn))} w\n`
+        cs += `${f3(displayPenWidthMm(s.points[0].pressure ?? 1, pressureOn, full))} w\n`
         cs += s.points.map((p, i) => `${f3(p.x)} ${f3(p.y)} ${i ? 'l' : 'm'}`).join(' ') + ' S\n'
       }
     }

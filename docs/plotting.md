@@ -83,18 +83,22 @@ the pen or the paper. The outline has the size of the printed page, or A4 for ot
 
 ### Calibrate (GRBL)
 
-**Calibrate**, in the **...** menu, draws two tests and sets the plotter up from what you see on the paper. Use a
-clean sheet, A5 or larger, for each one, with the pen above its starting corner.
+**Calibrate**, in the **...** menu, draws three tests and sets the plotter up from what you see on the
+paper. Each has its own place on one A4 sheet, so lay the sheet as the window says, put the pen above its starting
+corner, press **Set corner**, and leave the sheet there for all three. A bed too small for that needs a sheet for each.
 
 1. **Speed** draws six numbered strips, each faster than the one before. Choose the highest number that
    still looks good, and the draw speed is set a little below it.
 2. **Size** draws a 100 mm square twice. If the two don't lie exactly on each other, something slipped: tape
    the paper down, and check the pen holder and the belts. If they do, measure sides A and B, and sizes are
    corrected to match.
+3. **Line thickness** draws pairs of lines and filled blocks. The closest pair that stays apart is the finest detail
+   your pen can show, and the last solid block tells how thick its line is. The page on screen then shows
+   lines that thick, and filled areas don't get lines closer than that. Do this one again for another pen.
 
 The result is saved in the profile with your plotter's name, for this page and new prints. Pages that were already open
-keep their settings. You can change both in **Plotter settings**, under **Draw** and **Size along W / H**; 100% is
-no correction. Nothing is changed in the plotter itself.
+keep their settings. You can change it all in **Plotter settings**, under **Draw**, **Size along W / H** (100% is
+no correction) and **Line**. Nothing is changed in the plotter itself.
 
 ### Go on after a stop (GRBL)
 

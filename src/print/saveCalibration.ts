@@ -2,6 +2,7 @@
 // the plotter's name, so that is the one to change, or to add.
 import type { GrblProfile } from '../core/types'
 import { useDoc } from '../store/document'
+import { respaceFills } from '../store/fills'
 import { useLibrary } from '../store/library'
 
 const KEY = 'pp-plotter'
@@ -24,7 +25,7 @@ function lastPlotter(): string | null {
 }
 
 /** Returns the name of the profile it was saved in. */
-export function saveCalibration(change: Partial<Pick<GrblProfile, 'feeds' | 'stretch'>>): string {
+export function saveCalibration(change: Partial<Pick<GrblProfile, 'feeds' | 'stretch' | 'lineMm'>>): string {
   const { profile, setProfile } = useDoc.getState()
   const { customProfiles, addProfile, updateProfile } = useLibrary.getState()
   const name = lastPlotter()?.trim() || profile.name
@@ -35,5 +36,6 @@ export function saveCalibration(change: Partial<Pick<GrblProfile, 'feeds' | 'str
   if (saved) updateProfile(saved.id, { ...saved, ...change } as GrblProfile)
   const kept = saved ?? addProfile({ ...profile, ...change } as GrblProfile, name)
   setProfile({ ...change, id: kept.id, name: kept.name })
+  if (change.lineMm) respaceFills()
   return kept.name
 }
