@@ -9,6 +9,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from 'react'
+import { useWindowDrag } from './windowDrag'
 
 /** Tiny classname joiner (drops falsy values). */
 export const cx = (...parts: Array<string | false | null | undefined>) =>
@@ -265,7 +266,7 @@ export function MenuLabel({ children }: { children: ReactNode }) {
 /** An accessible modal dialog: a centred panel over a scrim. Closes on Esc or backdrop click;
  *  focus moves into the panel on open, is trapped (Tab cycles within), and is restored to the
  *  previously-focused element on close. `title` labels the dialog for screen readers. `aside` puts it
- *  over the side panel with the page in full view, for settings whose effect shows on the page. */
+ *  over the side panel with the page in full view, for settings whose effect shows on the page. It moves by its title bar. */
 export function Modal({
   title,
   onClose,
@@ -283,6 +284,7 @@ export function Modal({
   keepOnOutsideClick?: boolean
 }) {
   const panel = useRef<HTMLDivElement>(null)
+  const drag = useWindowDrag(panel)
   // Backdrop close must see the press AND the release on the backdrop itself: a text-selection
   // drag that starts inside the panel and releases outside dispatches its click on the backdrop
   // (the common ancestor), and closing on that throws away the user's dialog state.
@@ -346,6 +348,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
+        style={drag.style}
         onClick={(e) => e.stopPropagation()}
         className={cx(
           'flex max-h-[85vh] w-[min(34rem,92vw)] flex-col overflow-hidden rounded-card border ' +
@@ -355,7 +358,8 @@ export function Modal({
       >
         <div
           data-ui="dialog-title"
-          className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3"
+          {...drag.handle}
+          className="flex shrink-0 cursor-default touch-none select-none items-center justify-between gap-2 border-b border-border px-4 py-3"
         >
           <h2 id={titleId} className="text-sm font-semibold text-text">
             {title}
