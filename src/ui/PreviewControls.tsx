@@ -2,8 +2,11 @@
 // multiplier. The animation loop advances the playhead by speed·dt each frame; scrubbing
 // writes the same `dist`, so manual and automatic control are the same parameter.
 import { useEffect } from 'react'
-import { Play, Pause, RotateCcw } from './icons'
+import { Play, Pause, RotateCcw, StepForward } from './icons'
+import { resumeAt } from '../print/resumeAt'
+import { useDoc } from '../store/document'
 import { usePreview } from '../store/preview'
+import { toast } from '../store/toast'
 import { PenPosition } from './PenPosition'
 import { Button } from './primitives'
 
@@ -52,6 +55,7 @@ export function PreviewControls() {
   const setDist = usePreview((s) => s.setDist)
   const setPlaying = usePreview((s) => s.setPlaying)
   const setSpeed = usePreview((s) => s.setSpeed)
+  const canResume = useDoc((s) => s.profile.kind === 'grbl')
 
   usePlayback()
   // A live plot session drives the playhead itself (the HUD is the transport UI).
@@ -108,6 +112,16 @@ export function PreviewControls() {
           </option>
         ))}
       </select>
+      {canResume && (
+        <Button
+          onClick={() => void resumeAt(dist).then(() => toast.info('Press Resume at the top to draw the rest from there.'))}
+          disabled={dist <= 1 || dist >= total - 1}
+          title="Draw only what comes after this point, for a print that was cut short"
+        >
+          <StepForward size={15} />
+          Resume from here
+        </Button>
+      )}
     </div>
   )
 }
