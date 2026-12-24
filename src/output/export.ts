@@ -1,5 +1,4 @@
-// The "Generate G-code" action, factored out of the toolbar so the keyboard shortcut (⌘/Ctrl+S)
-// and the button share one code path. Reads the authoritative document straight from the store.
+// The "Generate G-code" action. Reads the authoritative document straight from the store.
 import { runPipeline } from '../core/pipeline'
 import { emitGrbl } from '../core/pipeline/emitGrbl'
 import { validateProfile } from '../core/profileValidation'

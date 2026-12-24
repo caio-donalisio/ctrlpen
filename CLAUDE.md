@@ -90,9 +90,7 @@ fingerprints — **any new continuous canvas gesture must wrap in `beginGesture`
   means errors and delete, nothing else.
 - **Never use native `alert()`/`confirm()`/`prompt()`.** Notifications → `toast` (`store/toast`);
   confirmations and quick naming → `confirmDialog`/`promptDialog` (`store/dialogs`).
-- **Shortcuts stay in sync three ways**: register in `SHORTCUT_GROUPS` (`src/ui/shortcuts.ts`, the
-  single source of truth + Help dialog), wire in `useShortcuts.ts`, and put the key in the
-  control's `title`. Icon-only buttons use `IconButton` (requires `aria-label`; pair with `title`).
+- **No keyboard shortcuts**: everything has a button or a menu item. Icon-only buttons use `IconButton` (requires `aria-label`; pair with `title`).
 - **README and docs/ are user-facing** — the README is the feature tour, docs/ the deeper manual
   (house style: no emoji, plain single `-` for dashes — never `--` or em-dash, American
   spelling). Dev/maintainer material stays out

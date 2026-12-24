@@ -73,7 +73,7 @@ export function PreviewControls() {
         onClick={onPlay}
         className="w-9 px-0"
         aria-label={playing ? 'Pause' : atEnd ? 'Replay' : 'Play'}
-        title={`${playing ? 'Pause' : atEnd ? 'Replay' : 'Play'} (Space)`}
+        title={`${playing ? 'Pause' : atEnd ? 'Replay' : 'Play'}`}
       >
         {playing ? <Pause size={15} /> : atEnd ? <RotateCcw size={15} /> : <Play size={15} />}
       </Button>

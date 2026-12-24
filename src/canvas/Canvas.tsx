@@ -27,6 +27,7 @@ import { NodeEditLayer, NODE_ANCHOR, NODE_MIDPOINT } from './NodeEditLayer'
 import { GhostLayer } from './GhostLayer'
 import { FiducialLayer } from './FiducialLayer'
 import { SnapGrid } from './SnapLayer'
+import { useViewColors } from '../store/viewColors'
 import { useSnap } from '../store/snap'
 import { placeText } from './placeText'
 import type { Pt } from './snap'
@@ -85,6 +86,7 @@ export function Canvas() {
   const fittedFor = useRef('')
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [spaceHeld, setSpaceHeld] = useState(false)
+  const { paper, background } = useViewColors()
   const [shiftHeld, setShiftHeld] = useState(false)
   const [hoverElement, setHoverElement] = useState(false)
   const [marquee, setMarquee] = useState<{ a: Pt; b: Pt } | null>(null)
@@ -211,19 +213,6 @@ export function Canvas() {
     // Keyed on `elements` so the Transformer recomputes its box after a resize bakes into params
     // (shapes commit a new size at scale 1 — selectedIds doesn't change, but the geometry does).
   }, [selectedIds, elements, showTransformer, scale, vx, vy])
-
-  // Drawing keyboard: Enter finishes a pen path, Esc cancels the draft / returns to Select.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
-      if (e.key !== 'Escape') return
-      e.preventDefault()
-      useTools.getState().setTool('select')
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
 
   // Switching tools mid-draft abandons the draft.
   // Keep the pointer/pinch bookkeeping clean when a release/cancel misses the stage.
@@ -589,11 +578,11 @@ export function Canvas() {
   return (
     <div
       ref={hostRef}
-      className="relative min-h-0 flex-1 overflow-hidden bg-canvas"
+      className="relative min-h-0 flex-1 overflow-hidden"
       // Base cursor (Konva overrides this on its own resize/rotate anchors). Space → pan grab;
       // over a draggable element → move; otherwise crosshair for placement.
       // touch-action: none so the browser yields all touch gestures to us (draw + pinch zoom/pan).
-      style={{ cursor: spaceHeld ? 'grab' : hoverElement ? 'move' : 'crosshair', touchAction: 'none' }}
+      style={{ backgroundColor: background, cursor: spaceHeld ? 'grab' : hoverElement ? 'move' : 'crosshair', touchAction: 'none' }}
     >
       {size.w > 0 && size.h > 0 && (
       <Stage
@@ -617,7 +606,7 @@ export function Canvas() {
             y={0}
             width={bed.width}
             height={bed.height}
-            fill="#ffffff"
+            fill={paper}
             stroke="#a1a1aa"
             strokeWidth={0.3}
             shadowColor="#000"

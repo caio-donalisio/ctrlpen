@@ -1,8 +1,6 @@
 // Copy/paste via the **real system clipboard**, so it works across documents, tabs and windows (not
 // just within one tab's JS memory). Elements are serialized as marked JSON in `text/plain`; paste
-// recognizes that marker (our elements) and/or an image file (→ a raster element). The keyboard path
-// runs through the native copy/cut/paste events (App's `useSystemClipboard`, the only place with
-// synchronous clipboard access); the palette/menu buttons use the async Clipboard API helpers here.
+// recognizes that marker. Copy, cut and paste are in the right-click menu.
 import { useDoc, subtreeElements } from './document'
 import { sanitizeElements } from './persistence/schema'
 import type { DocElement } from '../core/types'
@@ -34,7 +32,7 @@ export function pasteElements(els: DocElement[]): string[] {
   return useDoc.getState().addPasted(els)
 }
 
-// --- async helpers for non-keyboard triggers (palette / menu run inside a user gesture) ----------
+// --- menu actions (run inside a user gesture) ----------------------------------------------------
 
 export async function copySelectionToClipboard(): Promise<void> {
   const data = serializeSelection()

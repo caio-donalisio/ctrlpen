@@ -12,22 +12,20 @@ duplicate, delete, switch between recent documents, and save/open as a [`.kgz` f
 for backup or moving between machines. Several tabs can hold different documents of the same
 library; edits sync across tabs.
 
-Undo (`Cmd/Ctrl Z`) covers everything - geometry, params, machine settings - and the history
+Undo covers everything - geometry, params, machine settings - and the history
 survives a page reload.
 
 ## Tools
 
-The toolbar has three: **Select** (`V`), **Text** (`Y`, then click the page), and **Import** for an
+The toolbar has three: **Select**, **Text** (then click the page), and **Import** for an
 image, SVG, or DXF file. To draw something new, use a drawing program and print or import it.
 
 ## Selecting and arranging
 
 Click selects, drag on empty canvas rubber-bands, `Shift`-click adds and removes,
-`Cmd/Ctrl A` selects all. The selection handles resize and rotate; the inspector's Transform
-section gives exact numbers, plus flip and alignment for multiple elements. Arrow keys
-nudge by 1 mm (`Shift` for 10 mm). Copy, cut, and paste go through the real system clipboard, so
-they work across documents, tabs, and windows; pasting an image from the clipboard creates an
-[image element](elements.md#images-raster-tracing).
+and Select all is in the `...` menu. The selection handles resize and rotate; the inspector's Transform
+section gives exact numbers, plus flip and alignment for multiple elements. Right-click
+for copy, cut, and paste, which work across documents, tabs, and windows.
 
 Elements snap to the grid while moving and resizing (hold `Alt` to bypass); the grid toggle and
 spacing live in the status bar. Stroke order on paper is the optimizer's business, not a visual
@@ -55,21 +53,20 @@ settings**, at the bottom, unfolds the rest of the machine profile ([machines](m
 ## Editing paths
 
 Any path (and any shape after a boolean) is node-editable in place: with the element selected,
-click a node to grab it, drag midpoints to insert nodes, `Del` removes, double-click toggles
+click a node to grab it, drag midpoints to insert nodes, right-click removes, double-click toggles
 corner/smooth, and `Alt`-dragging a handle breaks its symmetry. The full gesture list is in the
-`?` dialog. Editing an element that has effects shows the pre-effect source as a ghost outline,
+right-click menu. Editing an element that has effects shows the pre-effect source as a ghost outline,
 so you always manipulate the real geometry.
 
 A lone selected path shows its control points; click the path body again to switch to the
 whole-path bounding box, so you can resize or rotate it as a unit, and click once more to return
 to the control points. Dragging the body just moves the path and never switches modes.
 
-## Command palette and shortcuts
+## The ... menu
 
-`Cmd/Ctrl K` opens the command palette - every command, searchable, including ones that have no
-button. `?` opens the shortcut reference. `Shift 1` fits the whole page in view, `Shift 2` the
-selection. Without a keyboard, the `...` button at the right end of the toolbar reaches the same
-things: the palette, fit to view, select all, and help.
+The `...` button at the right end of the toolbar holds Generate G-code, fit to view, select all, and
+**Paper and background**, which sets the colors of the paper and of what lies behind it. They only
+change the screen, for example to see how a page looks on colored paper.
 
 ## On a phone
 

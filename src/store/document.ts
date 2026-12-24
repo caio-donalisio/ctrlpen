@@ -313,8 +313,6 @@ interface DocStore {
   /** Flip a lone selected path between control-point editing and whole-path Transformer mode
    *  (clicking the already-selected path body). Any subsequent selection change resets to points. */
   togglePathTransform: (id: string) => void
-  /** Move every selected element by (dx,dy) mm. */
-  nudge: (dx: number, dy: number) => void
   /** Align selected elements' page bounding boxes to the group's bbox edge/centre. */
   align: (edge: AlignEdge) => void
   /** Mirror the selected elements about their combined page bounding-box centre (x = flip
@@ -523,16 +521,6 @@ export const useDoc = create<DocStore>((set) => ({
   clearSelection: () => set({ selectedIds: [], transformPathId: null }),
   togglePathTransform: (id) =>
     set((state) => ({ transformPathId: state.transformPathId === id ? null : id })),
-
-  nudge: (dx, dy) =>
-    set((state) => {
-      const sel = new Set(state.selectedIds)
-      return {
-        elements: state.elements.map((e) =>
-          sel.has(e.id) ? { ...e, transform: { ...e.transform, x: e.transform.x + dx, y: e.transform.y + dy } } : e,
-        ),
-      }
-    }),
 
   align: (edge) =>
     set((state) => {

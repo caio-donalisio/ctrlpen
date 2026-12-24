@@ -1,7 +1,7 @@
 // Right-click / touch long-press menu over the canvas. Two shapes: actions on the clicked
 // element(s), or actions on the empty background (selection + fiducial). Pure view over the
 // document store — it only calls existing actions. On touch it is the *only* way to reach
-// clipboard and node actions (no keyboard, no palette shortcut), so those live here too. There is deliberately **no z-ordering**: strokes have no fill, so paint order
+// clipboard and node actions (there are no keyboard shortcuts), so those live here too. There is deliberately **no z-ordering**: strokes have no fill, so paint order
 // is invisible, and the optimizer reorders strokes for plotting anyway.
 import {
   Copy,
@@ -23,7 +23,6 @@ import {
 } from 'lucide-react'
 import { useDoc } from '../store/document'
 import { isMultiPen } from '../elements/registry'
-import { MOD_KEY } from '../ui/shortcuts'
 import { ContextMenu, MenuItem, MenuSeparator, MenuLabel } from '../ui/primitives'
 import { copySelectionToClipboard, cutSelectionToClipboard, pasteFromClipboard } from '../store/clipboard'
 import {
@@ -63,7 +62,6 @@ export function CanvasContextMenu({ menu, onClose }: { menu: CanvasMenuState; on
   const nodeSels = useNodeSelection((s) => s.sels)
 
   const d = useDoc.getState
-  const shortcut = (k: string) => <span className="ml-auto shrink-0 whitespace-nowrap pl-4 text-2xs text-faint">{k}</span>
 
   if (menu.targetId != null) {
     // Element menu. Selection was resolved on the right-click (mousedown), so act on the selection.
@@ -75,7 +73,7 @@ export function CanvasContextMenu({ menu, onClose }: { menu: CanvasMenuState; on
       singlePen.length && singlePen.every((e) => e.pen === singlePen[0].pen) ? singlePen[0].pen : null
 
     // Path editing. Selected control points of the target (all node selections belong to one
-    // element): Delete targets them instead of the whole element, exactly like the Del key; the
+    // element): Delete targets them instead of the whole element; the
     // corner/smooth toggle applies to all of them. Opened on a segment midpoint: insert there. A
     // lone path also gets the control-points ⇄ whole-path-box switch (otherwise only reachable by
     // clicking the body again).
@@ -99,11 +97,9 @@ export function CanvasContextMenu({ menu, onClose }: { menu: CanvasMenuState; on
                 <MenuItem onClick={() => setSelectedNodesSmooth(!!nodeSummary!.allCorner)}>
                   {nodeSummary!.allCorner ? <Spline size={15} /> : <Square size={15} />}
                   {nodeSummary!.allCorner ? 'Make smooth' : 'Make corner'}
-                  {selectedNodes === 1 && shortcut('Dbl-click')}
                 </MenuItem>
                 <MenuItem danger onClick={() => deleteSelectedNodes()}>
                   <Trash2 size={15} /> Delete {nodesLabel}
-                  {shortcut('Del')}
                 </MenuItem>
               </>
             )}
@@ -117,32 +113,25 @@ export function CanvasContextMenu({ menu, onClose }: { menu: CanvasMenuState; on
         )}
         <MenuItem onClick={() => d().duplicateSelected()}>
           <Copy size={15} /> Duplicate
-          {shortcut(`${MOD_KEY}D`)}
         </MenuItem>
         <MenuItem onClick={() => void copySelectionToClipboard()}>
           <ClipboardCopy size={15} /> Copy
-          {shortcut(`${MOD_KEY}C`)}
         </MenuItem>
         <MenuItem onClick={() => void cutSelectionToClipboard()}>
           <Scissors size={15} /> Cut
-          {shortcut(`${MOD_KEY}X`)}
         </MenuItem>
         <MenuItem onClick={() => void pasteFromClipboard()}>
           <ClipboardPaste size={15} /> Paste
-          {shortcut(`${MOD_KEY}V`)}
         </MenuItem>
         <MenuItem danger onClick={() => d().removeSelected()}>
           <Trash2 size={15} /> Delete
-          {selectedNodes === 0 && shortcut('Del')}
         </MenuItem>
         <MenuSeparator />
         <MenuItem onClick={() => d().flipSelected('x')}>
           <FlipHorizontal size={15} /> Flip horizontal
-          <span className="ml-auto pl-4 text-2xs text-faint">⇧H</span>
         </MenuItem>
         <MenuItem onClick={() => d().flipSelected('y')}>
           <FlipVertical size={15} /> Flip vertical
-          <span className="ml-auto pl-4 text-2xs text-faint">⇧V</span>
         </MenuItem>
         {(canGroup || singleGroup) && (
           <>
@@ -192,7 +181,6 @@ export function CanvasContextMenu({ menu, onClose }: { menu: CanvasMenuState; on
       </MenuItem>
       <MenuItem onClick={() => void pasteFromClipboard()}>
         <ClipboardPaste size={15} /> Paste
-        {shortcut(`${MOD_KEY}V`)}
       </MenuItem>
       {fiducial && (
         <MenuItem danger onClick={() => d().setFiducial(null)}>

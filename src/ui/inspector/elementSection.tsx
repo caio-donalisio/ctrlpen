@@ -23,7 +23,6 @@ import type { RasterParams } from '../../elements/raster'
 import type { TextParams } from '../../elements/text'
 import type { RectParams, EllipseParams, PolygonParams, PathParams } from '../../elements/shapes'
 import { Button, IconButton, Field, SectionTitle, Banner } from '../primitives'
-import { MOD_KEY } from '../shortcuts'
 import { Num, SliderNum, PenSelect } from './controls'
 import { EffectsSection } from './EffectsSection'
 import {
@@ -180,10 +179,10 @@ function MultiSelectSection({ count }: { count: number }) {
         )}
       </div>
       <div className="mt-3 flex gap-2">
-        <Button className="flex-1" title={`Duplicate (${MOD_KEY}D)`} onClick={() => duplicateSelected()}>
+        <Button className="flex-1" title="Duplicate" onClick={() => duplicateSelected()}>
           Duplicate
         </Button>
-        <Button variant="danger" title="Delete (Del)" onClick={() => removeSelected()}>
+        <Button variant="danger" title="Delete" onClick={() => removeSelected()}>
           <Trash2 size={15} /> Delete
         </Button>
       </div>
@@ -347,10 +346,10 @@ export function ElementSection() {
         >
           Bring into view
         </Button>
-        <Button title={`Duplicate (${MOD_KEY}D)`} onClick={() => duplicateSelected()}>
+        <Button title="Duplicate" onClick={() => duplicateSelected()}>
           <Copy size={15} /> Duplicate
         </Button>
-        <Button variant="danger" title="Delete (Del)" onClick={() => removeElement(element.id)}>
+        <Button variant="danger" title="Delete" onClick={() => removeElement(element.id)}>
           <Trash2 size={15} /> Delete
         </Button>
       </div>

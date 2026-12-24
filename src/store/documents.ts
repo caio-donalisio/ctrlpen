@@ -7,7 +7,7 @@
 // textarea out from under an active edit).
 import { create } from 'zustand'
 import { GRBL_PLOTTER } from './profiles'
-import { useDoc, cloneSubtrees } from './document'
+import { useDoc } from './document'
 import { usePreview } from './preview'
 import {
   reset as resetHistory,
@@ -50,8 +50,6 @@ interface DocsStore {
   deleteDocument: (id: string) => void
   renameActive: (name: string) => void
   duplicateActive: () => void
-  /** Open a new document containing copies of the current selection (this tab switches to it). */
-  duplicateSelectionToNewDoc: () => void
   /** Bind a fresh document to this tab from imported content. */
   loadImported: (name: string, snapshot: DocSnapshot) => void
 
@@ -117,21 +115,6 @@ export const useDocuments = create<DocsStore>((set, get) => ({
     set({ activeId: id, activeName: name }) // working canvas (useDoc) is unchanged — just a new identity
     lastContent = null
     persistActive({ force: true })
-  },
-
-  duplicateSelectionToNewDoc: () => {
-    const { elements, selectedIds, profile } = useDoc.getState()
-    if (!selectedIds.length) return
-    // Clone whole subtrees (containers carry their members) with no offset — it's a fresh document.
-    const { copies, newRootIds } = cloneSubtrees(selectedIds, elements, 0, 0)
-    if (!copies.length) return
-    const base = get().activeName.trim() || 'Untitled'
-    get().loadImported(`${base} copy`, {
-      elements: copies,
-      profile: structuredClone(profile),
-      selectedIds: newRootIds,
-      fiducial: null,
-    })
   },
 
   loadImported: (name, snapshot) => {

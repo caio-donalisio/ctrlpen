@@ -1,24 +1,13 @@
-// The Help / About dialog: a short description, links to the docs and the source, and the
-// keyboard-shortcut reference (the discoverable home for the bindings that also appear in button
-// tooltips). Opened from the toolbar's help button or the `?` key; state lives in `useUI`.
+// The About dialog: a short description, the credit and licence, and links to the docs and the
+// source. Opened from the toolbar's ... menu; state lives in `useUI`.
 import { BookOpen } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useUI } from '../store/ui'
 import { Modal } from './primitives'
-import { SHORTCUT_GROUPS } from './shortcuts'
 
 const REPO_URL = 'https://github.com/caio-donalisio/ctrlpen'
 const UPSTREAM_URL = 'https://github.com/tibordp/kurvengefahr'
 const DOCS_URL = `${REPO_URL}/tree/main/docs`
-
-/** A keycap-styled chip for a single key in the shortcuts table. */
-function Kbd({ children }: { children: string }) {
-  return (
-    <kbd className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded border border-border bg-bg px-1.5 font-mono text-2xs text-muted">
-      {children}
-    </kbd>
-  )
-}
 
 /** GitHub mark — inlined (this lucide build has no brand icons), `currentColor`. */
 function GithubMark() {
@@ -75,31 +64,6 @@ export function HelpDialog() {
           <GithubMark />
           View source on GitHub
         </LinkButton>
-      </div>
-
-      <h3 className="mb-2 mt-6 text-2xs font-semibold uppercase tracking-wider text-muted">
-        Keyboard shortcuts
-      </h3>
-      <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-        {SHORTCUT_GROUPS.map((group) => (
-          <section key={group.title}>
-            <h4 className="mb-1.5 text-2xs font-semibold uppercase tracking-wider text-faint">
-              {group.title}
-            </h4>
-            <dl className="flex flex-col gap-1">
-              {group.items.map((item) => (
-                <div key={item.label} className="flex items-center justify-between gap-3">
-                  <dt className="text-xs text-muted">{item.label}</dt>
-                  <dd className="flex shrink-0 items-center gap-1">
-                    {item.keys.map((k, i) => (
-                      <Kbd key={i}>{k}</Kbd>
-                    ))}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
       </div>
     </Modal>
   )

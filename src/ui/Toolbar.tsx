@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   RotateCw,
   Play,
@@ -10,10 +10,11 @@ import {
   Undo2,
   Redo2,
   MoreHorizontal,
-  Search,
+  Palette,
   Maximize,
   Focus,
   MousePointer2,
+  Type,
   Image as ImageIcon,
 } from 'lucide-react'
 import { useDoc } from '../store/document'
@@ -36,10 +37,15 @@ import { usePlotSession } from '../store/plotSession'
 import { toast } from '../store/toast'
 import { SerialPlotCluster } from './PlotHUD'
 import { Button, IconButton, Menu, MenuItem, MenuSeparator } from './primitives'
-import { MOD_KEY, TOOLS } from './shortcuts'
+import { ViewColorsDialog } from './ViewColorsDialog'
 import { DocumentMenu } from './DocumentMenu'
-import { useCommandPalette } from '../store/commandPalette'
 import { useViewport } from '../store/viewport'
+
+/** What a click on the page does. */
+const TOOLS = [
+  { tool: 'select', icon: MousePointer2, label: 'Select' },
+  { tool: 'text', icon: Type, label: 'Text' },
+] as const
 
 /** Map a bridge failure to a short, human toast. CANCELLED is intentionally absent (silent). */
 function plotErrorMessage(code: string): string {
@@ -73,6 +79,8 @@ export function Toolbar() {
   const [busy, setBusy] = useState(false)
   const [plotting, setPlotting] = useState(false)
   const [preparing, setPreparing] = useState(false)
+  const [colorsOpen, setColorsOpen] = useState(false)
+  const closeColors = useCallback(() => setColorsOpen(false), [])
 
   // The bound printer may have vanished from the extension since the profile was saved; gate the
   // Plot button on the live granted list (probed once here — the toolbar is always mounted).
@@ -171,12 +179,12 @@ export function Toolbar() {
       <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
 
       {/* What a click on the page does, and bringing files in */}
-      {TOOLS.map(({ tool: t, icon: Icon, label, key }) => (
+      {TOOLS.map(({ tool: t, icon: Icon, label }) => (
         <IconButton
           key={t}
           data-ui="tool"
           onClick={() => useTools.getState().setTool(t)}
-          title={`${label} (${key})`}
+          title={label}
           aria-label={label}
           aria-pressed={tool === t}
         >
@@ -197,7 +205,7 @@ export function Toolbar() {
         onClick={() => undo()}
         disabled={!canUndo}
         aria-label="Undo"
-        title={`Undo (${MOD_KEY}Z)`}
+        title="Undo"
       >
         <Undo2 size={17} />
       </IconButton>
@@ -205,7 +213,7 @@ export function Toolbar() {
         onClick={() => redo()}
         disabled={!canRedo}
         aria-label="Redo"
-        title={`Redo (${MOD_KEY}⇧Z)`}
+        title="Redo"
       >
         <Redo2 size={17} />
       </IconButton>
@@ -259,23 +267,7 @@ export function Toolbar() {
           <span className="hidden sm:inline">{plotting ? 'Sending…' : 'Plot'}</span>
         </Button>
       )}
-      {(machineKind === 'prusa' || machineKind === 'grbl') && (
-        <Button
-          variant={device || machineKind === 'grbl' ? 'default' : 'primary'}
-          onClick={onGenerate}
-          disabled={busy || profileInvalid}
-          aria-label="Generate and download G-code"
-          title={profileInvalid ? 'Fix the machine profile to generate G-code' : `Generate & download G-code (${MOD_KEY}S)`}
-        >
-          <Download size={15} />
-          <span className="hidden sm:inline">{busy ? 'Generating…' : 'Generate G-code'}</span>
-        </Button>
-      )}
-
-      {/* ⋯ — the click-reachable home for everything that is otherwise keyboard-only (command
-          palette, fit view, select all) plus Help. One menu on every breakpoint: the gap it fills
-          is "no keyboard at hand", which is a tablet as much as a phone — and a mouse-only desktop
-          user who never learned ⌘K. */}
+      {/* The rest, one click further away */}
       <Menu
         align="right"
         trigger={({ open }) => (
@@ -284,32 +276,35 @@ export function Toolbar() {
           </IconButton>
         )}
       >
-        <MenuItem onClick={() => useCommandPalette.getState().set(true)}>
-          <Search size={15} /> Actions…
-          <span className="ml-auto pl-4 text-2xs text-faint">{MOD_KEY}K</span>
+        {(machineKind === 'prusa' || machineKind === 'grbl') && (
+          <>
+            <MenuItem onClick={() => void onGenerate()} disabled={busy || profileInvalid || elements.length === 0}>
+              <Download size={15} /> {busy ? 'Generating…' : 'Generate G-code'}
+            </MenuItem>
+            <MenuSeparator />
+          </>
+        )}
+        <MenuItem onClick={() => setColorsOpen(true)}>
+          <Palette size={15} /> Paper and background…
         </MenuItem>
-        <MenuSeparator />
         <MenuItem onClick={() => useViewport.getState().requestFit('all')}>
           <Maximize size={15} /> Fit everything
-          <span className="ml-auto pl-4 text-2xs text-faint">⇧1</span>
         </MenuItem>
         <MenuItem disabled={!hasSelection} onClick={() => useViewport.getState().requestFit('selection')}>
           <Focus size={15} /> Fit selection
-          <span className="ml-auto pl-4 text-2xs text-faint">⇧2</span>
         </MenuItem>
         <MenuItem
           disabled={elements.length === 0}
           onClick={() => useDoc.getState().selectMany(useDoc.getState().elements.map((e) => e.id))}
         >
           <MousePointer2 size={15} /> Select all
-          <span className="ml-auto pl-4 text-2xs text-faint">{MOD_KEY}A</span>
         </MenuItem>
         <MenuSeparator />
         <MenuItem onClick={toggleHelp}>
-          <CircleHelp size={15} /> Help & about
-          <span className="ml-auto pl-4 text-2xs text-faint">?</span>
+          <CircleHelp size={15} /> About CtrlPen
         </MenuItem>
       </Menu>
+      {colorsOpen && <ViewColorsDialog onClose={closeColors} />}
     </header>
   )
 }

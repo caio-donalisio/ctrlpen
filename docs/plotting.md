@@ -45,15 +45,15 @@ property, not an element: it makes motion but no mark.
 ## Preview
 
 Preview (the toolbar's play button) shows the exact toolpath: every stroke in plot order, travels
-included, with a scrubbable timeline and a moving pen playhead - `Space` plays and pauses. It is
+included, with a scrubbable timeline and a moving pen playhead. It is
 the same geometry and the same ordering the machine will get, so surprises show up here, not on
 paper.
 
 ## Getting it on paper
 
-By machine kind (all from the toolbar):
+By machine kind (from the toolbar, G-code from its `...` menu):
 
-- **G-code plotters** - Generate G-code (`Cmd/Ctrl S`) downloads the job for any sender or
+- **G-code plotters** - Generate G-code downloads the job for any sender or
   printer. With a PrusaLink printer bound in the profile, Plot sends it straight to the printer
   through the companion Bridge browser extension.
 - **AxiDraw / EBB** - Plot streams the job live over Web Serial (the app does the motion
@@ -91,5 +91,5 @@ Export (in the document menu) renders what would plot:
 - **PDF** - vector, one page at exactly the bed size.
 - **PNG** - transparent raster at a resolution you choose.
 
-Print (`Cmd/Ctrl P`) prints the page at true physical scale - a paper proof you can lay on the
+Print, in the document menu, prints the page at true physical scale - a paper proof you can lay on the
 bed before committing ink.

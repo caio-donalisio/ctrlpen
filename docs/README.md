@@ -6,7 +6,7 @@ app actually works, aimed at someone comfortable with vector tools and plotters.
 Using the app:
 
 - [The editor](editor.md) - documents, the canvas, tools, selection, node editing, the inspector,
-  undo, keyboard shortcuts, and the mobile layout.
+  undo, and the mobile layout.
 - [Elements](elements.md) - every kind of mark: shapes, paths, text, traced
   images, and imports.
 - [Effects](effects.md) - the non-destructive effect stack, every effect, and flattening.
