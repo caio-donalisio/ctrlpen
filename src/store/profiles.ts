@@ -129,3 +129,11 @@ export function isBuiltinProfile(id: string): boolean {
 export function findBuiltinProfile(id: string): MachineProfile | undefined {
   return PROFILE_PRESETS.find((p) => p.id === id)
 }
+
+/** The settings that differ between two versions of a profile. */
+export function changedSettings<T extends MachineProfile>(before: T, after: T): Partial<T> {
+  const keys = Object.keys(after) as (keyof T)[]
+  return Object.fromEntries(
+    keys.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k])).map((k) => [k, after[k]]),
+  ) as Partial<T>
+}

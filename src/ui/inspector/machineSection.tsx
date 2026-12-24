@@ -1,6 +1,7 @@
 // The plotter's parts of the panel: profile and connection, and the settings made once per machine
 // (pens, bed/motion, pen lift, G-code).
-import { useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Trash2,
   Upload,
@@ -20,14 +21,14 @@ import { toast } from '../../store/toast'
 import { useLibrary, withOwnPens } from '../../store/library'
 import { useSerial, currentEbb, currentGrbl, type SerialKind } from '../../store/serial'
 import { usePlotSession } from '../../store/plotSession'
-import { findBuiltinProfile } from '../../store/profiles'
+import { changedSettings, findBuiltinProfile } from '../../store/profiles'
 import { ProfilePicker } from './profilePicker'
 import { hashParams } from '../../elements/registry'
 import { profilesFile, parseProfilesFile } from '../../store/persistence/schema'
 import { printerStatus, type PrinterStatus } from '../../output/plot'
 import { useBridge, isPrinterConnected } from '../../store/bridge'
 import { downloadJson, pickJsonFile } from '../../output/download'
-import type { AxidrawProfile, GrblProfile, Pen, PrusaProfile } from '../../core/types'
+import type { AxidrawProfile, GrblProfile, MachineProfile, Pen, PrusaProfile } from '../../core/types'
 import { pressureEnabled } from '../../core/types'
 import { grblPenLines, newEmitCtx } from '../../core/pipeline/emitGrbl'
 import { validateProfile } from '../../core/profileValidation'
@@ -40,6 +41,7 @@ import {
   Menu,
   MenuItem,
   MenuSeparator,
+  Modal,
   controlClass,
   textareaClass,
   cx,
@@ -169,11 +171,17 @@ function ProfileControls() {
   )
 }
 
-/** Pen palette editor. Pens are document-level (live on the profile); each is a colour + name.
+/** Pen palette editor. Pens are document-level (part of the profile); each is a colour + name.
  *  Plotting changes pens with an M0 pause, so order/contiguity is handled by the optimizer. */
-function PensSection() {
-  const pens = useDoc((s) => s.profile.pens)
-  const setProfile = useDoc((s) => s.setProfile)
+function PensSection({ pens }: { pens: Pen[] }) {
+  const setProfile = useContext(EditSettings)
+  if (pens.some((p) => p.fromPage))
+    return (
+      <>
+        <SectionTitle>Pens</SectionTitle>
+        <p className="text-xs">This page's pens are chosen under Colors in the side panel.</p>
+      </>
+    )
 
   const update = (id: number, patch: Partial<Pen>) =>
     setProfile({ pens: pens.map((p) => (p.id === id ? { ...p, ...patch } : p)) })
@@ -251,26 +259,91 @@ export function PlotterSection() {
   )
 }
 
-/** What is set once per machine: pens, size, speeds, pen lift, G-code. */
+/** Changes the copy of the profile being edited in the dialog. */
+const EditSettings = createContext<(patch: Partial<MachineProfile>) => void>(() => {})
+
+/** The button in the panel and its dialog: what is set once per machine. */
 export function PlotterSettings() {
-  const profile = useDoc((s) => s.profile)
-  return profile.kind === 'prusa' ? (
-    <PrusaMachineSection profile={profile} />
-  ) : profile.kind === 'axidraw' ? (
-    <AxidrawMachineSection profile={profile} />
-  ) : (
-    <GrblMachineSection profile={profile} />
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  const plotting = usePlotSession((s) => s.phase !== 'idle')
+  return (
+    <>
+      <Button className="w-full" aria-haspopup="dialog" disabled={plotting} onClick={() => setOpen(true)}>
+        Plotter settings…
+      </Button>
+      {/* Outside the panel, which on small screens is a drawer that would hold the dialog inside it. */}
+      {open && createPortal(<SettingsDialog onClose={close} />, document.body)}
+    </>
+  )
+}
+
+/** Edits a copy: the plotter's profile changes only with Apply or OK. */
+function SettingsDialog({ onClose }: { onClose: () => void }) {
+  const [saved, setSaved] = useState(() => useDoc.getState().profile)
+  const [draft, setDraft] = useState(saved)
+  const edit = useCallback(
+    (patch: Partial<MachineProfile>) => setDraft((d) => ({ ...d, ...patch }) as MachineProfile),
+    [],
+  )
+  const changes = changedSettings(saved, draft)
+  const changed = Object.keys(changes).length > 0
+  const errors = validateProfile(draft)
+
+  const apply = () => {
+    if (!changed) return
+    useDoc.getState().setProfile(changes)
+    // The board has to be opened again at the new speed.
+    if ('baudRate' in changes && useSerial.getState().connected) void useSerial.getState().disconnect()
+    setSaved(draft)
+  }
+
+  return (
+    <Modal title="Plotter settings" onClose={onClose} className="max-w-[26rem]" keepOnOutsideClick>
+      <EditSettings.Provider value={edit}>
+        <div className="max-h-[60vh] overflow-y-auto pr-2">
+          {draft.kind === 'prusa' ? (
+            <PrusaMachineSection profile={draft} />
+          ) : draft.kind === 'axidraw' ? (
+            <AxidrawMachineSection profile={draft} />
+          ) : (
+            <GrblMachineSection profile={draft} />
+          )}
+        </div>
+      </EditSettings.Provider>
+      {errors.length > 0 && (
+        <div className="mt-3">
+          <Banner variant="warn">{errors.join(' ')}</Banner>
+        </div>
+      )}
+      <div className="mt-4 flex justify-end gap-2">
+        <Button
+          variant="primary"
+          disabled={changed && errors.length > 0}
+          onClick={() => {
+            apply()
+            onClose()
+          }}
+        >
+          OK
+        </Button>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button disabled={!changed || errors.length > 0} onClick={apply}>
+          Apply
+        </Button>
+      </div>
+    </Modal>
   )
 }
 
 /** Everything G-code-machine-specific: PrusaLink binding, feeds, pen Z, pen offset, G-code text. */
 function PrusaMachineSection({ profile }: { profile: PrusaProfile }) {
-  const setProfile = useDoc((s) => s.setProfile)
+  const setProfile = useContext(EditSettings)
   const pressureOn = pressureEnabled(profile)
 
   return (
     <>
-      <PensSection />
+      <PensSection pens={profile.pens} />
 
       <SectionTitle>Bed &amp; motion</SectionTitle>
       <Num label="Bed W (mm)" value={profile.bed.width} step={1}
@@ -386,11 +459,11 @@ function PrusaMachineSection({ profile }: { profile: PrusaProfile }) {
 /** Everything AxiDraw-specific: work area, motion-planner limits, pen-lift servo. The machine is
  *  natively top-left-origin with no pen offset, so neither control exists for this kind. */
 function AxidrawMachineSection({ profile }: { profile: AxidrawProfile }) {
-  const setProfile = useDoc((s) => s.setProfile)
+  const setProfile = useContext(EditSettings)
 
   return (
     <>
-      <PensSection />
+      <PensSection pens={profile.pens} />
 
       <SectionTitle title="Usable pen travel. The carriage is parked at the top-left corner before a plot — that corner is (0,0).">
         Work area
@@ -455,7 +528,7 @@ function ServoTest({ profile }: { profile: AxidrawProfile }) {
       onClick={() => void bounce(!penUp)}
       title={
         connected
-          ? 'Move the pen servo with the current Up/Down positions'
+          ? 'Move the pen servo with the Up/Down positions above'
           : 'Connect the machine to test the pen'
       }
     >
@@ -469,7 +542,7 @@ const BAUD_RATES = [9600, 19200, 38400, 57600, 115200, 230400]
 /** Everything GRBL-specific: connection + baud, feeds, the pen-actuation choice (Z axis vs
  *  spindle-PWM servo), homing, G-code text. Origin stays editable — GRBL plotters vary. */
 function GrblMachineSection({ profile }: { profile: GrblProfile }) {
-  const setProfile = useDoc((s) => s.setProfile)
+  const setProfile = useContext(EditSettings)
   const pen = profile.pen
   const pressureOn = pressureEnabled(profile)
 
@@ -485,7 +558,7 @@ function GrblMachineSection({ profile }: { profile: GrblProfile }) {
 
   return (
     <>
-      <PensSection />
+      <PensSection pens={profile.pens} />
 
       <SectionTitle title="Usable pen travel from the work origin. Without homing, the origin is wherever the pen sits when the job starts.">
         Bed &amp; motion
@@ -587,10 +660,7 @@ function GrblMachineSection({ profile }: { profile: GrblProfile }) {
         <select
           className={controlClass}
           value={profile.baudRate}
-          onChange={(e) => {
-            setProfile({ baudRate: Number(e.target.value) })
-            if (useSerial.getState().connected) void useSerial.getState().disconnect()
-          }}
+          onChange={(e) => setProfile({ baudRate: Number(e.target.value) })}
         >
           {BAUD_RATES.map((b) => (
             <option key={b} value={b}>
@@ -645,8 +715,8 @@ function GrblMachineSection({ profile }: { profile: GrblProfile }) {
   )
 }
 
-/** Live pen-up/down toggle for dialing in the servo S values (or Z heights) — sends the current
- *  profile's pen lines, so edits are felt immediately. Rendered even while disconnected
+/** Live pen-up/down toggle for dialing in the servo S values (or Z heights) — sends the edited
+ *  pen lines, so values can be tried before they are applied. Rendered even while disconnected
  *  (disabled) so the feature is discoverable before a machine is attached. */
 function GrblPenTest({ profile }: { profile: GrblProfile }) {
   const connected = useSerial((s) => s.connected)
@@ -668,7 +738,7 @@ function GrblPenTest({ profile }: { profile: GrblProfile }) {
       className="mt-1 h-7 w-full text-xs"
       disabled={!connected || plotting}
       onClick={() => void bounce(!penUp)}
-      title={connected ? 'Actuate the pen with the current profile values' : 'Connect the machine to test the pen'}
+      title={connected ? 'Move the pen with the values above' : 'Connect the machine to test the pen'}
     >
       {penUp ? 'Test: lower pen' : 'Test: raise pen'}
     </Button>

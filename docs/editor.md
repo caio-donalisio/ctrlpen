@@ -47,15 +47,16 @@ and is remembered for the next prints. Dark areas stay denser than light ones. T
 area, select it and use its own Fill section. Photos have their own drawing methods, shown when one
 is selected.
 
-Above the selection sit the plotter's profile, its connection and automatic plotting. **Plotter
-settings**, at the bottom, unfolds the rest of the machine profile ([machines](machines.md)).
+Above the selection sit the plotter's profile, its connection and automatic plotting. The
+**Plotter settings** button, at the bottom, opens the rest of the machine profile
+([machines](machines.md)). Changes there take effect with Apply or OK.
 
 ## Editing paths
 
 Any path (and any shape after a boolean) is node-editable in place: with the element selected,
 click a node to grab it, drag midpoints to insert nodes, right-click removes, double-click toggles
-corner/smooth, and `Alt`-dragging a handle breaks its symmetry. The full gesture list is in the
-right-click menu. Editing an element that has effects shows the pre-effect source as a ghost outline,
+corner/smooth, and `Alt`-dragging a handle breaks its symmetry. Right-click
+a node for the rest. Editing an element that has effects shows the pre-effect source as a ghost outline,
 so you always manipulate the real geometry.
 
 A lone selected path shows its control points; click the path body again to switch to the

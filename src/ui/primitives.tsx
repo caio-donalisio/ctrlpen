@@ -272,12 +272,15 @@ export function Modal({
   children,
   className,
   aside,
+  keepOnOutsideClick,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   className?: string
   aside?: boolean
+  /** For dialogs with edits that a stray click would lose. */
+  keepOnOutsideClick?: boolean
 }) {
   const panel = useRef<HTMLDivElement>(null)
   // Backdrop close must see the press AND the release on the backdrop itself: a text-selection
@@ -333,7 +336,7 @@ export function Modal({
         closeArmed.current &&= e.target === e.currentTarget
       }}
       onClick={(e) => {
-        if (closeArmed.current && e.target === e.currentTarget) onClose()
+        if (!keepOnOutsideClick && closeArmed.current && e.target === e.currentTarget) onClose()
         closeArmed.current = false
       }}
     >
@@ -365,28 +368,6 @@ export function Modal({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
       </div>
-    </div>
-  )
-}
-
-/** A lightweight inline disclosure for secondary/advanced controls — a chevron row that expands
- *  in place. Collapsed by default; state is local (not persisted). */
-export function Disclosure({ label, children }: { label: ReactNode; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="mt-2">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="flex cursor-pointer items-center gap-1.5 text-xs text-muted transition-colors hover:text-text"
-      >
-        <span aria-hidden className={cx('text-2xs transition-transform', open && 'rotate-90')}>
-          ▶
-        </span>
-        {label}
-      </button>
-      {open && <div className="mt-2">{children}</div>}
     </div>
   )
 }
