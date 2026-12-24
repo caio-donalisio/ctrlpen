@@ -36,6 +36,9 @@ export interface GrblSessionHooks extends SessionHooks {
 const RX_BUDGET = 127
 const STATUS_POLL_MS = 200
 const DRAIN_POLL_MS = 50
+/** Status polls in a row, about 5 s, without an answer or without progress. Counted, not timed: browsers
+ *  slow the timers of a hidden tab down. */
+const STALL_POLLS = 25
 /** mm/min, for going back to the corner from wherever the pen was left. */
 const TO_CORNER_SPEED = 1500
 /** How close (mm) a reported position must sit to a tape segment to advance the playhead —
@@ -62,9 +65,15 @@ export class GrblRun {
   private wake: (() => void) | null = null
   private cancelSignal: Promise<'cancel'>
   private signalCancel!: () => void
+  private failSignal: Promise<'fail'>
+  private signalFail!: () => void
   private inflight: Inflight[] = []
   private inflightBytes = 0
   private fatal: Error | null = null
+  /** The board restarted: where it says the pen is means nothing any more. */
+  private lost = false
+  private unanswered = 0
+  private idleOn: { entry: Inflight; reports: number } | null = null
   private statusWaiters: { resolve: (s: GrblStatus) => void; reject: (e: Error) => void }[] = []
   /** Forward-monotonic projection state: the segment cursor and the playhead distance. */
   private projIndex = 0
@@ -84,16 +93,35 @@ export class GrblRun {
     this.cancelSignal = new Promise((resolve) => {
       this.signalCancel = () => resolve('cancel')
     })
+    this.failSignal = new Promise((resolve) => {
+      this.signalFail = () => resolve('fail')
+    })
     grbl.onStatus((s) => this.handleStatus(s))
     grbl.onAlarm((code) => {
       this.fatal ??= new GrblError(`ALARM:${code}`, code)
       this.wake?.()
     })
-    grbl.onDisconnect(() => {
-      this.fatal ??= new GrblError('GRBL disconnected')
-      for (const w of this.statusWaiters.splice(0)) w.reject(this.fatal)
-      this.wake?.()
+    grbl.onRestart((e) => {
+      this.lost = true
+      this.fail(e)
     })
+    grbl.onDisconnect(() => this.fail(new GrblError('GRBL disconnected')))
+  }
+
+  private fail(e: Error): void {
+    this.fatal ??= e
+    for (const w of this.statusWaiters.splice(0)) w.reject(this.fatal)
+    this.signalFail()
+    this.wake?.()
+  }
+
+  /** Called with each status poll: notice a board that went quiet, or that is waiting for us while we
+   *  wait for it, because a line or its `ok` was damaged on the way. */
+  private watch(): void {
+    if (this.fatal || this.cancelFlag) return
+    if (++this.unanswered > STALL_POLLS) this.fail(new GrblError('the plotter stopped answering'))
+    else if (this.idleOn && this.idleOn.reports > STALL_POLLS)
+      this.fail(new GrblError('part of the data was lost on the way to the plotter, often because of the USB cable'))
   }
 
   /** Ask the loop to pause at the next safe segment boundary (start of a stroke, pen up), or at
@@ -130,7 +158,10 @@ export class GrblRun {
     if (tape.length === 0) return 'done'
 
     this.checkCorner()
-    const poll = setInterval(() => grbl.statusQuery(), STATUS_POLL_MS)
+    const poll = setInterval(() => {
+      this.watch()
+      grbl.statusQuery()
+    }, STATUS_POLL_MS)
     try {
       // Setup: clear an alarm lock (homing if the machine can, else unlock — "position unknown"
       // is fine, the work origin is declared below), then home if configured.
@@ -222,6 +253,9 @@ export class GrblRun {
       await this.flushInflight()
       this.atStart = true
       return 'done'
+    } catch (e) {
+      if (this.lost) await this.stopWhereItIs()
+      throw this.fatal ?? e
     } finally {
       clearInterval(poll)
     }
@@ -267,8 +301,9 @@ export class GrblRun {
   private async ackOldest(): Promise<void> {
     const entry = this.inflight[0]
     if (!entry) return
-    const result = await Promise.race([entry.settled, this.cancelSignal])
+    const result = await Promise.race([entry.settled, this.cancelSignal, this.failSignal])
     if (result === 'cancel') return
+    if (result === 'fail') throw this.fatal
     this.inflight.shift()
     this.inflightBytes -= entry.bytes
     if (result) throw result
@@ -304,6 +339,11 @@ export class GrblRun {
   }
 
   private handleStatus(s: GrblStatus): void {
+    this.unanswered = 0
+    const entry = this.inflight[0]
+    if (s.state !== 'Idle' || !entry) this.idleOn = null
+    else if (this.idleOn?.entry === entry) this.idleOn.reports++
+    else this.idleOn = { entry, reports: 1 }
     for (const w of this.statusWaiters.splice(0)) w.resolve(s)
     if (s.wpos) this.project(s.wpos)
   }
@@ -398,14 +438,30 @@ export class GrblRun {
     }
   }
 
+  /** After a restart: throw away what was still on its way to the board, which it would carry out from
+   *  the wrong place, and raise the pen. It must not travel. */
+  private async stopWhereItIs(): Promise<void> {
+    const { grbl, profile } = this
+    try {
+      await grbl.softReset(1500).catch(() => {})
+      this.ctx = newEmitCtx()
+      // A Z axis has lost its height too, so only a servo can be raised safely.
+      if (profile.pen.mode === 'servo') for (const line of grblPenLines(profile, 'up', 0, this.ctx)) await grbl.send(line)
+    } catch (e) {
+      console.warn('[kg] could not raise the pen after a restart:', e)
+    }
+  }
+
   /** Cancel recovery — see the module header. Every await here uses the protocol directly (the
    *  windowed sender is done for): the reset flushed GRBL's buffers, so ordering is simple again. */
   private async doCancel(): Promise<void> {
     const { grbl, profile } = this
+    if (this.lost) return this.stopWhereItIs()
     try {
       grbl.feedHold()
       // Resetting mid-motion loses steps.
       await this.waitForStandstill()
+      if (this.lost) return await this.stopWhereItIs()
       try {
         await grbl.softReset(1500)
       } catch {
@@ -423,6 +479,7 @@ export class GrblRun {
       for (const line of ['G21', 'G90', 'G54']) await grbl.send(line)
       this.ctx = newEmitCtx()
       for (const line of grblPenLines(profile, 'up', 0, this.ctx)) await grbl.send(line)
+      if (this.lost) return await this.stopWhereItIs()
       await grbl.send('G0 X0 Y0')
       for (;;) {
         const s = await this.status()

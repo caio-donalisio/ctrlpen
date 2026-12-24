@@ -9,6 +9,7 @@ import { useDoc } from '../store/document'
 import type { PromptKind } from '../output/session'
 import { usePlotSession } from '../store/plotSession'
 import { plotFromHere, resumeFromHere } from '../print/printTab'
+import { isPenAway, PUT_PEN_BACK } from '../print/penAway'
 import { clearProgress, progressOf } from '../print/resume'
 import { useDocuments } from '../store/documents'
 import { useSerial } from '../store/serial'
@@ -49,16 +50,18 @@ export function SerialPlotCluster() {
 
   const stopped = kind === 'grbl' ? progressOf(docId) : null
   const resume = async () => {
+    // Where the pen is has to be known, not promised: from the wrong place it runs into the frame.
+    const away = !corner && !homing && isPenAway()
     const ok = await confirmDialog({
       title: 'Resume print',
       message: corner
         ? 'Keep the same sheet in place. The raised pen first goes back to the corner you set, then on to where the print stopped.'
-        : 'Keep the same sheet in place and put the pen, raised, exactly above its starting corner. ' +
-        'After Stop it is already there. After a reload or a lost connection, move it back by hand with the plotter ' +
-        'switched off, then switch it on and connect again.',
-      confirmLabel: 'Resume',
+        : away
+          ? `Do not resume from here: the pen would run off the page. ${PUT_PEN_BACK} Then press Set corner and Resume.`
+          : 'Keep the same sheet in place. The pen must be exactly above its starting corner, where Stop leaves it.',
+      confirmLabel: away ? 'Close' : 'Resume',
     })
-    if (ok) await resumeFromHere()
+    if (ok && !away) await resumeFromHere()
   }
   const abandon = async () => {
     const ok = await confirmDialog({

@@ -59,6 +59,7 @@ export class Grbl {
   private statusCbs: ((s: GrblStatus) => void)[] = []
   private alarmCbs: ((code: number) => void)[] = []
   private disconnectCbs: (() => void)[] = []
+  private restartCbs: ((e: GrblError) => void)[] = []
   /** Last seen work-coordinate offset — GRBL includes `WCO:` in a status report periodically,
    *  not every time, so it's tracked here to derive WPos from MPos reports. */
   private wco: { x: number; y: number; z: number } | null = null
@@ -75,6 +76,11 @@ export class Grbl {
 
   onStatus(cb: (s: GrblStatus) => void): void {
     this.statusCbs.push(cb)
+  }
+
+  /** The board restarted without being asked: it dropped what it was sent and counts from zero again. */
+  onRestart(cb: (e: GrblError) => void): void {
+    this.restartCbs.push(cb)
   }
 
   onAlarm(cb: (code: number) => void): void {
@@ -103,6 +109,12 @@ export class Grbl {
   }
 
   private handleLine(line: string): void {
+    // First, and anywhere in the line: a board that loses power for a moment sends noise, or half a
+    // report, right before its banner.
+    if (/Grbl(HAL)? \d[\w.]* \[/.test(line) || /^Grbl(HAL)? /.test(line)) {
+      this.handleBanner(line)
+      return
+    }
     if (line === 'ok') {
       this.waiters.shift()?.resolve()
       return
@@ -125,16 +137,22 @@ export class Grbl {
       for (const cb of this.alarmCbs) cb(code)
       return
     }
-    if (/^Grbl(HAL)? /.test(line)) {
+    // [MSG:...], [GC:...], $N=..., startup-line echoes — informational, ignored.
+  }
+
+  private handleBanner(line: string): void {
+    if (this.bannerWaiters.length === 0) {
       // Nobody asked for this restart: the board has lost count of where the pen is.
-      if (this.bannerWaiters.length === 0) this.changeCorner(false)
-      for (const b of this.bannerWaiters.splice(0)) {
-        clearTimeout(b.timer)
-        b.resolve(line)
-      }
+      this.changeCorner(false)
+      const e = new GrblError('the plotter restarted by itself, often because its power dipped')
+      for (const w of this.waiters.splice(0)) w.reject(e)
+      for (const cb of this.restartCbs) cb(e)
       return
     }
-    // [MSG:...], [GC:...], $N=..., startup-line echoes — informational, ignored.
+    for (const b of this.bannerWaiters.splice(0)) {
+      clearTimeout(b.timer)
+      b.resolve(line.slice(line.indexOf('Grbl')))
+    }
   }
 
   /** `<Idle|MPos:1.000,2.000,3.000|FS:0,0|WCO:0.000,0.000,0.000>` → GrblStatus. */
