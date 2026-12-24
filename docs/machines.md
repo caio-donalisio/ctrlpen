@@ -58,7 +58,7 @@ happens with the Plot button; there is no exported file in between.
 
 ## GRBL plotters (`grbl` kind)
 
-Covers the wide world of GRBL 1.1 machines - EleksDraw-style servo plotters, CNC conversions,
+Covers the wide world of GRBL machines, both 1.1 and the older 0.9 - EleksDraw-style servo plotters, CNC conversions,
 homebuilt CoreXY frames. Two outputs from the same job: download GRBL-flavored G-code for any
 sender, or stream it live over Web Serial (the file and the stream are byte-for-byte the same
 moves). Unlike the AxiDraw, the firmware does its own motion planning - the app just streams

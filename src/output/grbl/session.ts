@@ -323,9 +323,15 @@ export class GrblRun {
     try {
       grbl.feedHold()
       // Wait for the deceleration to complete — resetting mid-motion loses steps.
+      // 1.1 says so (Hold:0). 0.9 only says Hold, so there wait for two reports in one place.
+      let last: GrblStatus['wpos'] = null
       for (;;) {
         const s = await this.status()
         if (s.state === 'Idle' || (s.state === 'Hold' && s.sub === 0)) break
+        if (s.state === 'Hold' && s.sub === null) {
+          if (last && s.wpos && last.x === s.wpos.x && last.y === s.wpos.y && last.z === s.wpos.z) break
+          last = s.wpos
+        }
         await sleep(DRAIN_POLL_MS)
       }
       try {

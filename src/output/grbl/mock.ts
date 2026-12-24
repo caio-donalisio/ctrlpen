@@ -22,7 +22,13 @@ export interface MockGrblOptions {
   /** grblHAL quirk: a board latched in an E-stop alarm resets silently — no welcome banner after
    *  0x18 (observed on a BlackPill running grblHAL 1.1f). Default true (vanilla behavior). */
   bannerOnReset?: boolean
+  /** '0.9' speaks the older wire format: comma-separated status with no Hold sub-state, and alarms
+   *  in words. Its feed hold also takes a few reports to stop, since 0.9 can't say when it has. */
+  dialect?: '0.9' | '1.1'
 }
+
+/** 0.9 feed hold: distance still to travel in each successive status report, then standstill. */
+const DECEL_MM = [0.6, 0.3, 0.1]
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
@@ -32,6 +38,10 @@ export class MockGrbl implements LineTransport {
   /** High-water mark of unacked line bytes (incl. terminators) — the flow-control invariant. */
   maxUnackedBytes = 0
 
+  /** A soft reset arrived before a 0.9 feed hold had stopped - on a real machine, lost steps. */
+  resetWhileMoving = false
+
+  private holdReports = 0
   private lineCb: (line: string) => void = () => {}
   private disconnectCb: () => void = () => {}
   private buffer = ''
@@ -47,17 +57,21 @@ export class MockGrbl implements LineTransport {
 
   constructor(private opts: MockGrblOptions = {}) {}
 
+  private get old(): boolean {
+    return this.opts.dialect === '0.9'
+  }
+
   /** Print the welcome banner, as the DTR auto-reset does when the port opens. */
   boot(): void {
     setTimeout(() => {
-      if (!this.dead) this.lineCb(this.opts.banner ?? "Grbl 1.1h ['$' for help]")
+      if (!this.dead) this.lineCb(this.opts.banner ?? `Grbl ${this.old ? '0.9i' : '1.1h'} ['$' for help]`)
     }, 1)
   }
 
   /** Raise an asynchronous alarm (e.g. hard limit) — emits `ALARM:n` and locks the machine. */
   injectAlarm(code: number): void {
     this.alarmed = true
-    this.lineCb(`ALARM:${code}`)
+    this.lineCb(this.old ? 'ALARM: Hard/soft limit' : `ALARM:${code}`)
   }
 
   /** Simulate the USB cable being yanked. */
@@ -72,7 +86,10 @@ export class MockGrbl implements LineTransport {
     for (const ch of data) {
       // Real-time characters act immediately, wherever they land in the stream.
       if (ch === '?') this.emitStatus()
-      else if (ch === '!') this.held = true
+      else if (ch === '!') {
+        this.held = true
+        this.holdReports = 0
+      }
       else if (ch === '~') this.held = false
       else if (ch === '\x18') this.reset()
       else if (ch === '\n' || ch === '\r') {
@@ -128,6 +145,10 @@ export class MockGrbl implements LineTransport {
   }
 
   private emitStatus(): void {
+    if (this.old) {
+      this.emitOldStatus()
+      return
+    }
     const state = this.alarmed ? 'Alarm' : this.held ? 'Hold:0' : this.inFlight > 0 ? 'Run' : 'Idle'
     const p = this.wpos
     const v = `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)}`
@@ -141,7 +162,18 @@ export class MockGrbl implements LineTransport {
     }, 0)
   }
 
+  /** `<Idle,MPos:0.000,0.000,0.000,WPos:0.000,0.000,0.000>`, as read from a real 0.9i board. */
+  private emitOldStatus(): void {
+    const state = this.alarmed ? 'Alarm' : this.held ? 'Hold' : this.inFlight > 0 ? 'Run' : 'Idle'
+    const left = this.held ? (DECEL_MM[this.holdReports++] ?? 0) : 0
+    const v = `${(this.wpos.x - left).toFixed(3)},${this.wpos.y.toFixed(3)},${this.wpos.z.toFixed(3)}`
+    setTimeout(() => {
+      if (!this.dead) this.lineCb(`<${state},MPos:${v},WPos:${v}>`)
+    }, 0)
+  }
+
   private reset(): void {
+    if (this.old && this.held && this.holdReports <= DECEL_MM.length) this.resetWhileMoving = true
     this.generation++ // pending acks are discarded
     this.unackedBytes = 0
     this.inFlight = 0

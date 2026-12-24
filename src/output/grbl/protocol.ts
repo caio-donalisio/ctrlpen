@@ -1,4 +1,4 @@
-// The GRBL 1.1 wire protocol. One class, transport-agnostic. Two traffic kinds coexist and must
+// The GRBL 1.1 wire protocol, plus the 0.9 spellings of its replies. One class, transport-agnostic. Two traffic kinds coexist and must
 // not be confused:
 //
 //   • Lines: `send()` writes one \n-terminated G-code/`$` line; GRBL acks each with `ok` or
@@ -14,6 +14,11 @@
 // reset and (usually) after 0x18; the reset and connect handshakes wait on it. "Usually": grblHAL
 // observed to reset silently from a latched E-stop alarm, so callers must not treat a missing
 // reset banner as a dead board (the session probes with `?` instead).
+//
+// GRBL 0.9 commands are the same for our purposes, but its replies differ: errors and alarms come
+// in words (`error: Expected command letter`, `ALARM: Hard limit`), and a status report is comma
+// separated with no Hold sub-state (`<Hold,MPos:1.000,2.000,0.000,WPos:1.000,2.000,0.000>`). Each
+// line is recognized by its own shape, so nothing depends on knowing the version up front.
 import type { LineTransport } from '../serial/transport'
 
 export class GrblError extends Error {
@@ -29,7 +34,8 @@ export type GrblState = 'Idle' | 'Run' | 'Hold' | 'Jog' | 'Alarm' | 'Door' | 'Ch
 
 export interface GrblStatus {
   state: GrblState
-  /** Sub-state, e.g. `Hold:0` = hold complete, `Hold:1` = still decelerating. Null if absent. */
+  /** Sub-state, e.g. `Hold:0` = hold complete, `Hold:1` = still decelerating. Null if absent;
+   *  0.9 never sends one, so there a hold is only known complete once the position stops changing. */
   sub: number | null
   /** Work position, mm. Derived from `MPos − WCO` when the report carries machine coords ($10
    *  default); null until a usable report arrives. */
@@ -101,10 +107,9 @@ export class Grbl {
       this.waiters.shift()?.resolve()
       return
     }
-    const err = line.match(/^error:(\d+)/)
-    if (err) {
-      const w = this.waiters.shift()
-      w?.reject(new GrblError(line, parseInt(err[1], 10)))
+    if (line.startsWith('error:')) {
+      const code = parseInt(line.slice(6), 10) // NaN when 0.9 says it in words
+      this.waiters.shift()?.reject(new GrblError(line, Number.isNaN(code) ? undefined : code))
       return
     }
     if (line.startsWith('<') && line.endsWith('>')) {
@@ -112,9 +117,8 @@ export class Grbl {
       if (s) for (const cb of this.statusCbs) cb(s)
       return
     }
-    const alarm = line.match(/^ALARM:(\d+)/)
-    if (alarm) {
-      const code = parseInt(alarm[1], 10)
+    if (line.startsWith('ALARM:')) {
+      const code = parseInt(line.slice(6), 10) || 0 // 0 = no number given (0.9)
       // Alarm kills the job: queued lines are discarded, their acks never come.
       for (const w of this.waiters.splice(0)) w.reject(new GrblError(line, code))
       for (const cb of this.alarmCbs) cb(code)
@@ -132,7 +136,8 @@ export class Grbl {
 
   /** `<Idle|MPos:1.000,2.000,3.000|FS:0,0|WCO:0.000,0.000,0.000>` → GrblStatus. */
   private parseStatus(line: string): GrblStatus | null {
-    const fields = line.slice(1, -1).split('|')
+    // 0.9 separates fields with commas too: put a `|` before each named field to match 1.1.
+    const fields = line.slice(1, -1).replace(/,(?=[A-Za-z]+:)/g, '|').split('|')
     const [state, sub] = fields[0].split(':')
     if (!state) return null
     const vec = (s: string) => {
