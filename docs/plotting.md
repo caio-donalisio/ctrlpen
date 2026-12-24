@@ -87,7 +87,9 @@ If a plot is stopped, or the page is reloaded or loses the plotter, **Resume** a
 for that document. Leave the sheet where it is. After Stop, the pen is already on its corner. If the
 print was cut off in another way, put the pen back exactly on the corner and press **Set corner** first. Then
 press Resume: it draws the last few millimetres again and goes on. You can change speed or pen
-heights first, but not the drawing. To give the print up instead, press the **X** beside Resume; Print then
+heights first, but not the drawing. If the last lines
+came out wrong, choose an earlier point yourself: open **Preview**, drag the slider to the last good line, and
+press **Resume from here**. To give the print up instead, press the **X** beside Resume; Print then
 starts from the beginning.
 
 Machine-specific behavior - homing, pen actuation, pausing semantics - is covered in

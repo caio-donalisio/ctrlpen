@@ -12,6 +12,7 @@ import { plotFromHere, resumeFromHere } from '../print/printTab'
 import { isPenAway, PUT_PEN_BACK } from '../print/penAway'
 import { clearProgress, progressOf } from '../print/resume'
 import { useDocuments } from '../store/documents'
+import { usePreview } from '../store/preview'
 import { useSerial } from '../store/serial'
 import { validateProfile } from '../core/profileValidation'
 import { PlotEstimate } from './PlotEstimate'
@@ -44,6 +45,7 @@ export function SerialPlotCluster() {
   const setCorner = useSerial((s) => s.setCorner)
   const trace = usePlotSession((s) => s.traceOutline)
 
+  usePreview((s) => s.active) // the preview can choose where to resume
   const [, refresh] = useReducer((n: number) => n + 1, 0) // what was reached is kept outside React
 
   if (phase !== 'idle') return null
