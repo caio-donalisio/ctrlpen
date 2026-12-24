@@ -16,7 +16,7 @@ const selectClass =
   'h-8 shrink-0 rounded-md border border-border bg-surface px-2 text-sm text-text outline-none ' +
   'transition-colors hover:border-border-strong focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/35'
 
-const SPEEDS = [0.5, 1, 2, 4, 8]
+const SPEEDS = [0.1, 0.5, 1, 2, 4, 8]
 const BASE_SPEED = 120 // mm/s at 1×
 
 function usePlayback() {
