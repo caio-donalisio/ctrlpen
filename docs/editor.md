@@ -44,7 +44,7 @@ the selected type's own controls - text and font settings, tracing method, and
 so on, covered per type in [elements](elements.md). With several elements selected it also offers
 alignment, boolean operations, and combine/weld - see [paths](elements.md#shapes-and-paths).
 
-**Fill options** changes every filled area of the page at once - pattern, darkness, angle, outline -
+The **Fill options** button changes every filled area of the page at once - pattern, darkness, angle, outline -
 and is remembered for the next prints. Dark areas stay denser than light ones. To change a single
 area, select it and use its own Fill section. Photos have their own drawing methods, shown when one
 is selected.

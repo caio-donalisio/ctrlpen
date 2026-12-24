@@ -1,5 +1,7 @@
 // Fill (hatch) controls: the pattern palette, the editor for one shape, and the one for the whole page.
-import { Button, SectionTitle, Field, controlClass } from '../primitives'
+import { useCallback, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Button, Modal, SectionTitle, Field, controlClass } from '../primitives'
 import { Num, SliderNum } from './controls'
 import { HATCH_PATTERNS, rectFill, type Hatch, type HatchPattern } from '../../elements/shapes'
 import { MAX_DARKNESS, MIN_DARKNESS, useFills } from '../../store/fills'
@@ -76,8 +78,34 @@ function PatternPalette({
   )
 }
 
+/** The button in the panel and the dialog it opens. */
+export function FillOptions() {
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  return (
+    <>
+      <Button className="mb-2 w-full" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        Fill options…
+      </Button>
+      {open &&
+        // Outside the panel, which on small screens is a drawer that would hold the dialog inside it.
+        createPortal(
+          <Modal title="Fill options" onClose={close} className="max-w-[20rem]" aside>
+            <PageFills />
+            <div className="mt-4 flex justify-end">
+              <Button variant="primary" onClick={close}>
+                OK
+              </Button>
+            </div>
+          </Modal>,
+          document.body,
+        )}
+    </>
+  )
+}
+
 /** Every filled area of the page at once, and of the prints to come. */
-export function PageFills() {
+function PageFills() {
   const { style, change } = useFills()
   return (
     <>

@@ -264,17 +264,20 @@ export function MenuLabel({ children }: { children: ReactNode }) {
 
 /** An accessible modal dialog: a centred panel over a scrim. Closes on Esc or backdrop click;
  *  focus moves into the panel on open, is trapped (Tab cycles within), and is restored to the
- *  previously-focused element on close. `title` labels the dialog for screen readers. */
+ *  previously-focused element on close. `title` labels the dialog for screen readers. `aside` puts it
+ *  over the side panel with the page in full view, for settings whose effect shows on the page. */
 export function Modal({
   title,
   onClose,
   children,
   className,
+  aside,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   className?: string
+  aside?: boolean
 }) {
   const panel = useRef<HTMLDivElement>(null)
   // Backdrop close must see the press AND the release on the backdrop itself: a text-selection
@@ -319,7 +322,10 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]"
+      className={cx(
+        'fixed inset-0 z-50 flex items-center p-4',
+        aside ? 'justify-end' : 'justify-center bg-black/40 backdrop-blur-[1px]',
+      )}
       onPointerDown={(e) => {
         closeArmed.current = e.target === e.currentTarget
       }}
