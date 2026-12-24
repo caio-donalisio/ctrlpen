@@ -1,16 +1,19 @@
 // What a tab does with prints: open them one after another, take over the plotter's port from other
 // tabs and, if the user turned that on, plot. Wires the decisions in autoPlot.ts to the real machine.
 import { generationStatus } from '../api'
+import { generateElsewhere } from '../core/generation'
 import { runPipeline } from '../core/pipeline'
 import { useAutoPlot } from '../store/autoPlot'
 import { useDoc } from '../store/document'
 import { useDocuments } from '../store/documents'
+import type { DocSnapshot } from '../store/persistence/schema'
+import { readDoc } from '../store/persistence/storage'
 import { usePlotSession } from '../store/plotSession'
 import { useSerial } from '../store/serial'
 import { toast, useToast } from '../store/toast'
 import { estimateGrblMs, plotPages, runAutoPlot, type AutoPlotMachine, type PrintedJob } from './autoPlot'
-import { layersOn } from './pages'
-import { nextPageOf } from './paper'
+import { layersOn, sheetsLeft } from './pages'
+import { nextPageOf, pagesOf } from './paper'
 import { openPrintJob } from './inbox'
 import { answerPortRequests, askForPort } from './portHandoff'
 import { printQueue, takePrints } from './tabHandoff'
@@ -118,12 +121,43 @@ async function connect(choosing = false): Promise<string | null> {
   }
 }
 
-/** How long the open page takes to plot, or null if that can't be told. */
-export async function estimateMs(): Promise<number | null> {
-  const { elements, profile, fiducial } = useDoc.getState()
+type Drawing = Pick<DocSnapshot, 'elements' | 'profile' | 'fiducial'>
+
+async function timeOf({ elements, profile, fiducial }: Drawing): Promise<number | null> {
   const out = await runPipeline(elements, profile, fiducial)
   if (out.kind === 'grbl' && profile.kind === 'grbl') return estimateGrblMs(out.tape, profile)
   return out.kind === 'axidraw' ? out.plan.totalDurationMs : null
+}
+
+/** How long the open page takes to plot, or null if that can't be told. */
+export const estimateMs = (): Promise<number | null> => timeOf(useDoc.getState())
+
+/** Times of pages that aren't open, with the content they were worked out for. */
+const times = new Map<string, { content: string; ms: number }>()
+
+/** How long the sheets after the open one take, or null if that can't be told. Gives up, also with
+ *  null, once `wanted` says no. */
+export async function estimateOtherSheetsMs(wanted: () => boolean): Promise<number | null> {
+  const { activeId, index } = useDocuments.getState()
+  const pages = pagesOf(activeId).filter((id) => index.some((d) => d.id === id))
+  let total = 0
+  for (const id of sheetsLeft(useDoc.getState().elements, pages, activeId)) {
+    const page = readDoc(id)
+    if (!page) return null
+    const content = JSON.stringify([page.elements, page.profile, page.fiducial])
+    let known = times.get(id)
+    if (known?.content !== content) {
+      if (!(await generateElsewhere(page.elements))) return null
+      await sleep(0) // let the window respond between pages
+      // Planning is heavy: not beside a running plot.
+      if (!wanted() || usePlotSession.getState().phase !== 'idle') return null
+      const ms = await timeOf(page)
+      if (ms === null) return null
+      times.set(id, (known = { content, ms }))
+    }
+    total += known.ms
+  }
+  return wanted() ? total : null
 }
 
 const explain = (why: string) =>

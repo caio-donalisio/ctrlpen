@@ -1118,6 +1118,8 @@ export const useDoc = create<DocStore>((apply, get) => {
     }),
 
   notifyGeometry: (id) =>
+    // An element of another page has nothing to re-render here.
+    (!id || get().elements.some((e) => e.id === id)) &&
     apply((state) => ({
       // Bump only the regenerated element's ref (a no-op clone — same data) so memoized siblings
       // don't re-render. No id → bump the whole array (defensive fallback).

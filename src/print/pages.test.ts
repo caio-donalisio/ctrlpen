@@ -5,7 +5,7 @@ import type { DocElement, MachineProfile, Pen, Transform } from '../core/types'
 import '../elements/clip'
 import { sanitizeElements } from '../store/persistence/schema'
 import { AX4 } from '../store/profiles'
-import { layersOn, withLayer, withoutLayer } from './pages'
+import { asLayers, asSinglePage, layersOn, sheetsLeft, withLayer, withoutLayer } from './pages'
 import { pagesOf, rememberPaper } from './paper'
 
 const node = (x: number, y: number) => ({ x, y, hinX: 0, hinY: 0, houtX: 0, houtY: 0 })
@@ -58,6 +58,39 @@ describe('withLayer', () => {
     const reopened = sanitizeElements(JSON.parse(JSON.stringify(out.elements)))
     expect(layersOn(reopened)).toEqual(new Set(['doc2']))
     expect(withoutLayer(reopened, 'doc2').map((e) => e.id)).toEqual(one.map((e) => e.id))
+  })
+})
+
+describe('all pages as layers', () => {
+  const doc = (id: string, x: number) => ({ id, elements: page(id, x), profile: withPens(black) })
+  const pages = [doc('one', 10), doc('two', 50), doc('three', 90)]
+  const names = (elements: DocElement[]) => elements.filter((e) => !e.parent).map((e) => e.name)
+
+  it('lists every page by its number, in order, each drawn in its place', () => {
+    const out = asLayers(pages, 1)
+    expect(names(out.elements)).toEqual(['Page 1', 'Page 2', 'Page 3'])
+    expect(drawn(out.elements, out.profile)).toEqual(pages.flatMap((p) => drawn(p.elements, p.profile)))
+    expect(layersOn(out.elements)).toEqual(new Set(['one', 'three']))
+  })
+
+  it('goes back to the page as it was', () => {
+    expect(asSinglePage(asLayers(pages, 1).elements, 1)).toEqual(pages[1].elements)
+  })
+
+  it('leaves a name the user gave alone', () => {
+    const mine = { ...pages[0], elements: pages[0].elements.map((e) => (e.type === 'group' ? { ...e, name: 'Cover' } : e)) }
+    const out = asLayers([mine, pages[1]], 0)
+    expect(names(out.elements)).toEqual(['Cover', 'Page 2'])
+    expect(names(asSinglePage(out.elements, 0))).toEqual(['Cover'])
+  })
+
+  it('counts a page drawn on this sheet once, and a hidden one as its own sheet', () => {
+    const ids = ['one', 'two', 'three']
+    expect(sheetsLeft(pages[0].elements, ids, 'one')).toEqual(['two', 'three'])
+    const { elements } = asLayers(pages, 0)
+    expect(sheetsLeft(elements, ids, 'one')).toEqual([])
+    const hidden = elements.map((e) => (e.name === 'Page 3' ? { ...e, hidden: true } : e))
+    expect(sheetsLeft(hidden, ids, 'one')).toEqual(['three'])
   })
 })
 

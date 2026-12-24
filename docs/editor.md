@@ -25,10 +25,11 @@ image, SVG, or DXF file. To draw something new, use a drawing program and print 
 A print with several pages opens at the first. The arrows in the toolbar go to the previous and next
 one; each has its own elements. They are locked while plotting.
 
-To draw several pages on one sheet, open the layers button beside the arrows and tick the other pages.
-Each becomes a group on this page, such as "Page 2", in which any part can be hidden, cropped or
-deleted. It is a copy: later changes to page 2 itself don't show until you untick and tick it again.
-Pages already drawn this way are skipped when the plot goes on to the next sheet.
+To draw several pages on one sheet, press the layers button beside the arrows. Every page then appears
+in the element list as its own group ("Page 1", "Page 2"...), and the arrows are switched off. Hide the
+pages you don't want on the sheet, or crop and edit any part. The other pages come as copies: their own
+documents don't change. Press the button again to go back to one page at a time, which drops the copies.
+Pages drawn this way are skipped when the plot goes on to the next sheet.
 
 ## Cropping
 

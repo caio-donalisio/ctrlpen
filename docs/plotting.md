@@ -52,7 +52,8 @@ paper.
 ## Getting it on paper
 
 Every job counts from where the pen is when it starts. If one was cut off, the app asks for the pen to
-be put back before the next. The estimated time is shown beside Plot. By machine kind (from the toolbar, G-code from its `...` menu):
+be put back before the next. The estimated time is shown beside Plot, for this
+page and, for a print with several, for all of them. By machine kind (from the toolbar, G-code from its `...` menu):
 
 - **G-code plotters** - Generate G-code downloads the job for any sender or
   printer. With a PrusaLink printer bound in the profile, Plot sends it straight to the printer

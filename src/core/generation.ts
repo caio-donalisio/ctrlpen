@@ -243,6 +243,30 @@ function postGenerate(el: DocElement) {
   worker.postMessage({ type: 'generate', jobId, elementId: el.id, hash, params: el.params })
 }
 
+/** Elements of pages that aren't open, being generated to estimate their plotting time. */
+const elsewhere = new Set<string>()
+
+/** Generate what is missing for a page that isn't open. False if some of it can't be. */
+export async function generateElsewhere(elements: DocElement[]): Promise<boolean> {
+  const ids = elements.filter((e) => isAsyncType(e.type) && !e.hidden).map((e) => e.id)
+  for (const el of elements) {
+    if (!ids.includes(el.id) || inflight.has(el.id) || failed.has(el.id)) continue
+    if (getCached(el.id) && !isElementDirty(el.id, el.type, el.params)) continue
+    elsewhere.add(el.id)
+    postGenerate(el)
+  }
+  if (ids.some((id) => inflight.has(id)))
+    await new Promise<void>((resolve) => {
+      const stop = useGeneration.subscribe(() => {
+        if (ids.some((id) => inflight.has(id))) return
+        stop()
+        resolve()
+      })
+    })
+  ids.forEach((id) => elsewhere.delete(id))
+  return ids.every((id) => !failed.has(id) && getCached(id))
+}
+
 function cleanup(id: string) {
   const cur = inflight.get(id)
   if (cur) {
@@ -273,7 +297,7 @@ export function syncGeneration(elements: DocElement[]): void {
     }
   }
   for (const id of inflight.keys()) {
-    if (!present.has(id)) cleanup(id)
+    if (!present.has(id) && !elsewhere.has(id)) cleanup(id)
   }
   // Drop pending auto-regens for elements that have gone away (e.g. deleted mid-debounce).
   for (const id of autoTimers.keys()) {

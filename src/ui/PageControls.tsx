@@ -1,6 +1,6 @@
-// The pages of a print: previous, next, and which other pages to draw on this one's sheet.
-import { Check, ChevronLeft, ChevronRight, Layers } from './icons'
-import { layersOn, withLayer, withoutLayer } from '../print/pages'
+// The pages of a print: previous, next, and all of them as layers on one sheet.
+import { ChevronLeft, ChevronRight, Layers } from './icons'
+import { asLayers, asSinglePage, layersOn } from '../print/pages'
 import { pagesOf } from '../print/paper'
 import { useAutoPlot } from '../store/autoPlot'
 import { useDoc } from '../store/document'
@@ -9,20 +9,20 @@ import { readDoc } from '../store/persistence/storage'
 import { usePlotSession } from '../store/plotSession'
 import { usePreview } from '../store/preview'
 import { toast } from '../store/toast'
-import { IconButton, Menu, MenuItem, MenuLabel } from './primitives'
+import { cx, IconButton } from './primitives'
 
-function toggleLayer(docId: string, page: number): void {
+/** Show every page of the print on this sheet, or only this page again. */
+function toggleLayers(pages: string[], at: number): void {
   const { elements, profile, selectedIds } = useDoc.getState()
   usePreview.getState().exit()
-  if (layersOn(elements).has(docId)) {
-    const rest = withoutLayer(elements, docId)
+  if (layersOn(elements).size > 0) {
+    const rest = asSinglePage(elements, at)
     useDoc.setState({ elements: rest, selectedIds: selectedIds.filter((id) => rest.some((e) => e.id === id)) })
     return
   }
-  const other = readDoc(docId)
-  if (!other) return void toast.error('That page could not be read.')
-  const { layerId, ...changed } = withLayer(elements, profile, { ...other, id: docId }, `Page ${page}`)
-  useDoc.setState({ ...changed, selectedIds: [layerId] })
+  const docs = pages.map((id, i) => (i === at ? { id, elements, profile } : readDoc(id)))
+  if (!docs.every((d) => d !== null)) return void toast.error('One of the pages could not be read.')
+  useDoc.setState({ ...asLayers(docs, at), selectedIds: [] })
 }
 
 export function PageControls() {
@@ -38,52 +38,38 @@ export function PageControls() {
   if (pages.length < 2) return null
   const at = pages.indexOf(activeId)
   const locked = plotting || starting
-  const layers = layersOn(elements)
+  const layered = layersOn(elements).size > 0
   const go = (to: number) => useDocuments.getState().openDocument(pages[to])
 
   return (
     <div role="group" aria-label="Pages" className="flex shrink-0 items-center">
-      <IconButton disabled={locked || at === 0} onClick={() => go(at - 1)} aria-label="Previous page" title="Previous page">
+      <IconButton disabled={locked || layered || at === 0} onClick={() => go(at - 1)} aria-label="Previous page" title="Previous page">
         <ChevronLeft size={17} />
       </IconButton>
-      <span className="px-1 text-sm whitespace-nowrap tabular-nums" aria-live="polite">
+      <span
+        className={cx('px-1 text-sm whitespace-nowrap tabular-nums', layered && 'text-[#808080] [text-shadow:1px_1px_#fff]')}
+        aria-live="polite"
+      >
         <span className="hidden lg:inline">Page </span>
         {at + 1}/{pages.length}
       </span>
       <IconButton
-        disabled={locked || at === pages.length - 1}
+        disabled={locked || layered || at === pages.length - 1}
         onClick={() => go(at + 1)}
         aria-label="Next page"
         title="Next page"
       >
         <ChevronRight size={17} />
       </IconButton>
-      {!locked && (
-        <Menu
-          align="left"
-          trigger={({ open }) => (
-            <IconButton
-              aria-label="Draw other pages on this sheet"
-              title="Draw other pages on this sheet"
-              aria-pressed={layers.size > 0}
-              className={open ? 'bg-bg text-text' : undefined}
-            >
-              <Layers size={17} />
-            </IconButton>
-          )}
-        >
-          <MenuLabel>Also draw on this sheet</MenuLabel>
-          <div className="max-h-72 overflow-y-auto">
-            {pages.map((id, i) =>
-              id === activeId ? null : (
-                <MenuItem key={id} role="menuitemcheckbox" aria-checked={layers.has(id)} onClick={() => toggleLayer(id, i + 1)}>
-                  <Check size={15} className={layers.has(id) ? undefined : 'invisible'} /> Page {i + 1}
-                </MenuItem>
-              ),
-            )}
-          </div>
-        </Menu>
-      )}
+      <IconButton
+        disabled={locked}
+        onClick={() => toggleLayers(pages, at)}
+        aria-pressed={layered}
+        aria-label="All pages as layers"
+        title={layered ? 'Back to one page at a time' : 'Put all pages on this sheet, as layers'}
+      >
+        <Layers size={17} />
+      </IconButton>
       <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
     </div>
   )

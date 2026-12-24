@@ -32,7 +32,7 @@ export function withLayer(
   profile: MachineProfile,
   other: Page,
   name: string,
-): { elements: DocElement[]; profile: MachineProfile; layerId: string } {
+): { elements: DocElement[]; profile: MachineProfile } {
   const layerId = crypto.randomUUID()
   const { clones } = cloneElementList(withoutLayer(other.elements), 0, 0)
 
@@ -52,17 +52,49 @@ export function withLayer(
   // Light pens first, so dark ink doesn't smudge into them.
   if (pens.length > profile.pens.length) pens.sort((a, b) => luminance(b.color) - luminance(a.color))
 
-  const copies = clones.map(({ first: _first, ...e }) => ({
-    ...e,
-    pen: penFor.get(e.pen) ?? profile.pens[0]?.id ?? 0,
-    parent: e.parent ?? layerId,
-  }))
-  const layer: DocElement = {
-    id: layerId, type: 'group', name, pen: 0, transform: { ...IDENTITY_TRANSFORM }, params: { page: other.id },
-  }
+  const copies = clones.map(({ first: _first, ...e }) => ({ ...e, pen: penFor.get(e.pen) ?? profile.pens[0]?.id ?? 0 }))
+  // A printed page is one group already, which becomes the layer. Anything else is put in one.
+  const top = copies.filter((e) => !e.parent)
+  const whole = top.length === 1 && top[0].type === 'group' ? top[0] : null
+  const params: GroupParams = { page: other.id }
+  const layer: DocElement[] = whole
+    ? copies.map((e) => (e === whole ? { ...e, name, params } : e))
+    : [
+        ...copies.map((e) => ({ ...e, parent: e.parent ?? layerId })),
+        { id: layerId, type: 'group', name, pen: 0, transform: { ...IDENTITY_TRANSFORM }, params },
+      ]
   return {
-    elements: [...elements, ...copies, layer],
+    elements: [...elements, ...layer],
     profile: pens.length > profile.pens.length ? { ...profile, pens } : profile,
-    layerId,
   }
+}
+
+const PRINTED_NAME = 'Page'
+const numbered = (at: number) => `Page ${at + 1}`
+
+function rename(elements: DocElement[], from: string, to: string): DocElement[] {
+  return elements.map((e) => (e.type === 'group' && !e.parent && !layerOf(e) && e.name === from ? { ...e, name: to } : e))
+}
+
+/** Every page of a print on the sheet of the one at `at`, in page order. */
+export function asLayers(pages: Page[], at: number): { elements: DocElement[]; profile: MachineProfile } {
+  const own = rename(pages[at].elements, PRINTED_NAME, numbered(at))
+  let { profile } = pages[at]
+  const elements = pages.flatMap((page, i) => {
+    if (i === at) return own
+    const out = withLayer([], profile, page, numbered(i))
+    profile = out.profile
+    return out.elements
+  })
+  return { elements, profile }
+}
+
+/** Only the page's own elements again. */
+export const asSinglePage = (elements: DocElement[], at: number): DocElement[] =>
+  rename(withoutLayer(elements), numbered(at), PRINTED_NAME)
+
+/** The other pages that still need a sheet of their own: those not drawn on this one. */
+export function sheetsLeft(elements: DocElement[], pages: string[], activeId: string): string[] {
+  const drawn = layersOn(elements.filter((e) => !e.hidden))
+  return pages.filter((id) => id !== activeId && !drawn.has(id))
 }
