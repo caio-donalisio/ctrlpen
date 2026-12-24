@@ -123,11 +123,13 @@ export function Canvas() {
     return () => ro.disconnect()
   }, [])
 
-  // Fit the bed on first sight of a bed size; on plain resize, just re-clamp (keep zoom).
+  // Fit the bed on first sight of a bed size. On plain resize keep the user's zoom, but a bed that
+  // was fitted stays fitted: the plot bar opening must not hide the edge the pen starts from.
   useEffect(() => {
     if (!size.w || !size.h) return
     const bedKey = `${bed.width}x${bed.height}`
-    if (fittedFor.current !== bedKey) {
+    const before = useViewport.getState()
+    if (fittedFor.current !== bedKey || before.scale === before.fit) {
       fittedFor.current = bedKey
       const s = fitScale(size.w, size.h, bed.width, bed.height)
       setFit(s)

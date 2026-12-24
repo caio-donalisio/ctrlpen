@@ -2,9 +2,12 @@
 // readout's origin follows the profile's `origin` setting (e.g. bottom-left → Y measured from
 // the bottom). Pen = the pen's machine position; Nozzle = pen − offset = the literal commanded
 // G-code, shown only when the pen is offset from the nozzle in X/Y.
+// While a machine is moving, Pen is where that pen is and whether it is up or down.
 import { useCursor, useViewport } from '../store/viewport'
 import { useDoc } from '../store/document'
 import { useSnap } from '../store/snap'
+import { usePreview } from '../store/preview'
+import { sampleAt } from '../core/preview/toolpath'
 import { toMachine } from '../core/pipeline/toMachine'
 import { penOffsetOf } from '../core/types'
 
@@ -18,17 +21,20 @@ export function StatusBar() {
   const fit = useViewport((s) => s.fit)
   const profile = useDoc((s) => s.profile)
   const offset = penOffsetOf(profile)
+  const live = usePreview((s) => (s.driven && s.toolpath ? s.dist : null))
+  const head = live === null ? null : sampleAt(usePreview.getState().toolpath!, live)
 
   const hasOffset = offset.x !== 0 || offset.y !== 0
-  const pen = toMachine({ x, y }, profile) // page → machine (origin-aware)
+  const pen = toMachine(head ?? { x, y }, profile) // page → machine (origin-aware)
   const coords = (cx: number, cy: number) =>
-    inside ? `X ${fmt(cx)}  Y ${fmt(cy)} mm` : 'X —  Y —'
+    inside || head ? `X ${fmt(cx)}  Y ${fmt(cy)} mm` : 'X —  Y —'
 
   return (
     <div className="flex min-w-0 shrink-0 items-center gap-3 border-t border-border bg-surface px-3 py-1 text-xs text-muted">
       <span>
         <strong className="mr-1.5 font-semibold text-text">Pen</strong>
         <span className="font-mono tabular-nums">{coords(pen.x, pen.y)}</span>
+        {head && <strong className="ml-2 font-semibold text-text">{head.penDown ? 'Down' : 'Up'}</strong>}
       </span>
       {hasOffset && (
         <>
