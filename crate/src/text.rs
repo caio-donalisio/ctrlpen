@@ -3,6 +3,7 @@
 //! **Outline** uses subset DejaVu TTFs via `ttf-parser` and yields closed glyph contours, which the
 //! element hatch-fills even-odd (so holes in O/A/e fall out). Pure layout; `size` is the em in mm.
 
+use crate::accents;
 use crate::geom::{Point, Stroke};
 use std::collections::HashMap;
 
@@ -33,6 +34,7 @@ struct Params {
     line_spacing: f32,   // line-height factor
     align: String,       // "left" | "center" | "right" | "justify"
     max_width: f32,      // wrap width in mm; 0 = no wrap (lines break only on '\n')
+    fit_width: f32, // single-stroke, unwrapped text: stretch x so the widest line advances this many mm; 0 = off
 }
 impl Default for Params {
     fn default() -> Self {
@@ -45,6 +47,7 @@ impl Default for Params {
             line_spacing: default_line(),
             align: "left".into(),
             max_width: 0.0,
+            fit_width: 0.0,
         }
     }
 }
@@ -477,14 +480,10 @@ fn hershey_layout(p: &Params) -> Vec<Stroke> {
         let scale = p.size / HERSHEY_EM;
         let line_h = p.size * p.line_spacing;
         let glyph_for = |c: char| -> Option<&HGlyph> {
-            let code = c as u32;
-            if (32..=127).contains(&code) {
-                glyphs.get((code - 32) as usize)
-            } else {
-                None
-            }
+            let (base, _) = accents::decompose(c)?;
+            glyphs.get(base as usize - 32)
         };
-        // True JHF advances; an unmapped char takes the space advance (glyph 0).
+        // True JHF advances; an undrawable char takes the space advance (glyph 0).
         let space_adv = glyphs.first().map_or(16.0, |g| g.advance);
         let mut adv = |_next: Option<char>, c: char| {
             glyph_for(c).map_or(space_adv, |g| g.advance) * scale + p.letter_spacing
@@ -493,8 +492,13 @@ fn hershey_layout(p: &Params) -> Vec<Stroke> {
         let mut out = Vec::new();
         let mut emit = |li: usize, pen: f32, c: char| {
             let top = li as f32 * line_h;
-            if let Some(g) = glyph_for(c) {
-                for s in &g.strokes {
+            if let (Some(g), Some((base, mark))) = (glyph_for(c), accents::decompose(c)) {
+                let marks = mark.map_or(Vec::new(), |m| accents::mark_strokes(m, base, g.advance));
+                let letter = g
+                    .strokes
+                    .iter()
+                    .filter(|s| !accents::is_replaced_dot(base, mark, s));
+                for s in letter.chain(&marks) {
                     out.push(stroke(
                         s.iter()
                             .map(|&(x, y)| Point {
@@ -510,6 +514,19 @@ fn hershey_layout(p: &Params) -> Vec<Stroke> {
         let mut li = 0;
         for para in p.text.split('\n') {
             li += layout_paragraph(para, li, p, &mut adv, &mut emit);
+        }
+        if p.fit_width > 0.0 && p.max_width <= 0.0 {
+            let widest = p
+                .text
+                .split('\n')
+                .map(|l| l.chars().map(|c| adv(None, c)).sum::<f32>())
+                .fold(0.0, f32::max);
+            if widest > 0.0 {
+                let k = p.fit_width / widest;
+                for pt in out.iter_mut().flat_map(|s| &mut s.points) {
+                    pt.x *= k;
+                }
+            }
         }
         out
     })
@@ -596,6 +613,33 @@ mod tests {
         assert!(!out.is_empty(), "Hershey text produced strokes");
         // Open centrelines: ends shouldn't coincide for a stroke like the diagonal of A/V.
         assert!(out.iter().any(|s| s.points.len() >= 2));
+    }
+
+    #[test]
+    fn accent_adds_ink_and_keeps_advance() {
+        let a = text(r#"{"text":"a|","size":10}"#);
+        let at = text(r#"{"text":"ã|","size":10}"#);
+        assert!(at.len() > a.len());
+        assert!((max_x(&at) - max_x(&a)).abs() < 1e-4);
+    }
+
+    #[test]
+    fn accented_i_loses_its_dot() {
+        assert_eq!(text(r#"{"text":"í"}"#).len(), text(r#"{"text":"i"}"#).len());
+    }
+
+    #[test]
+    fn hershey_baseline_is_22_units() {
+        // The print helper places text by its baseline and relies on this value.
+        assert!((max_y(&text(r#"{"text":"H","size":32}"#)) - 22.0).abs() < 0.6);
+    }
+
+    #[test]
+    fn fit_width_scales_x_only() {
+        let n = text(r#"{"text":"HH","size":10}"#);
+        let f = text(r#"{"text":"HH","size":10,"fit_width":40}"#);
+        assert!(max_x(&f) > max_x(&n) && max_x(&f) <= 40.0);
+        assert!((max_y(&f) - max_y(&n)).abs() < 1e-4);
     }
 
     #[test]

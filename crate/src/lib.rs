@@ -17,6 +17,7 @@
 //!   - `plan_axidraw` — optimized strokes → timed EBB motion segments (trapezoidal profiles).
 //!   - `pow_scan` / `pow_verify` — the share-upload proof-of-work solver (`sha256-lz-v1`).
 
+mod accents;
 mod boolean;
 mod cleanup;
 mod clip;

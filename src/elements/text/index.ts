@@ -22,6 +22,9 @@ export interface TextParams {
   align: TextAlign
   /** Wrap width in mm; 0 = no wrap (lines break only on newlines). Justify needs a wrap width. */
   maxWidth: number
+  /** Stretch the widest line to this advance in mm (single mode, no wrap); 0 = natural width. Set by
+   *  print import so the text keeps the width it had in its original font. */
+  fitWidth: number
   /** Fill for outline mode (ignored in single mode). Default 'none' ⇒ glyph outlines only. */
   hatch: Hatch
 }
@@ -51,6 +54,7 @@ export const defaultTextParams = (text = 'Text'): TextParams => ({
   lineSpacing: 1.3,
   align: 'left',
   maxWidth: 0,
+  fitWidth: 0,
   hatch: defaultHatch(),
 })
 
@@ -76,6 +80,7 @@ registerElement('text', {
         line_spacing: p.lineSpacing,
         align: p.align,
         max_width: p.maxWidth,
+        fit_width: p.fitWidth,
       }),
     )
     if (p.mode !== 'outline') return geom // single-stroke centrelines
@@ -98,6 +103,7 @@ registerElement('text', {
       lineSpacing: Math.max(0.5, num(o.lineSpacing, 1.3)),
       align,
       maxWidth: Math.max(0, num(o.maxWidth, 0)),
+      fitWidth: Math.max(0, num(o.fitWidth, 0)),
       hatch: sanitizeHatch(o.hatch),
     } as TextParams
   },

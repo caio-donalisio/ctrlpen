@@ -38,7 +38,8 @@ text. **Outline** uses real TTF outlines (Sans, Serif, Mono): closed glyph conto
 as outlines or fill with any hatch; counters (the holes in O, A, e) come out correctly.
 
 Layout is honest typesetting, not stroke scattering: font metrics, kerning, letter and line
-spacing, and a wrap width with left/center/right/justify alignment.
+spacing, and a wrap width with left/center/right/justify alignment. Single-stroke fonts also draw
+accented Western European letters such as `ã`, `ç`, `é`, and `ü`.
 
 ## Handwriting
 
