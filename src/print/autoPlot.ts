@@ -57,8 +57,8 @@ export function estimateGrblMs(tape: GrblTape, profile: GrblProfile): number {
       const mm = Math.hypot(tape.x[i] - (i ? tape.x[i - 1] : 0), tape.y[i] - (i ? tape.y[i - 1] : 0))
       ms += (mm / (tape.penDown[i] ? tape.feed[i] || feeds.draw : feeds.travel)) * 60_000
     } else if (pen.mode === 'servo') {
-      if (tape.kind[i] === SEG.penDown) ms += pen.lowerMs
-      else if (tape.kind[i] === SEG.penUp) ms += pen.raiseMs
+      if (tape.kind[i] === SEG.penDown) ms += tape.waitMs?.[i] || pen.lowerMs
+      else if (tape.kind[i] === SEG.penUp) ms += tape.waitMs?.[i] || pen.raiseMs
     }
   }
   return ms

@@ -1,9 +1,11 @@
 // The calibration drawings, and what is worked out from what the user sees on the paper. They are plain
 // strokes in page mm. Each has its own place, counted from the pen's starting corner, so that all of them fit on
 // one A4 sheet that stays where it is.
+import { planGrblTape, type GrblTape } from '../core/pipeline/grblTape'
+import { SEG } from '../core/pipeline/planTypes'
 import type { Geometry, GrblProfile, Point } from '../core/types'
 
-export type CalibrationTest = 'speed' | 'size' | 'line'
+export type CalibrationTest = 'speed' | 'size' | 'line' | 'lift'
 
 /** mm/min, one strip each. A board that can't go faster than some speed draws the rest at that one. */
 export const STRIP_SPEEDS = [500, 750, 1000, 1500, 2000, 3000]
@@ -23,30 +25,40 @@ export const MAX_LINE_MM = 5
 export const FILL_GAPS = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
 
 const MARGIN_MM = 10
-const ROOM: Record<CalibrationTest, { width: number; height: number }> = {
-  speed: { width: 125, height: 104 },
-  size: { width: 108, height: 110 },
-  line: { width: 120, height: 41 },
-}
 
 /** How the A4 sheet lies: its long side along the bed's width, or along its height. 'each': the bed is too
  *  small for that, so every drawing goes in the same place on a sheet of its own. */
 export type Sheet = 'sideways' | 'upright' | 'each'
 
+/** Waits after moving the pen, in ms, one row of dashes each. */
+export const LIFT_WAITS = [400, 300, 200, 150, 100, 50]
+/** The wait that isn't being tested: long enough for any pen lift. */
+const SURE_WAIT = 500
+
+const room = (sheet: Sheet): Record<CalibrationTest, { width: number; height: number }> => ({
+  speed: { width: 125, height: 104 },
+  size: { width: 108, height: 110 },
+  line: { width: 120, height: 41 },
+  // Its two groups of rows: side by side, or one below the other.
+  lift: sheet === 'upright' ? { width: 48, height: 88 } : { width: 104, height: 40 },
+})
+
 /** Distance of each drawing from the first one's place: along the bed's width, and its height. */
 const PLACES: Record<Sheet, Record<CalibrationTest, [number, number]>> = {
-  sideways: { speed: [0, 0], size: [135, 0], line: [0, 118] },
-  upright: { speed: [0, 0], size: [0, 112], line: [0, 230] },
-  each: { speed: [0, 0], size: [0, 0], line: [0, 0] },
+  sideways: { speed: [0, 0], size: [135, 0], line: [0, 118], lift: [135, 118] },
+  upright: { speed: [0, 0], size: [0, 112], line: [0, 230], lift: [135, 0] },
+  each: { speed: [0, 0], size: [0, 0], line: [0, 0], lift: [0, 0] },
 }
 
 /** The first of these that the bed has room for, or null. */
 export function sheetFor(bed: { width: number; height: number }): Sheet | null {
-  const fits = (sheet: Sheet) =>
-    (Object.keys(ROOM) as CalibrationTest[]).every((t) => {
+  const fits = (sheet: Sheet) => {
+    const rooms = room(sheet)
+    return (Object.keys(rooms) as CalibrationTest[]).every((t) => {
       const [across, along] = PLACES[sheet][t]
-      return across + ROOM[t].width + 2 * MARGIN_MM <= bed.width && along + ROOM[t].height + 2 * MARGIN_MM <= bed.height
+      return across + rooms[t].width + 2 * MARGIN_MM <= bed.width && along + rooms[t].height + 2 * MARGIN_MM <= bed.height
     })
+  }
   return (['sideways', 'upright', 'each'] as const).find(fits) ?? null
 }
 
@@ -75,9 +87,10 @@ const circle = (x: number, y: number, r: number): Line =>
 
 /** From a drawing's own coordinates (+Y down) to its place on the page. */
 function place(test: CalibrationTest, lines: { line: Line; feed?: number }[], profile: GrblProfile): Geometry {
-  const [across, along] = PLACES[sheetFor(profile.bed) ?? 'each'][test]
+  const sheet = sheetFor(profile.bed) ?? 'each'
+  const [across, along] = PLACES[sheet][test]
   const left = MARGIN_MM + across
-  const top = profile.origin === 'bottom-left' ? profile.bed.height - MARGIN_MM - along - ROOM[test].height : MARGIN_MM + along
+  const top = profile.origin === 'bottom-left' ? profile.bed.height - MARGIN_MM - along - room(sheet)[test].height : MARGIN_MM + along
   const pen = profile.pens[0]?.id ?? 0
   return lines.map(({ line, feed }) => ({
     points: line.map(([u, v]): Point => ({ x: left + u, y: top + v })),
@@ -136,11 +149,54 @@ export function lineTest(profile: GrblProfile): Geometry {
   return place('line', [...pairs, ...blocks].map((line) => ({ line })), profile)
 }
 
+interface Dash {
+  line: Line
+  /** Waits in ms after lowering the pen for this line and after raising it again. */
+  waits?: [number, number]
+}
+
+const DASHES = 6
+
+/** Rows of dashes with ever shorter waits: after lowering in the first group, where dashes lose their start,
+ *  and after raising in the second, where the pen drags through the gaps. */
+function dashes(profile: GrblProfile): Dash[] {
+  const below = sheetFor(profile.bed) === 'upright'
+  return [0, 1].flatMap((group) =>
+    LIFT_WAITS.flatMap((wait, n): Dash[] => {
+      const [x, y] = below ? [0, group * 48 + n * 7] : [group * 56, n * 7]
+      const waits: [number, number] = group ? [SURE_WAIT, wait] : [wait, SURE_WAIT]
+      return [
+        ...SIGNS[n + 1].map((l) => ({ line: at(x, y, l) })),
+        ...Array.from({ length: DASHES }, (_, i): Dash => ({ line: [[x + 7 + i * 7, y + 2.5], [x + 11 + i * 7, y + 2.5]], waits })),
+      ]
+    }),
+  )
+}
+
+export const liftTest = (profile: GrblProfile): Geometry => place('lift', dashes(profile), profile)
+
+/** A drawing as a job. The one that tests the pen lift brings its own waits. */
+export function calibrationTape(test: CalibrationTest, profile: GrblProfile): GrblTape {
+  const tape = planGrblTape(testDrawing(test, profile), profile)
+  if (test !== 'lift') return tape
+  const lines = dashes(profile)
+  const waitMs = new Uint16Array(tape.length)
+  let n = -1
+  for (let i = 0; i < tape.length; i++) {
+    if (tape.kind[i] === SEG.penDown) waitMs[i] = lines[++n].waits?.[0] ?? 0
+    else if (tape.kind[i] === SEG.penUp && n >= 0) waitMs[i] = lines[n].waits?.[1] ?? 0
+  }
+  return { ...tape, waitMs }
+}
+
 export const testDrawing = (test: CalibrationTest, profile: GrblProfile): Geometry =>
-  ({ speed: speedTest, size: sizeTest, line: lineTest })[test](profile)
+  ({ speed: speedTest, size: sizeTest, line: lineTest, lift: liftTest })[test](profile)
 
 /** The speed to draw with, when this is the fastest strip that came out well. */
 export const safeSpeed = (fastestGood: number): number => Math.round((fastestGood * SAFETY) / 50) * 50
+
+/** The wait to use, when this is the shortest that came out well. */
+export const safeWait = (shortestGood: number): number => Math.ceil((shortestGood * 1.25) / 10) * 10
 
 /** The size correction after measuring the square's sides, which were drawn with `current`. Null when
  *  it would be too large to be right. */

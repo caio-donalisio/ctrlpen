@@ -8,7 +8,7 @@
 // `?` position reports). The HUD only needs the fraction plus the precomputed `etaMs`.
 import { create } from 'zustand'
 import { runPipeline } from '../core/pipeline'
-import { planGrblTape, type GrblTape } from '../core/pipeline/grblTape'
+import type { GrblTape } from '../core/pipeline/grblTape'
 import { buildToolpath, type Toolpath } from '../core/preview/toolpath'
 import type { GrblProfile } from '../core/types'
 import { penParkInPage } from '../core/pipeline/toMachine'
@@ -23,7 +23,7 @@ import { useDoc } from './document'
 import { usePreview } from './preview'
 import { useDocuments } from './documents'
 import { estimateGrblMs } from '../print/autoPlot'
-import { testDrawing, type CalibrationTest } from '../print/calibration'
+import { calibrationTape, testDrawing, type CalibrationTest } from '../print/calibration'
 import { outlineNotice, outlineProfile, outlineTape, OUTLINE_SPEED } from '../print/outline'
 import { isPenAway, PUT_PEN_BACK, setPenAway } from '../print/penAway'
 import { confirmDialog } from './dialogs'
@@ -395,7 +395,7 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
     const grbl = currentGrbl()
     if (profile.kind !== 'grbl' || !grbl || validateProfile(profile).length) return null
     const drawing = testDrawing(test, profile)
-    const tape = planGrblTape(drawing, profile)
+    const tape = calibrationTape(test, profile)
     return runAside({
       name: 'Test',
       tape,
