@@ -19,7 +19,8 @@ function Write-Plotters([object[]]$Plotters) {
 
 function Invoke-PrinterAdmin([string]$Action, [string]$Id, [string]$Name) {
     $script = Join-Path $PSScriptRoot 'printer-admin.ps1'
-    $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -Action $Action -Id $Id -Name `"$Name`""
+    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -Action $Action -Id $Id -Name `"$Name`" -UserSid $sid"
     try {
         $p = Start-Process powershell.exe -Verb RunAs -ArgumentList $arguments -Wait -PassThru
     }
