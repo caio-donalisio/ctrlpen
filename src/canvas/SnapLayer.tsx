@@ -15,12 +15,15 @@ export function SnapGrid() {
 
   const draw = (ctx: Konva.Context) => {
     ctx.fillStyle = '#c4c4c8'
+    // One path for all dots: this runs on every frame while a plot is shown, and thousands of
+    // separate fills are a heavy load for the graphics card.
+    ctx.beginPath()
     for (let x = 0; x <= bed.width + 1e-6; x += gridSize)
       for (let y = 0; y <= bed.height + 1e-6; y += gridSize) {
-        ctx.beginPath()
+        ctx.moveTo(x + 0.35, y)
         ctx.arc(x, y, 0.35, 0, Math.PI * 2)
-        ctx.fill()
       }
+    ctx.fill()
   }
   return <Shape sceneFunc={draw} listening={false} perfectDrawEnabled={false} />
 }
