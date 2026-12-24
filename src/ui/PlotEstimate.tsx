@@ -43,10 +43,14 @@ export function PlotEstimate() {
     }
   }, [elements, profile, fiducial])
 
-  if (!ms) return null
   return (
-    <span className="whitespace-nowrap text-xs max-sm:hidden" title="Estimated plotting time of this page and of the whole print, without pen changes">
-      {printDuration(ms, allMs)}
+    // Always there and always as wide, so the buttons stay put when the time arrives.
+    <span
+      data-ui="estimate"
+      className="w-[14rem] shrink-0 text-right text-xs max-sm:hidden"
+      title="Estimated plotting time of this page and of the whole print, without pen changes"
+    >
+      {ms ? printDuration(ms, allMs) : ''}
     </span>
   )
 }
