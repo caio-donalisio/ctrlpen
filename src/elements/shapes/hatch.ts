@@ -31,6 +31,8 @@ export interface Hatch {
   /** How the area came from the print, kept while a page-wide fill style is applied to it
    *  (print/fills.ts). */
   original?: { spacing: number; stroke: boolean }
+  /** Set for this one area, so the page's fill style leaves it alone. */
+  own?: true
 }
 
 /** Closest spacing allowed, so an absurd density can't blow up generate(). */
@@ -99,6 +101,7 @@ export function sanitizeHatch(raw: unknown): Hatch {
   const stroke = pattern === 'none' ? true : typeof o.stroke === 'boolean' ? o.stroke : true
   const spacing = Math.max(MIN_SPACING_MM, num(o.spacing, 3))
   const hatch: Hatch = { pattern, spacing, angle: num(o.angle, 45), stroke }
+  if (o.own === true) hatch.own = true
   const from = o.original as Hatch['original'] | undefined
   if (from && typeof from === 'object')
     hatch.original = { spacing: Math.max(MIN_SPACING_MM, num(from.spacing, 3)), stroke: from.stroke === true }

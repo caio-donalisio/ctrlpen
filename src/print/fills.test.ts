@@ -67,4 +67,10 @@ describe('restyleFills', () => {
     if (reopened.status !== 'ok') throw new Error('did not reopen')
     expect(hatch(restyleFills(reopened.value.elements, DEFAULT_FILL)[0])).toMatchObject({ pattern: 'lines', spacing: 0.6 })
   })
+
+  it('leaves an area whose fill was set on its own, also after reopening', () => {
+    const own = shape('own', { pattern: 'grid', spacing: 2, own: true, original: { spacing: 0.6, stroke: false } })
+    expect(restyleFills([own], { ...DEFAULT_FILL, pattern: 'cross' })[0]).toBe(own)
+    expect(hatch(own)).toMatchObject({ pattern: 'grid', spacing: 2 })
+  })
 })

@@ -2,13 +2,15 @@
 // connection, what is on the page, then its colors, and the buttons for fills and the settings made
 // once per machine. Pure view over the store. On narrow viewports it is a slide-over drawer (see `useUI`); on desktop it is docked.
 import { X } from 'lucide-react'
+import { useDoc } from '../../store/document'
 import { useUI } from '../../store/ui'
 import { IconButton, cx } from '../primitives'
 import { ElementsTree } from '../ElementsTree'
 import { FillOptions } from './hatch'
-import { ElementSection, FiducialSection } from './elementSection'
+import { FiducialSection, MultiSelectSection } from './elementSection'
 import { PagePens } from './pagePens'
 import { PlotterSection, PlotterSettings } from './machineSection'
+import { PropertiesDialog } from './properties'
 import { PrintingSection } from './printingSection'
 
 const groupClass = 'mt-3 border-t border-border pt-3 empty:hidden'
@@ -16,6 +18,7 @@ const groupClass = 'mt-3 border-t border-border pt-3 empty:hidden'
 export function Inspector() {
   const inspectorOpen = useUI((s) => s.inspectorOpen)
   const setInspectorOpen = useUI((s) => s.setInspectorOpen)
+  const several = useDoc((s) => s.selectedIds.length > 1)
 
   return (
     <aside
@@ -36,7 +39,7 @@ export function Inspector() {
       <PrintingSection />
       <div className={groupClass}>
         <ElementsTree />
-        <ElementSection />
+        {several && <MultiSelectSection />}
         <FiducialSection />
       </div>
       <div className={groupClass}>
@@ -44,6 +47,7 @@ export function Inspector() {
         <FillOptions />
         <PlotterSettings />
       </div>
+      <PropertiesDialog />
     </aside>
   )
 }

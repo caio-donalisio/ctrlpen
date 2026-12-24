@@ -38,7 +38,8 @@ import {
 } from './contentInspectors'
 
 /** Shown when 2+ elements are selected: align + group actions. */
-function MultiSelectSection({ count }: { count: number }) {
+export function MultiSelectSection() {
+  const count = useDoc((s) => s.selectedIds.length)
   const align = useDoc((s) => s.align)
   const removeSelected = useDoc((s) => s.removeSelected)
   const duplicateSelected = useDoc((s) => s.duplicateSelected)
@@ -219,8 +220,8 @@ export function FiducialSection() {
   )
 }
 
-export function ElementSection() {
-  const selectedIds = useDoc((s) => s.selectedIds)
+/** Everything about the one selected element; shown in its Properties dialog. */
+export function ElementControls() {
   const element = useDoc((s) =>
     s.selectedIds.length === 1 ? (s.elements.find((e) => e.id === s.selectedIds[0]) ?? null) : null,
   )
@@ -234,9 +235,6 @@ export function ElementSection() {
   const convertToPath = useDoc((s) => s.convertToPath)
   const flipSelected = useDoc((s) => s.flipSelected)
 
-  if (selectedIds.length === 0) return null
-
-  if (selectedIds.length > 1) return <MultiSelectSection count={selectedIds.length} />
   if (!element) return null
 
   const t = element.transform

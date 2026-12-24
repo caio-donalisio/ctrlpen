@@ -8,6 +8,9 @@ interface UIStore {
   inspectorOpen: boolean
   toggleInspector: () => void
   setInspectorOpen: (open: boolean) => void
+  /** The element whose Properties dialog is open. */
+  propertiesOf: string | null
+  setPropertiesOf: (id: string | null) => void
   /** Help / About dialog open. */
   helpOpen: boolean
   toggleHelp: () => void
@@ -23,6 +26,8 @@ export const useUI = create<UIStore>((set) => ({
   inspectorOpen: false,
   toggleInspector: () => set((s) => ({ inspectorOpen: !s.inspectorOpen })),
   setInspectorOpen: (open) => set({ inspectorOpen: open }),
+  propertiesOf: null,
+  setPropertiesOf: (id) => set({ propertiesOf: id }),
   helpOpen: false,
   toggleHelp: () => set((s) => ({ helpOpen: !s.helpOpen })),
   setHelpOpen: (open) => set({ helpOpen: open }),

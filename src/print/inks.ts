@@ -188,12 +188,12 @@ export function assignPens(elements: DocElement[], pens: Pen[], style: FillStyle
     if (el.type === 'group' || el.type === 'clip') return el
     const pen = el.ink && pens.length > 1 ? nearest(fullInk(el.ink), pens) : darkest
     const hatch = (el.params as { hatch?: Hatch } | null)?.hatch
-    if (!el.ink || !hatch?.original) return { ...el, pen: pen.id }
+    if (!el.ink || !hatch?.original || hatch.own) return { ...el, pen: pen.id }
     const paper = pen.color === BLACK ? 0 : luminance(pen.color)
     const spacing = spacingFor(1 - (1 - luminance(el.ink)) / (1 - paper || 1))
     return { ...el, pen: pen.id, params: { ...(el.params as object), hatch: { ...hatch, original: { ...hatch.original, spacing } } } }
   })
-  // Areas edited by hand have no `original` and keep their look.
+  // Areas without an `original` did not come from a print and keep their look.
   return respaced.map((el) =>
     (el.params as { hatch?: Hatch } | null)?.hatch?.original ? restyleFills([el], style)[0] : el,
   )

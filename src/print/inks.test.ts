@@ -123,3 +123,12 @@ it('does not take the edge of a crop for something black', () => {
   const edge: DocElement = { ...red, id: 'm', ink: undefined, clipRole: 'mask' }
   expect(penChoices([red, edge])).toEqual(penChoices([red]))
 })
+
+it('gives an area with its own fill a pen, and leaves the fill', () => {
+  const hatch = { pattern: 'grid', spacing: 2, angle: 0, stroke: true, own: true, original: { spacing: 0.6, stroke: false } }
+  const el: DocElement = { id: 'r', type: 'path', pen: 0, ink: '#d00000', transform: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 }, params: { contours: [], hatch } }
+  const pens = [{ id: 1, name: 'Black', color: '#1a1a1a' }, { id: 2, name: 'Red', color: '#d00000' }]
+  const [out] = assignPens([el], pens, { pattern: 'lines', angle: 45, darkness: 100, outline: false })
+  expect(out.pen).toBe(2)
+  expect((out.params as { hatch: object }).hatch).toEqual(hatch)
+})

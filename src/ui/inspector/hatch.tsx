@@ -5,7 +5,7 @@ import { Button, Modal, SectionTitle, Field, controlClass } from '../primitives'
 import { Num, SliderNum } from './controls'
 import { HATCH_PATTERNS, rectFill, type Hatch, type HatchPattern } from '../../elements/shapes'
 import { MAX_DARKNESS, MIN_DARKNESS, useFills } from '../../store/fills'
-import { DEFAULT_FILL } from '../../print/fills'
+import { DEFAULT_FILL, restyle } from '../../print/fills'
 
 const NAMES: Record<HatchPattern, string> = {
   none: 'No fill',
@@ -85,12 +85,12 @@ export function FillOptions() {
   return (
     <>
       <Button className="mb-2 w-full" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        Fill options…
+        Page fill options…
       </Button>
       {open &&
         // Outside the panel, which on small screens is a drawer that would hold the dialog inside it.
         createPortal(
-          <Modal title="Fill options" onClose={close} className="max-w-[20rem]" aside>
+          <Modal title="Page fill options" onClose={close} className="max-w-[20rem]" aside>
             <PageFills />
             <div className="mt-4 flex justify-end">
               <Button variant="primary" onClick={close}>
@@ -123,7 +123,7 @@ function PageFills() {
           </Field>
         </>
       )}
-      <p className="my-2 text-xs">Changes every filled area on this page and in the next prints.</p>
+      <p className="my-2 text-xs">Changes every filled area on this page and in the next prints. Areas whose fill you set in their own properties keep it.</p>
       <Button onClick={() => change(DEFAULT_FILL)}>Back to default</Button>
     </>
   )
@@ -137,9 +137,7 @@ const fillStyle = (h: Hatch): FillStyle =>
 /** Fill (hatch) controls shared by all closed shapes. Style picks stroke / stroke+fill / fill;
  *  "neither" is unrepresentable. */
 export function HatchControls({ hatch, onChange }: { hatch: Hatch; onChange: (h: Hatch) => void }) {
-  const set = (patch: Partial<Hatch>) => 
-    // Edited by hand: this is now how the area is meant to be.
-    onChange({ ...hatch, original: undefined, ...patch })
+  const set = (patch: Partial<Hatch>) => onChange({ ...hatch, ...patch, own: true })
   const style = fillStyle(hatch)
   const setStyle = (s: FillStyle) => {
     if (s === 'stroke') return set({ stroke: true, pattern: 'none' })
@@ -170,6 +168,15 @@ export function HatchControls({ hatch, onChange }: { hatch: Hatch; onChange: (h:
             <Num label="Angle (°)" value={hatch.angle} step={5} onChange={(v) => set({ angle: v })} />
           )}
         </>
+      )}
+      {hatch.own && hatch.original && (
+        <Button
+          className="mt-2 w-full"
+          title="Fill this area like the rest of the page again"
+          onClick={() => onChange(restyle({ ...hatch, own: undefined }, useFills.getState().style))}
+        >
+          Use page fill
+        </Button>
       )}
     </>
   )

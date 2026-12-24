@@ -19,7 +19,7 @@ export const DEFAULT_FILL: FillStyle = { pattern: 'lines', angle: 45, darkness: 
  *  be millions of them. */
 const SPREAD: Partial<Record<HatchPattern, number>> = { stipple: 2, truchet: 2, maze: 2, voronoi: 2.5 }
 
-function restyle(hatch: Hatch, style: FillStyle): Hatch {
+export function restyle(hatch: Hatch, style: FillStyle): Hatch {
   const original = hatch.original ?? { spacing: hatch.spacing, stroke: hatch.stroke }
   return {
     pattern: style.pattern,
@@ -34,7 +34,7 @@ function restyle(hatch: Hatch, style: FillStyle): Hatch {
 export function restyleFills(elements: DocElement[], style: FillStyle): DocElement[] {
   return elements.map((el) => {
     const hatch = (el.params as { hatch?: Hatch } | null)?.hatch
-    if (!hatch || (hatch.pattern === 'none' && !hatch.original)) return el
+    if (!hatch || hatch.own || (hatch.pattern === 'none' && !hatch.original)) return el
     return { ...el, params: { ...(el.params as object), hatch: restyle(hatch, style) } }
   })
 }

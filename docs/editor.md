@@ -38,19 +38,20 @@ spacing live in the status bar. Stroke order on paper is the optimizer's busines
 stacking order - see [plotting](plotting.md#stroke-order).
 
 The elements panel lists everything in the document: click to select, and each row has hide,
-rename, and delete. The filter box narrows long documents by name or type.
+properties, and delete. The filter box narrows long documents by name or type.
 
 ## The inspector
 
-The right-hand panel follows the selection. For any element it shows the pen, pressure (line
+The pencil beside an element (or a double-click on its name) opens its **Properties**, where every
+change shows on the page at once. It has the title, the pen, pressure (line
 weight), dash pattern, the [effect stack](effects.md), and the exact transform; below that come
 the selected type's own controls - text and font settings, tracing method, and
-so on, covered per type in [elements](elements.md). With several elements selected it also offers
+so on, covered per type in [elements](elements.md). With several elements selected the panel offers
 alignment, boolean operations, and combine/weld - see [paths](elements.md#shapes-and-paths).
 
-The **Fill options** button changes every filled area of the page at once - pattern, darkness, angle, outline -
+The **Page fill options** button changes every filled area of the page at once - pattern, darkness, angle, outline -
 and is remembered for the next prints. Dark areas stay denser than light ones. To change a single
-area, select it and use its own Fill section. Photos have their own drawing methods, shown when one
+area, use the Fill section in its properties; page fill options then leave it alone. Photos have their own drawing methods, shown when one
 is selected.
 
 Above the selection sit the plotter's profile, its connection and automatic plotting. The

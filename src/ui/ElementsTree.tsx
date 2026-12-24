@@ -2,7 +2,7 @@
 // The reliable way to (re)select things — including an element dragged off the bed or hidden inside a
 // collapsed container. Selection here drives the same store as clicking the canvas, both ways. Built
 // for many elements (SVG import drops its shapes into one container): collapse, search, multi-select
-// with shift-range and cmd-toggle, group / ungroup / clip / release, and inline rename.
+// with shift-range and cmd-toggle, group / ungroup / clip / release. The pencil opens an element's Properties.
 //
 // Perf: the document/query → row-list computation is memoized, the per-element rows are a memoized
 // component, and handlers are stable — so a generation tick (which re-renders the whole tree via the
@@ -66,9 +66,7 @@ interface RowHandlers {
   onHover: (id: string | null) => void
   onDelete: (id: string) => void
   onToggleHidden: (id: string) => void
-  onStartRename: (id: string) => void
-  onCommitName: (id: string, val: string) => void
-  onCancelRename: () => void
+  onEdit: (id: string) => void
 }
 
 interface RowProps extends RowHandlers {
@@ -81,7 +79,6 @@ interface RowProps extends RowHandlers {
   badgeWarn: boolean
   badgeBusy: boolean
   badgeTitle: string
-  editing: boolean
 }
 
 /** One element row. Memoized on its (primitive) props, so a re-render of the whole tree — e.g. a
@@ -112,31 +109,13 @@ const ElementRow = memo(function ElementRow(p: RowProps) {
         style={{ backgroundColor: p.color }}
         title={p.penTitle}
       />
-      {p.editing ? (
-        <input
-          autoFocus
-          defaultValue={p.label}
-          className="min-w-0 flex-1 select-text rounded bg-surface px-1 text-sm text-text outline-none ring-1 ring-accent/50"
-          onFocus={(e) => e.currentTarget.select()}
-          onClick={(e) => e.stopPropagation()}
-          onBlur={(e) => p.onCommitName(el.id, e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-            if (e.key === 'Escape') p.onCancelRename()
-          }}
-        />
-      ) : (
         <span
           className={cx('min-w-0 flex-1 truncate', el.hidden && 'opacity-50')}
-          title="Double-click to rename"
-          onDoubleClick={(e) => {
-            e.stopPropagation()
-            p.onStartRename(el.id)
-          }}
+          title="Double-click for properties"
+          onDoubleClick={() => p.onEdit(el.id)}
         >
           {p.label}
         </span>
-      )}
       {p.badgeText && (
         <span
           className={cx('text-2xs leading-none', p.badgeBusy && 'animate-pulse', p.badgeWarn ? 'text-danger-text' : 'text-muted')}
@@ -145,19 +124,18 @@ const ElementRow = memo(function ElementRow(p: RowProps) {
           {p.badgeText}
         </span>
       )}
-      {!p.editing && (
-        <button
-          className="rounded p-1 text-faint opacity-60 transition-colors hover:bg-surface hover:text-text can-hover:opacity-0 can-hover:group-hover:opacity-100"
-          title="Rename"
-          aria-label="Rename element"
-          onClick={(e) => {
-            e.stopPropagation()
-            p.onStartRename(el.id)
-          }}
-        >
-          <Pencil size={14} />
-        </button>
-      )}
+      <button
+        className="rounded p-1 text-faint transition-colors hover:bg-surface hover:text-text"
+        title="Properties"
+        aria-label="Properties"
+        aria-haspopup="dialog"
+        onClick={(e) => {
+          e.stopPropagation()
+          p.onEdit(el.id)
+        }}
+      >
+        <Pencil size={14} />
+      </button>
       <button
         className={cx(
           'rounded p-1 text-faint transition-colors hover:bg-surface hover:text-text',
@@ -202,13 +180,11 @@ export function ElementsTree() {
   const ungroup = useDoc((s) => s.ungroup)
   const clipSelected = useDoc((s) => s.clipSelected)
   const setOperandHint = useUI((s) => s.setOperandHint)
-  const setElementName = useDoc((s) => s.setElementName)
   const unclip = useDoc((s) => s.unclip)
   const genStatus = useGeneration((s) => s.status)
   const setHover = useHover((s) => s.set)
 
   const [query, setQuery] = useState('')
-  const [editing, setEditing] = useState<string | null>(null)
   // Containers track their expand state locally (it isn't persisted).
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const toggleContainer = useCallback(
@@ -286,13 +262,14 @@ export function ElementsTree() {
     },
     [select, selectMany],
   )
-  const onStartRename = useCallback((id: string) => setEditing(id), [])
-  const onCommitName = useCallback((id: string, val: string) => {
-    setElementName(id, val.trim())
-    setEditing(null)
-  }, [setElementName])
-  const onCancelRename = useCallback(() => setEditing(null), [])
-  const handlers: RowHandlers = { onClick: onRowClick, onHover: setHover, onDelete: removeElement, onToggleHidden: toggleHidden, onStartRename, onCommitName, onCancelRename }
+  const onEdit = useCallback(
+    (id: string) => {
+      select(id, false)
+      useUI.getState().setPropertiesOf(id)
+    },
+    [select],
+  )
+  const handlers: RowHandlers = { onClick: onRowClick, onHover: setHover, onDelete: removeElement, onToggleHidden: toggleHidden, onEdit }
 
   if (elements.length === 0) return null
 
@@ -321,7 +298,6 @@ export function ElementsTree() {
         badgeWarn={badge.warn}
         badgeBusy={badge.busy}
         badgeTitle={g?.phase ?? (dirty ? 'edited' : '')}
-        editing={editing === el.id}
         {...handlers}
       />
     )
@@ -333,7 +309,6 @@ export function ElementsTree() {
   const renderContainerRow = (el: DocElement): JSX.Element => {
     const members = membersByContainer.get(el.id) ?? []
     const expanded = !!query.trim() || !collapsed.has(el.id)
-    const isEditing = editing === el.id
     const isClip = el.type === 'clip'
     const releaseLabel = !isClip ? 'Ungroup' : (el.params as ClipParams).crop ? 'Remove crop' : 'Release clip'
     const ContainerIcon = isClip ? Scissors : Folder
@@ -362,45 +337,26 @@ export function ElementsTree() {
             {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           </button>
           <ContainerIcon size={14} className={cx('shrink-0 text-faint', el.hidden && 'opacity-40')} />
-          {isEditing ? (
-            <input
-              autoFocus
-              defaultValue={labelOf(el)}
-              className="min-w-0 flex-1 select-text rounded bg-surface px-1 text-sm text-text outline-none ring-1 ring-accent/50"
-              onFocus={(e) => e.currentTarget.select()}
-              onClick={(e) => e.stopPropagation()}
-              onBlur={(e) => onCommitName(el.id, e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-                if (e.key === 'Escape') onCancelRename()
-              }}
-            />
-          ) : (
             <span
               className={cx('min-w-0 flex-1 truncate', el.hidden && 'opacity-50')}
-              title="Double-click to rename"
-              onDoubleClick={(e) => {
-                e.stopPropagation()
-                onStartRename(el.id)
-              }}
+              title="Double-click for properties"
+              onDoubleClick={() => onEdit(el.id)}
             >
               {labelOf(el)}
             </span>
-          )}
           <span className="shrink-0 text-2xs text-faint">{members.length}</span>
-          {!isEditing && (
-            <button
-              className="rounded p-1 text-faint opacity-60 transition-colors hover:bg-surface hover:text-text can-hover:opacity-0 can-hover:group-hover:opacity-100"
-              title="Rename"
-              aria-label="Rename container"
-              onClick={(e) => {
-                e.stopPropagation()
-                onStartRename(el.id)
-              }}
-            >
-              <Pencil size={14} />
-            </button>
-          )}
+          <button
+            className="rounded p-1 text-faint transition-colors hover:bg-surface hover:text-text"
+            title="Properties"
+            aria-label="Properties"
+            aria-haspopup="dialog"
+            onClick={(e) => {
+              e.stopPropagation()
+              onEdit(el.id)
+            }}
+          >
+            <Pencil size={14} />
+          </button>
           <button
             className={cx(
               'rounded p-1 text-faint transition-colors hover:bg-surface hover:text-text',
@@ -469,10 +425,7 @@ export function ElementsTree() {
               className="rounded p-1 text-muted transition-colors hover:bg-bg hover:text-text"
               title="Group selection"
               aria-label="Group selection"
-              onClick={() => {
-                const id = createGroup(selectedEls.map((e) => e.id))
-                if (id) setEditing(id)
-              }}
+              onClick={() => createGroup(selectedEls.map((e) => e.id))}
             >
               <GroupIcon size={15} />
             </button>
@@ -513,7 +466,7 @@ export function ElementsTree() {
       {/* The row list scrolls on its own (capped) so a big import doesn't push the property editor
           below the fold — the Elements header + effect above stay pinned. */}
       {/* Rows aren't text-selectable — Shift-click range-select would otherwise drag a text
-          selection across the labels. The rename inputs opt back in (select-text) below. */}
+          selection across the labels. */}
       <ul className="-mr-1 flex max-h-[30vh] flex-col gap-0.5 overflow-y-auto pr-1 select-none">
         {rows.map((r) => (r.kind === 'element' ? renderElement(r.el) : renderContainerRow(r.el)))}
       </ul>
