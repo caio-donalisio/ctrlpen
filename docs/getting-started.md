@@ -96,7 +96,7 @@ GitHub builds each release from the public source code and signs a record of it.
 [GitHub CLI](https://cli.github.com/) installed, run this in the folder with the ZIP, using its real name:
 
 ```powershell
-gh attestation verify .\ctrlpen-0.1.0-beta.1.zip --repo caio-donalisio/ctrlpen
+gh attestation verify .\ctrlpen-0.1.0-beta.2.zip --repo caio-donalisio/ctrlpen
 ```
 
 It confirms where the file was built, not that the program is free of bugs.

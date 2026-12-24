@@ -2,19 +2,19 @@ name: Release
 
 # A version tag (v1.2.3, or v1.2.3-beta.1 for a pre-release) builds the Windows download from the
 # tagged source, signs a record of where it was built, and publishes it. Only GitHub's own actions
-# are used here, pinned, because this job can publish.
+# are used, pinned. The build runs code from npm and crates.io, so it can't publish: a second job, which
+# runs none of it, does that.
 on:
   push:
     tags: ['v*']
 
-permissions:
-  contents: write
-  id-token: write
-  attestations: write
+permissions: {}
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,10 +25,31 @@ jobs:
       - name: Check that the tag matches the version
         run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - run: rustup target add wasm32-unknown-unknown && cargo install wasm-pack --locked --version 0.15.2
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm test
       - run: node tools/package.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: download
+          path: release/*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: download
+          path: release
       - run: cd release && sha256sum *.zip | tee SHA256SUMS.txt
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:

@@ -34,8 +34,11 @@ function Write-Plotters([object[]]$Plotters) {
 function Get-AdminCommand([string]$Script, [string]$Action, [string]$Id, [string]$Name, [string]$UserSid) {
     $sha = [Security.Cryptography.SHA256]::Create()
     $hash = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($Script)))
-    $path = $Script.Replace("'", "''")
-    return "`$b = [IO.File]::ReadAllBytes('$path'); " +
+    # PowerShell also ends a string at curly quotes, so let it do the escaping.
+    $path = [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($Script)
+    # Windows' own modules only: the user's module folder comes first otherwise, and anyone can write there.
+    return "`$env:PSModulePath = [Environment]::GetFolderPath('System') + '\WindowsPowerShell\v1.0\Modules'; " +
+        "`$b = [IO.File]::ReadAllBytes('$path'); " +
         "if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash(`$b)) -ne '$hash') { exit 3 }; " +
         "& ([scriptblock]::Create([Text.Encoding]::UTF8.GetString(`$b).TrimStart([char]0xFEFF))) " +
         "-Action '$Action' -Id '$Id' -Name '$Name' -UserSid '$UserSid'"
