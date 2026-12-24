@@ -146,6 +146,18 @@ export const IDENTITY_TRANSFORM: Transform = {
 
 /** A document element: owns a transform (manipulated on canvas) and params (edited in the
  *  inspector). Its geometry is produced by the type's registered generator and memoized. */
+/** The values an element's changed settings had when it first appeared; null for one it had not. */
+export interface FirstState {
+  transform?: Transform
+  pen?: PenId
+  name?: string | null
+  dash?: { dash: number; gap: number } | null
+  effects?: EffectSpec[] | null
+  pressure?: number | null
+  /** Only the params that changed. */
+  params?: Record<string, unknown>
+}
+
 export interface DocElement<TParams = unknown> {
   id: string
   type: string
@@ -191,6 +203,8 @@ export interface DocElement<TParams = unknown> {
   pressure?: number
   /** The colour (#rrggbb) this had in the print it came from. Pens are chosen by it. */
   ink?: string
+  /** What to go back to with Restore default (store/firstState.ts). Absent = never edited. */
+  first?: FirstState
 }
 
 export interface Pen {

@@ -8,6 +8,7 @@ import { dropFromCache, generateLocal, isContainer } from '../elements/registry'
 import '../elements/shapes' // side-effect: registers rect/ellipse/path before persistence boot
 import '../elements/text' // side-effect: registers the text element before persistence boot
 import '../elements/raster' // side-effect: registers the raster image type before persistence boot
+import { firstVersion, rememberFirst } from './firstState'
 import type { ClipParams } from '../elements/clip'
 import '../elements/clip' // side-effect: registers the clip container element before persistence boot
 import '../elements/group' // side-effect: registers the group container element before persistence boot
@@ -387,6 +388,8 @@ interface DocStore {
   /** Replace the whole working document (elements + profile + selection). Used by open/new/import
    *  and cross-tab sync. Geometry is recomputed by the generation controller. */
   loadDocument: (snapshot: DocSnapshot) => void
+  /** Put an element back as it was when it first appeared. */
+  restoreFirst: (id: string) => void
   /** Re-render views over the document without changing element data — used by the generation
    *  controller after async (worker) geometry lands in the cache. */
   /** Re-render an element whose worker-produced geometry landed (out-of-band cache). `id` bumps just
@@ -394,7 +397,15 @@ interface DocStore {
   notifyGeometry: (id?: string) => void
 }
 
-export const useDoc = create<DocStore>((set, get) => ({
+export const useDoc = create<DocStore>((apply, get) => {
+  // For every edit. Opening a document, undo, and page-wide pens and fills are not edits of an
+  // element: they use `apply`, or `setState` from outside.
+  const set = (change: Partial<DocStore> | ((state: DocStore) => Partial<DocStore>)) =>
+    apply((state) => {
+      const next = typeof change === 'function' ? change(state) : change
+      return next.elements ? { ...next, elements: rememberFirst(state.elements, next.elements) } : next
+    })
+  return {
   elements: [],
   profile: GRBL_PLOTTER,
   selectedIds: [],
@@ -1092,8 +1103,13 @@ export const useDoc = create<DocStore>((set, get) => ({
     writeDefaultProfile(withOwnPens(profile))
   },
 
+  restoreFirst: (id) =>
+    apply((state) => ({
+      elements: state.elements.map((e) => (e.id === id ? firstVersion(e, state.profile.pens.map((p) => p.id)) : e)),
+    })),
+
   loadDocument: (snapshot) =>
-    set({
+    apply({
       elements: snapshot.elements,
       profile: snapshot.profile,
       selectedIds: snapshot.selectedIds,
@@ -1102,11 +1118,12 @@ export const useDoc = create<DocStore>((set, get) => ({
     }),
 
   notifyGeometry: (id) =>
-    set((state) => ({
+    apply((state) => ({
       // Bump only the regenerated element's ref (a no-op clone — same data) so memoized siblings
       // don't re-render. No id → bump the whole array (defensive fallback).
       elements: id
         ? state.elements.map((e) => (e.id === id ? { ...e } : e))
         : [...state.elements],
     })),
-}))
+  }
+})

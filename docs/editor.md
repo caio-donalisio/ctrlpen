@@ -43,7 +43,8 @@ properties, and delete. The filter box narrows long documents by name or type.
 ## The inspector
 
 The pencil beside an element (or a double-click on its name) opens its **Properties**, where every
-change shows on the page at once. Drag it by its title bar if it covers something. It has the title, the pen, pressure (line
+change shows on the page at once. Drag it by its title bar if it covers something.
+**Restore default** puts the element back as it was when it first appeared, position and title included. It has the title, the pen, pressure (line
 weight), dash pattern, the [effect stack](effects.md), and the exact transform; below that come
 the selected type's own controls - text and font settings, tracing method, and
 so on, covered per type in [elements](elements.md). With several elements selected the panel offers

@@ -9,7 +9,7 @@
 //     simply backfilled when loading older data.
 //   • Forward (old app, newer data): a `schemaVersion` greater than CURRENT yields `unsupported`;
 //     callers report it and leave the stored bytes untouched rather than mangling them.
-import type { DocElement, Fiducial, MachineProfile, Transform } from '../../core/types'
+import type { DocElement, FirstState, Fiducial, MachineProfile, Transform } from '../../core/types'
 import { IDENTITY_TRANSFORM } from '../../core/types'
 import { AXIDRAW_V3, GRBL_PLOTTER, GENERIC_A4 } from '../profiles'
 import { isContainer, isKnownType, sanitizeParams } from '../../elements/registry'
@@ -203,6 +203,22 @@ function sanitizeGrblProfile(p: Record<string, any>): MachineProfile {
   }
 }
 
+/** Params are checked by the element type when they are put back. */
+function sanitizeFirst(f: any): FirstState {
+  return {
+    ...(isObj(f.transform) ? { transform: sanitizeTransform(f.transform) } : {}),
+    ...(typeof f.pen === 'number' ? { pen: f.pen } : {}),
+    ...(f.name === null || typeof f.name === 'string' ? { name: f.name } : {}),
+    ...(f.dash === null ? { dash: null } : {}),
+    ...(isObj(f.dash) ? { dash: { dash: Math.max(0, num(f.dash.dash, 0)), gap: Math.max(0, num(f.dash.gap, 0)) } } : {}),
+    ...(f.effects === null ? { effects: null } : {}),
+    ...(Array.isArray(f.effects) ? { effects: sanitizeEffects(f.effects) } : {}),
+    ...(f.pressure === null ? { pressure: null } : {}),
+    ...(typeof f.pressure === 'number' ? { pressure: Math.min(1, Math.max(0, f.pressure)) } : {}),
+    ...(isObj(f.params) ? { params: f.params } : {}),
+  }
+}
+
 /** Coerce an array into valid DocElements. Unknown element types (e.g. from a newer app) are dropped
  *  with a warning; element params are sanitized by the type's own registered sanitizer. */
 export function sanitizeElements(arr: unknown): DocElement[] {
@@ -236,6 +252,7 @@ export function sanitizeElements(arr: unknown): DocElement[] {
       ...(typeof e.pressure === 'number' && Number.isFinite(e.pressure)
         ? { pressure: Math.min(1, Math.max(0, e.pressure)) }
         : {}),
+      ...(isObj(e.first) ? { first: sanitizeFirst(e.first) } : {}),
       ...(typeof e.ink === 'string' && /^#[0-9a-f]{6}$/i.test(e.ink) ? { ink: e.ink } : {}),
     })
   }

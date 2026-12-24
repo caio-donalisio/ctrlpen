@@ -15,6 +15,7 @@ export function PropertiesDialog() {
     id && s.selectedIds.length === 1 && s.selectedIds[0] === id ? s.elements.find((e) => e.id === id) : undefined,
   )
   const setElementName = useDoc((s) => s.setElementName)
+  const restoreFirst = useDoc((s) => s.restoreFirst)
   const close = useCallback(() => useUI.getState().setPropertiesOf(null), [])
   const gone = id !== null && !element
   useEffect(() => {
@@ -37,7 +38,14 @@ export function PropertiesDialog() {
         </Field>
         <ElementControls />
       </div>
-      <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-between gap-2">
+        <Button
+          disabled={!element.first}
+          title="Put everything back as it was when this first appeared on the page"
+          onClick={() => restoreFirst(element.id)}
+        >
+          Restore default
+        </Button>
         <Button variant="primary" onClick={close}>
           OK
         </Button>

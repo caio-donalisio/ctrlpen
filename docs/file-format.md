@@ -24,7 +24,7 @@ images/<id>.png      one entry per referenced raster image (stored; PNG is alrea
 ```
 
 - `elements` - the drawing, in z-order. Each element is `{id, type, transform, params, pen}` plus
-  optional fields (`name`, `effects`, `pressure`, `dash`, `parent`, `clipRole`, `hidden`). Param
+  optional fields (`name`, `effects`, `pressure`, `dash`, `parent`, `clipRole`, `hidden`, `first`). Param
   shapes are per-type and defined in `src/elements/*`; groups and clips are elements too, with
   membership expressed by the member's `parent`.
 - `profile` - the machine profile, a union on `kind` (`prusa` | `axidraw` | `grbl`). See
