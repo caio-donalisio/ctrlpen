@@ -1,6 +1,6 @@
 // The Preferences tab: app-wide (not per-document) settings — appearance and automatic
 // plotting.
-import { Moon, Monitor, Sun } from 'lucide-react'
+import { AppWindow, Moon, Monitor, Sun } from 'lucide-react'
 import { useTheme, type Theme } from '../../store/theme'
 import { useAutoPlot } from '../../store/autoPlot'
 import { Field, SectionTitle, cx } from '../primitives'
@@ -9,6 +9,7 @@ import { Num } from './controls'
 // App-wide preferences (not document state) — currently just appearance. Lives in its own inspector
 // tab so it's discoverable without crowding the per-element / per-machine panels.
 const THEME_OPTIONS: { value: Theme; label: string; Icon: typeof Sun }[] = [
+  { value: 'win95', label: 'Windows 95', Icon: AppWindow },
   { value: 'light', label: 'Light', Icon: Sun },
   { value: 'system', label: 'System', Icon: Monitor },
   { value: 'dark', label: 'Dark', Icon: Moon },
@@ -54,7 +55,7 @@ export function PreferencesSection() {
         <div
           role="radiogroup"
           aria-label="Theme"
-          className="grid grid-cols-3 gap-0.5 rounded-md border border-border bg-bg p-0.5"
+          className="grid grid-cols-2 gap-0.5 rounded-md border border-border bg-bg p-0.5"
         >
           {THEME_OPTIONS.map(({ value, label, Icon }) => (
             <button

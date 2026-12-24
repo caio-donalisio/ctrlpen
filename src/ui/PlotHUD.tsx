@@ -136,7 +136,7 @@ export function PlotHUD() {
         style={{ backgroundColor: pen?.color }}
         title={pen ? `Current pen: ${pen.name}` : undefined}
       />
-      <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-border" aria-hidden>
+      <div data-ui="progress" className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-border" aria-hidden>
         <div className="h-full bg-accent-solid transition-[width]" style={{ width: `${frac * 100}%` }} />
       </div>
       <PenPosition />

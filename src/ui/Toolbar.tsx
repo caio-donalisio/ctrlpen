@@ -33,7 +33,7 @@ import { useSerial } from '../store/serial'
 import { usePlotSession } from '../store/plotSession'
 import { toast } from '../store/toast'
 import { SerialPlotCluster } from './PlotHUD'
-import { WORDMARK } from './wordmark'
+import { LogoMark, Wordmark } from './Brand'
 import { Button, IconButton, Menu, MenuItem, MenuSeparator } from './primitives'
 import { MOD_KEY } from './shortcuts'
 import { DocumentMenu } from './DocumentMenu'
@@ -53,33 +53,6 @@ function plotErrorMessage(code: string): string {
     case 'TIMEOUT': return 'Plot timed out'
     default: return 'Plot failed'
   }
-}
-
-/** A "P" drawn in one stroke; the dot is the pen. `currentColor`, so it inherits the accent.
- *  Same drawing as public/logo.svg. */
-function LogoMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 512 512" width="22" height="22" fill="none" className={className} aria-hidden>
-      <path
-        d="M132 432V88H276C346 88 396 134 396 196C396 258 346 304 276 304H236"
-        stroke="currentColor"
-        strokeWidth="56"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="236" cy="304" r="50" fill="currentColor" />
-    </svg>
-  )
-}
-
-/** The app's name in its own single-stroke script font, as the plotter would draw it. */
-function Wordmark({ className }: { className?: string }) {
-  const { width, height, d } = WORDMARK
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} height="30" className={className} role="img" aria-label="CtrlPen">
-      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
 }
 
 export function Toolbar() {
@@ -193,7 +166,7 @@ export function Toolbar() {
       </IconButton>
 
       {/* Logo — hidden on the narrowest phones to give the doc name room. */}
-      <div className="hidden items-center gap-2 sm:flex">
+      <div data-ui="brand" className="hidden items-center gap-2 sm:flex">
         <LogoMark className="text-accent lg:hidden" />
         <Wordmark className="hidden text-accent lg:block" />
       </div>

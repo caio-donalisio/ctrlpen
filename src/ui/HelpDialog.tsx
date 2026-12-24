@@ -32,7 +32,7 @@ function GithubMark() {
 /** An external-link button (docs, source). */
 function LinkButton({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a
+    <a data-ui="button"
       href={href}
       target="_blank"
       rel="noopener noreferrer"

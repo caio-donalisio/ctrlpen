@@ -84,6 +84,7 @@ export function ProfilePicker({ detached }: { detached: boolean }) {
   return (
     <div ref={rootRef} className="relative">
       <button
+        data-ui="field"
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}

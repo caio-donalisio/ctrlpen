@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { TitleBar } from './ui/TitleBar'
 import { Toolbar } from './ui/Toolbar'
 import { ToolSidebar } from './ui/ToolSidebar'
 import { Inspector } from './ui/inspector'
@@ -106,7 +107,8 @@ export function App() {
   }, [inspectorOpen, setInspectorOpen])
 
   return (
-    <div className="grid h-dvh grid-cols-1 grid-rows-[auto_auto_1fr] overflow-hidden md:grid-cols-[auto_minmax(0,1fr)_320px] md:grid-rows-[auto_1fr]">
+    <div className="grid h-dvh grid-cols-1 grid-rows-[auto_auto_auto_1fr] overflow-hidden md:grid-cols-[auto_minmax(0,1fr)_320px] md:grid-rows-[auto_auto_1fr]">
+      <TitleBar />
       <Toolbar />
       <ToolSidebar />
       <main className="relative flex min-h-0 min-w-0 flex-col">

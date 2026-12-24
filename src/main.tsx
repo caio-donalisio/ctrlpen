@@ -11,6 +11,7 @@ import { offerToOpenTab } from './print/tabHandoff'
 import { Button } from './ui/primitives'
 import '@fontsource-variable/inter/index.css'
 import './index.css'
+import './win95.css'
 
 // Instantiate WASM before the first render. After this resolves, the crate's exported
 // functions are synchronous, so element generation and the canvas stay synchronous.

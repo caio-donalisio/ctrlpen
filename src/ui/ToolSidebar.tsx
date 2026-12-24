@@ -32,6 +32,7 @@ export function ToolSidebar() {
           {group.map(({ tool: t, icon: Icon, label, key }) => (
             <button
               key={t}
+              data-ui="tool"
               onClick={() => setTool(t)}
               title={`${label} (${key})`}
               aria-label={label}
@@ -49,6 +50,7 @@ export function ToolSidebar() {
       <span className={dividerClass} aria-hidden />
 
       <button
+        data-ui="tool"
         onClick={() => void importContentFile()}
         title="Import file (image, SVG, or DXF)"
         aria-label="Import file (image, SVG, or DXF)"

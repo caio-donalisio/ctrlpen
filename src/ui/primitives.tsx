@@ -47,7 +47,7 @@ export function Button({
   className,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
-  return <button className={cx(base, variants[variant], className)} {...props} />
+  return <button data-ui="button" data-variant={variant} className={cx(base, variants[variant], className)} {...props} />
 }
 
 /** Square ghost button for icons. `aria-label` is required for a11y (icon-only). */
@@ -57,6 +57,7 @@ export function IconButton({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { 'aria-label': string }) {
   return (
     <button
+      data-ui="icon-button"
       className={cx(
         base,
         'h-8 w-8 text-muted hover:bg-bg hover:text-text shrink-0',
@@ -156,6 +157,7 @@ export function Menu({
       <div onClick={() => setOpen((o) => !o)}>{trigger({ open })}</div>
       {open && (
         <div
+          data-ui="menu"
           className={cx(
             'absolute z-40 mt-1 min-w-48 rounded-md border border-border bg-surface p-1 shadow-panel',
             align === 'right' ? 'right-0' : 'left-0',
@@ -218,6 +220,7 @@ export function ContextMenu({
     <div
       ref={ref}
       role="menu"
+      data-ui="menu"
       className="fixed z-50 w-max min-w-48 max-w-[calc(100vw-16px)] rounded-md border border-border bg-surface p-1 shadow-panel"
       style={{ left: pos.x, top: pos.y }}
       onClick={onClose}
@@ -235,6 +238,7 @@ export function MenuItem({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { danger?: boolean }) {
   return (
     <button
+      data-ui="menu-item"
       className={cx(
         'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm transition-colors',
         'disabled:pointer-events-none disabled:opacity-40',
@@ -340,7 +344,10 @@ export function Modal({
           className,
         )}
       >
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <div
+          data-ui="dialog-title"
+          className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3"
+        >
           <h2 id={titleId} className="text-sm font-semibold text-text">
             {title}
           </h2>

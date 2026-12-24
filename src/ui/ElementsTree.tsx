@@ -95,6 +95,8 @@ const ElementRow = memo(function ElementRow(p: RowProps) {
       : (TYPE_ICON[el.type] ?? Spline)
   return (
     <li
+      data-ui="row"
+      data-selected={p.selected}
       className={cx(
         'group flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 text-sm transition-colors',
         p.selected ? 'border-accent-border bg-accent-subtle' : 'border-transparent hover:bg-bg',
@@ -336,6 +338,8 @@ export function ElementsTree() {
     return (
       <li key={el.id} className="flex flex-col gap-0.5">
         <div
+          data-ui="row"
+          data-selected={sel.has(el.id)}
           className={cx(
             'group flex cursor-pointer items-center gap-1.5 rounded-md border px-1.5 py-1.5 text-sm transition-colors',
             sel.has(el.id) ? 'border-accent-border bg-accent-subtle' : 'border-transparent hover:bg-bg',
