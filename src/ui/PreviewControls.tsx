@@ -4,6 +4,7 @@
 import { useEffect } from 'react'
 import { Play, Pause, RotateCcw } from 'lucide-react'
 import { usePreview } from '../store/preview'
+import { PenPosition } from './PenPosition'
 import { Button } from './primitives'
 
 // Like `controlClass` but width-auto + non-shrinking, so it sits at its natural size in the flex row
@@ -90,6 +91,7 @@ export function PreviewControls() {
           setDist(parseFloat(e.target.value))
         }}
       />
+      <PenPosition />
       <span className="min-w-[96px] text-right font-mono text-xs tabular-nums text-muted">
         {dist.toFixed(0)} / {total.toFixed(0)} mm
       </span>

@@ -26,6 +26,12 @@ const WARNING_MS = 20_000
 
 const JOB_ID = /^[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$/
 
+/** The job named in the page's query string, or null. */
+export function printJobId(search: string): string | null {
+  const id = new URLSearchParams(search).get('print')
+  return id && JOB_ID.test(id) ? id : null
+}
+
 /** The user's own profile with the plotter's name, else the preset it was added with. */
 export function choosePrintProfile(
   custom: MachineProfile[],
@@ -62,8 +68,8 @@ async function get(url: string): Promise<Response> {
 /** Open the job named in the page's query string, if there is one. Never throws. Resolves to what
  *  was opened, or null. */
 export async function openPrintJob(search: string): Promise<PrintedJob | null> {
-  const id = new URLSearchParams(search).get('print')
-  if (!id || !JOB_ID.test(id)) return null
+  const id = printJobId(search)
+  if (!id) return null
   const say = useToast.getState().push
   try {
     const job = (await (await get(`/print-jobs/${id}/job.json`)).json()) as PrintJob

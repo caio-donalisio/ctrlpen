@@ -5,8 +5,9 @@ import { App } from './App'
 import { initWasm } from './core/wasm'
 import { initDocuments } from './store/documents'
 import { installApi } from './api'
-import { openPrintJob } from './print/inbox'
-import { handlePrint, sharePort } from './print/printTab'
+import { printJobId } from './print/inbox'
+import { initPrintTab } from './print/printTab'
+import { offerToOpenTab } from './print/tabHandoff'
 import { parseShareFragment } from './share/link'
 import { Button } from './ui/primitives'
 import '@fontsource-variable/inter/index.css'
@@ -47,10 +48,18 @@ initWasm().then(
       )
       return
     }
+    const print = printJobId(location.search)
+    if (print && (await offerToOpenTab(print))) {
+      // Browsers let a tab close itself while it has no history. If one refuses, say what happened.
+      window.close()
+      root.render(
+        <p className="p-6 text-sm text-text">This print opened in your other Pen Printer tab. You can close this one.</p>,
+      )
+      return
+    }
     // Restore this tab's document (or start a blank one) + start autosave before first paint.
     initDocuments()
-    sharePort()
-    void openPrintJob(location.search).then((job) => job && handlePrint(job))
+    initPrintTab(location.search)
     // Drop ?print= so a reload doesn't import the same print again.
     if (new URLSearchParams(location.search).has('print')) history.replaceState(null, '', location.pathname)
     installApi() // the public window.kurvengefahr surface (userscripts, docs/screenshot.mjs)

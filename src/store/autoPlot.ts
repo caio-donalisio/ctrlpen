@@ -49,6 +49,12 @@ function save({ enabled, seconds }: Settings): void {
   }
 }
 
+// Another tab changed the setting: a print may arrive here next.
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', (e) => {
+    if (e.key === KEY) useAutoPlot.setState(load())
+  })
+
 let answer: ((go: boolean) => void) | null = null
 
 export const useAutoPlot = create<AutoPlotStore>((set, get) => ({

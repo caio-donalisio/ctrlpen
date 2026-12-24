@@ -1,5 +1,5 @@
-// What a tab does with a print once it is open: take over the plotter's port from older tabs and,
-// if the user turned that on, plot it. Wires the decisions in autoPlot.ts to the real machine.
+// What a tab does with prints: open them one after another, take over the plotter's port from other
+// tabs and, if the user turned that on, plot. Wires the decisions in autoPlot.ts to the real machine.
 import { generationStatus } from '../api'
 import { runPipeline } from '../core/pipeline'
 import { useAutoPlot } from '../store/autoPlot'
@@ -10,7 +10,9 @@ import { useSerial } from '../store/serial'
 import { toast, useToast } from '../store/toast'
 import { estimateGrblMs, plotPages, runAutoPlot, type AutoPlotMachine, type PrintedJob } from './autoPlot'
 import { nextPageOf } from './paper'
+import { openPrintJob } from './inbox'
 import { answerPortRequests, askForPort } from './portHandoff'
+import { printQueue, takePrints } from './tabHandoff'
 
 const READY_TIMEOUT_MS = 120_000
 const CONNECT_TRIES = 3
@@ -18,20 +20,69 @@ const EXPLAIN_MS = 20_000
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
-/** Let newer print tabs have the plotter when this one isn't using it. */
-export function sharePort(): void {
-  if (typeof BroadcastChannel === 'undefined') return
-  answerPortRequests({
-    isBusy: () => {
-      const { pending, sheet } = useAutoPlot.getState()
-      return usePlotSession.getState().phase !== 'idle' || pending !== null || sheet !== null
-    },
-    release: async () => {
-      if (!useSerial.getState().connected) return
-      await useSerial.getState().disconnect()
-      toast.info('A newer print is using the plotter now.')
-    },
+/** A print is being opened, counted down or plotted, including the moments between its pages. */
+let working = 0
+async function whileWorking<T>(task: () => Promise<T>): Promise<T> {
+  working++
+  try {
+    return await task()
+  } finally {
+    working--
+  }
+}
+const isBusy = () => working > 0 || usePlotSession.getState().phase !== 'idle'
+
+/** Say in the tab's title what the user can't see while looking at something else: a countdown, or
+ *  a print that has arrived. */
+function watchTitle(): { arrived(): void } {
+  const plain = document.title
+  let unseen = false
+  const update = () => {
+    const { pending } = useAutoPlot.getState()
+    document.title = pending ? `(${pending.secondsLeft}) ${plain}` : unseen ? `\u25cf ${plain}` : plain
+  }
+  useAutoPlot.subscribe(update)
+  document.addEventListener('visibilitychange', () => {
+    unseen = false
+    update()
   })
+  return {
+    arrived: () => {
+      unseen = document.hidden
+      update()
+    },
+  }
+}
+
+/** Start this tab's print handling: later prints come here, and the plotter's port goes to another
+ *  tab that needs it when this one isn't using it. */
+export function initPrintTab(search: string): void {
+  const title = watchTitle()
+  const queue = printQueue({
+    isBusy,
+    open: (id) =>
+      whileWorking(async () => {
+        const job = await openPrintJob(`?print=${id}`)
+        title.arrived()
+        if (job) await handlePrint(job, false)
+      }),
+    onWait: () => toast.info('A new print is waiting. It opens when the plotter is done.'),
+  })
+  if (typeof BroadcastChannel !== 'undefined') {
+    takePrints(queue.add)
+    answerPortRequests({
+      isBusy,
+      release: async () => {
+        if (!useSerial.getState().connected) return
+        await useSerial.getState().disconnect()
+        toast.info('Another tab is using the plotter now.')
+      },
+    })
+  }
+  void whileWorking(async () => {
+    const job = await openPrintJob(search)
+    if (job) await handlePrint(job, true)
+  }).then(queue.resume)
 }
 
 async function ready(): Promise<string | null> {
@@ -95,18 +146,21 @@ const machine: AutoPlotMachine = {
 }
 
 /** The Plot button: this page, then the rest of its print. */
-export const plotFromHere = (): Promise<void> => plotPages(machine)
+export const plotFromHere = (): Promise<void> => whileWorking(() => plotPages(machine))
 
-export async function handlePrint(job: PrintedJob): Promise<void> {
+async function handlePrint(job: PrintedJob, newTab: boolean): Promise<void> {
   const auto = useAutoPlot.getState()
+  // In a tab that was already connected, the user chose the port.
+  const connected = useSerial.getState().connected
+  const choosing = newTab || !connected
   try {
-    const port = await askForPort()
+    const port = connected ? 'free' : await askForPort()
     if (!auto.enabled) {
       if (port === 'free') await connect()
       return
     }
     if (port === 'busy') return explain('another tab is using the plotter')
-    await runAutoPlot(job, { ...machine, connect: () => connect(true) })
+    await runAutoPlot(job, { ...machine, connect: () => connect(choosing) })
   } catch (e) {
     console.warn('[print] automatic plotting failed', e)
     if (auto.enabled) explain('something went wrong')

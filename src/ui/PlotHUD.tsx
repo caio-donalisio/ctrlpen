@@ -9,6 +9,7 @@ import { usePlotSession } from '../store/plotSession'
 import { plotFromHere } from '../print/printTab'
 import { useSerial } from '../store/serial'
 import { validateProfile } from '../core/profileValidation'
+import { PenPosition } from './PenPosition'
 import { Button, IconButton, Modal } from './primitives'
 
 function fmtEta(ms: number): string {
@@ -112,6 +113,7 @@ export function PlotHUD() {
       <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-border" aria-hidden>
         <div className="h-full bg-accent-solid transition-[width]" style={{ width: `${frac * 100}%` }} />
       </div>
+      <PenPosition />
       <span className="min-w-[72px] text-right font-mono text-xs tabular-nums text-muted">
         {phase === 'plotting' ? (etaMs !== null ? `−${fmtEta(etaMs)}` : '…') : PHASE_LABEL[phase]}
       </span>
