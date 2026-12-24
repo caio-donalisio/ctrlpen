@@ -4,6 +4,7 @@
 import { MAX_SEG_MM, type GrblTape } from '../core/pipeline/grblTape'
 import { SEG } from '../core/pipeline/planTypes'
 import type { GrblProfile } from '../core/types'
+import type { Turn } from '../canvas/viewport'
 import { PUT_PEN_BACK } from './penAway'
 
 /** mm/min: slow enough to watch the pen tip against the paper's edge. */
@@ -48,18 +49,21 @@ export function outlineTape(paper: { width: number; height: number }, profile: G
 const TIGHT_MM = 10
 
 /** What the pen is about to do, for the user to check against the machine. */
-export function outlineNotice(paper: { width: number; height: number }, profile: GrblProfile, penAway: boolean, corner = false): string {
+export function outlineNotice(paper: { width: number; height: number }, profile: GrblProfile, penAway: boolean, corner = false, turn: Turn = 0): string {
   const { bed, origin } = profile
-  const up = origin === 'bottom-left' ? 'up' : 'down'
+  // Clockwise from "to the right", and turned along with the view.
+  const seen = (degrees: number) => ['to the right', 'down', 'to the left', 'up'][((degrees + turn) % 360) / 90]
+  const across = seen(0)
+  const along = seen(origin === 'bottom-left' ? 270 : 90)
   const tight = bed.width - paper.width < TIGHT_MM || bed.height - paper.height < TIGHT_MM
   return [
     corner ? 'The raised pen first goes back to the corner you set.' : penAway ? PUT_PEN_BACK : '',
-    `${corner ? 'Then it goes' : 'The raised pen will go'} ${Math.round(paper.width)} mm to the right and ${Math.round(paper.height)} mm ${up}, ` +
+    `${corner ? 'Then it goes' : 'The raised pen will go'} ${Math.round(paper.width)} mm ${across} and ${Math.round(paper.height)} mm ${along}, ` +
       `as seen on the screen${corner ? '' : ', counted from where the pen is now'}.`,
     tight
       ? `That is nearly all the plotter can reach (${bed.width} × ${bed.height} mm), so ${corner ? 'that corner must be' : 'the pen must start'} at the very ` +
-        `end of its travel, in the plotter's ${origin} corner. From anywhere else it will hit the frame.`
-      : `Make sure there is that much room, and that ${corner ? 'you set it' : 'the pen is'} above the paper's ${origin} corner.`,
+        `end of its travel, in the plotter's ${origin} corner (the black dot on the screen). From anywhere else it will hit the frame.`
+      : `Make sure there is that much room, and that ${corner ? 'you set it' : 'the pen is'} above the corner of the paper that has the black dot on the screen.`,
   ]
     .filter(Boolean)
     .join(' ')

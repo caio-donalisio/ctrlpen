@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   RotateCw,
+  TurnView,
   Play,
   Pencil,
   Download,
@@ -42,6 +43,7 @@ import { ViewColorsDialog } from './ViewColorsDialog'
 import { DocumentMenu } from './DocumentMenu'
 import { PageControls } from './PageControls'
 import { useViewport } from '../store/viewport'
+import { useViewTurn } from '../store/viewTurn'
 
 /** What a click on the page does. */
 const TOOLS = [
@@ -292,6 +294,9 @@ export function Toolbar() {
         )}
         <MenuItem onClick={() => setColorsOpen(true)}>
           <Palette size={15} /> Paper and background…
+        </MenuItem>
+        <MenuItem onClick={() => useViewTurn.getState().turnLeft()}>
+          <TurnView size={15} /> Turn the view
         </MenuItem>
         <MenuItem onClick={() => useViewport.getState().requestFit('all')}>
           <Maximize size={15} /> Fit everything

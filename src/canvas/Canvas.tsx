@@ -18,7 +18,8 @@ import { toast } from '../store/toast'
 import { useTools } from '../store/tools'
 import { useUI } from '../store/ui'
 import { useViewport, useCursor } from '../store/viewport'
-import { clampViewport, fitScale, MIN_SCALE, MAX_SCALE } from './viewport'
+import { useViewTurn } from '../store/viewTurn'
+import { fromView, layerOffset, toView, turnedSize, clampViewport, fitScale, MIN_SCALE, MAX_SCALE } from './viewport'
 import { drawableRegion } from '../core/pipeline/clip'
 import { ElementNode } from './ElementNode'
 import { ContainerNode } from './ContainerNode'
@@ -63,6 +64,9 @@ export function Canvas() {
   }, [elements])
   const profile = useDoc((s) => s.profile)
   const bed = profile.bed
+  const turn = useViewTurn((s) => s.turn)
+  /** The bed as seen: what panning, zooming and fitting go by. */
+  const seen = turnedSize(bed, turn)
   const selectedIds = useDoc((s) => s.selectedIds)
   const transformPathId = useDoc((s) => s.transformPathId)
   const previewActive = usePreview((s) => s.active)
@@ -117,18 +121,18 @@ export function Canvas() {
   // was fitted stays fitted: the plot bar opening must not hide the edge the pen starts from.
   useEffect(() => {
     if (!size.w || !size.h) return
-    const bedKey = `${bed.width}x${bed.height}`
+    const bedKey = `${bed.width}x${bed.height}@${turn}`
     const before = useViewport.getState()
     if (fittedFor.current !== bedKey || before.scale === before.fit) {
       fittedFor.current = bedKey
-      const s = fitScale(size.w, size.h, bed.width, bed.height)
+      const s = fitScale(size.w, size.h, seen.width, seen.height)
       setFit(s)
-      setViewport(clampViewport({ scale: s, x: 0, y: 0 }, size.w, size.h, bed.width, bed.height))
+      setViewport(clampViewport({ scale: s, x: 0, y: 0 }, size.w, size.h, seen.width, seen.height))
     } else {
-      setFit(fitScale(size.w, size.h, bed.width, bed.height))
-      setViewport(clampViewport(useViewport.getState(), size.w, size.h, bed.width, bed.height))
+      setFit(fitScale(size.w, size.h, seen.width, seen.height))
+      setViewport(clampViewport(useViewport.getState(), size.w, size.h, seen.width, seen.height))
     }
-  }, [size.w, size.h, bed.width, bed.height, setViewport, setFit])
+  }, [size.w, size.h, seen.width, seen.height, bed.width, bed.height, turn, setViewport, setFit])
 
   // Fit-to-view requests (from shortcuts / command palette). The Canvas owns the host size, so the
   // viewport store just bumps a nonce and we compute the framing here.
@@ -157,13 +161,17 @@ export function Canvas() {
       x1 = Math.max(Number.isFinite(x1) ? x1 : bed.width, bed.width)
       y1 = Math.max(Number.isFinite(y1) ? y1 : bed.height, bed.height)
     }
+    const a = toView({ x: x0, y: y0 }, bed, turn)
+    const b = toView({ x: x1, y: y1 }, bed, turn)
+    ;[x0, x1] = [Math.min(a.x, b.x), Math.max(a.x, b.x)]
+    ;[y0, y1] = [Math.min(a.y, b.y), Math.max(a.y, b.y)]
     const bw = Math.max(1, x1 - x0)
     const bh = Math.max(1, y1 - y0)
     const scale = clamp(Math.min(size.w / bw, size.h / bh) * 0.92, MIN_SCALE, MAX_SCALE)
     const cx = (x0 + x1) / 2
     const cy = (y0 + y1) / 2
     setViewport(
-      clampViewport({ scale, x: size.w / 2 - scale * cx, y: size.h / 2 - scale * cy }, size.w, size.h, bed.width, bed.height),
+      clampViewport({ scale, x: size.w / 2 - scale * cx, y: size.h / 2 - scale * cy }, size.w, size.h, seen.width, seen.height),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitNonce])
@@ -213,7 +221,7 @@ export function Canvas() {
     tr.getLayer()?.batchDraw()
     // Keyed on `elements` so the Transformer recomputes its box after a resize bakes into params
     // (shapes commit a new size at scale 1 — selectedIds doesn't change, but the geometry does).
-  }, [selectedIds, elements, showTransformer, scale, vx, vy])
+  }, [selectedIds, elements, showTransformer, scale, vx, vy, turn])
 
   // Switching tools mid-draft abandons the draft.
   // Keep the pointer/pinch bookkeeping clean when a release/cancel misses the stage.
@@ -261,8 +269,8 @@ export function Canvas() {
         { scale: next, x: pointer.x - mx * next, y: pointer.y - my * next },
         size.w,
         size.h,
-        bed.width,
-        bed.height,
+        seen.width,
+        seen.height,
       ),
     )
   }
@@ -272,7 +280,7 @@ export function Canvas() {
     const pointer = stage?.getPointerPosition()
     if (!pointer) return null
     const cur = useViewport.getState()
-    return { x: (pointer.x - cur.x) / cur.scale, y: (pointer.y - cur.y) / cur.scale }
+    return fromView({ x: (pointer.x - cur.x) / cur.scale, y: (pointer.y - cur.y) / cur.scale }, bed, turn)
   }
 
   // --- Two-finger pinch: zoom toward the gesture midpoint while panning with it (touch's wheel +
@@ -294,7 +302,7 @@ export function Canvas() {
     pinch.current = {
       startDist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
       startScale: cur.scale,
-      mx: (mid.x - cur.x) / cur.scale, // page-mm point anchored under the start midpoint
+      mx: (mid.x - cur.x) / cur.scale, // view-mm point anchored under the start midpoint
       my: (mid.y - cur.y) / cur.scale,
     }
   }
@@ -310,8 +318,8 @@ export function Canvas() {
         { scale: next, x: mid.x - pc.mx * next, y: mid.y - pc.my * next },
         size.w,
         size.h,
-        bed.width,
-        bed.height,
+        seen.width,
+        seen.height,
       ),
     )
   }
@@ -449,8 +457,8 @@ export function Canvas() {
           { scale: cur.scale, x: cur.x + dx, y: cur.y + dy },
           size.w,
           size.h,
-          bed.width,
-          bed.height,
+          seen.width,
+          seen.height,
         ),
       )
       return
@@ -584,6 +592,7 @@ export function Canvas() {
   const originPage = profile.origin === 'bottom-left' ? { x: 0, y: bed.height } : { x: 0, y: 0 }
   const yDir = profile.origin === 'bottom-left' ? -1 : 1
   const axis = 16 / scale
+  const pivot = layerOffset(bed, turn)
 
   return (
     <div
@@ -609,7 +618,7 @@ export function Canvas() {
           setHoverElement(false)
         }}
       >
-        <Layer x={vx} y={vy} scaleX={scale} scaleY={scale}>
+        <Layer x={vx + pivot.x * scale} y={vy + pivot.y * scale} rotation={turn} scaleX={scale} scaleY={scale}>
           <Rect
             name="bed"
             x={0}
@@ -716,10 +725,11 @@ export function Canvas() {
             rotationSnaps={shiftHeld ? [0, 45, 90, 135, 180, 225, 270, 315] : []}
             rotationSnapTolerance={23}
             // Snap resize to the grid: boundBox is in absolute (screen) coords; convert each moved
-            // edge to mm, round to the grid step, convert back. Skipped when rotated or grid is off.
+            // edge to mm, round to the grid step, convert back. Skipped when the element or the view
+            // is turned, or the grid is off.
             boundBoxFunc={(oldBox, newBox) => {
               const s = useSnap.getState()
-              if (!s.grid || s.gridSize <= 0 || Math.abs(newBox.rotation) > 1e-3) return newBox
+              if (!s.grid || s.gridSize <= 0 || turn !== 0 || Math.abs(newBox.rotation) > 1e-3) return newBox
               const g = s.gridSize
               const snapMM = (v: number) => Math.round(v / g) * g
               const eps = 0.01

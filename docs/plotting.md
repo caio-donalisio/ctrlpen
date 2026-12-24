@@ -67,7 +67,7 @@ page and, for a print with several, for all of them. By machine kind (from the t
 ### Set the corner (GRBL without homing)
 
 Such a plotter has no way to find out where its pen is: it only counts its own steps. Move the pen by
-hand above the paper's starting corner and press **Set corner**. Until you disconnect, every print,
+hand above the paper's starting corner (the black dot on the screen) and press **Set corner**. Until you disconnect, every print,
 outline and Resume first brings the raised pen back there, also after one was cut off. Set it again
 after moving the pen by hand, switching the plotter off, or reloading the page. An alarm or a restart
 of the board also clears it. Without a set corner, a job starts from where the pen is.

@@ -8,7 +8,10 @@ import { useDoc } from '../store/document'
 import { useSnap } from '../store/snap'
 import { usePlotSession } from '../store/plotSession'
 import { usePreview } from '../store/preview'
+import { useViewTurn } from '../store/viewTurn'
+import { TurnView } from './icons'
 import { PlotHUD } from './PlotHUD'
+import { IconButton } from './primitives'
 import { toMachine } from '../core/pipeline/toMachine'
 import { penOffsetOf } from '../core/types'
 
@@ -31,6 +34,7 @@ export function StatusBar() {
         </>
       )}
       <SnapControl />
+      <TurnButton />
       <ZoomLevel />
     </div>
   )
@@ -66,6 +70,15 @@ function CursorPosition() {
         </>
       )}
     </>
+  )
+}
+
+function TurnButton() {
+  const turnLeft = useViewTurn((s) => s.turnLeft)
+  return (
+    <IconButton onClick={turnLeft} aria-label="Turn the view" title="Turn the view a quarter to the left. The print stays the same">
+      <TurnView />
+    </IconButton>
   )
 }
 

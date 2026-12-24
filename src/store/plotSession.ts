@@ -25,6 +25,7 @@ import { confirmDialog } from './dialogs'
 import { paperOf, placePaper } from '../print/paper'
 import { clearProgress, progressOf, resumeTape, saveProgress, tapeSignature } from '../print/resume'
 import { useTools } from './tools'
+import { useViewTurn } from './viewTurn'
 import { toast } from './toast'
 
 export type PlotPhase =
@@ -299,7 +300,7 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
     const fromCorner = grbl.cornerSet && !profile.homing
     const ok = await confirmDialog({
       title: 'Trace paper outline',
-      message: outlineNotice(paper, profile, isPenAway(), fromCorner),
+      message: outlineNotice(paper, profile, isPenAway(), fromCorner, useViewTurn.getState().turn),
       confirmLabel: 'Trace',
     })
     // The plotter may have been unplugged, or the page changed, while the question was open.

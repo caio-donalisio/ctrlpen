@@ -94,6 +94,7 @@ export const BookOpen = icon(o(NAVY, 'M1.5 3.5h13v10h-13z'), f(W, 'M3 2h4l1 1 1-
 export const PanelRight = icon(o(W, 'M1.5 2.5h13v11h-13z'), f(NAVY, 'M2 3h12v2H2z'), f(S, 'M10 5h4v8h-4z'), l(K, 'M9.5 5v8'))
 export const Maximize = icon(o(W, 'M1.5 2.5h13v11h-13z'), f(NAVY, 'M2 3h12v2H2z'), f(K, 'M4 9l2-2v4zM12 9l-2-2v4zM6 8.5h4v1H6z'))
 export const Focus = icon(l(NAVY, 'M1.5 1.5h9v9h-9z', 1, '2 1'), o(CYAN, 'M6.5 5.5h3l2 2v2l-2 2h-3l-2-2v-2z'), l(K, 'M11 11l4 4', 2))
+export const TurnView = icon(o(W, 'M6.5 6.5h8v8h-8z'), l(NAVY, 'M8 9.5h5M8 11.5h5'), l(GREEN, 'M10 3H5L3 5v5', 2), f(GREEN, 'M0 8h6l-3 4z'))
 export const Layers = icon(o(S, 'M1.5 1.5h8v7h-8z'), f(NAVY, 'M2 2h7v2H2z'), o(S, 'M3.5 4.5h8v7h-8z'), f(NAVY, 'M4 5h7v2H4z'), o(W, 'M5.5 7.5h9v7h-9z'), f(NAVY, 'M6 8h8v2H6z'))
 export const Eye = icon(o(W, 'M1.5 8.5l3-3h1l1-1h3l1 1h1l3 3-3 3h-1l-1 1h-3l-1-1h-1z'), f(BLUE, 'M6 6h4v5H6z'), f(K, 'M7 7h2v3H7z'))
 export const EyeOff = icon(o(S, 'M1.5 8.5l3-3h1l1-1h3l1 1h1l3 3-3 3h-1l-1 1h-3l-1-1h-1z', G), l(MAROON, 'M2 14L14 2', 2))

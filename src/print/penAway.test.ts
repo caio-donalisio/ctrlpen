@@ -61,6 +61,12 @@ describe('outlineNotice', () => {
     expect(text).toContain('105 mm to the right and 148 mm down')
     expect(text).not.toContain('300 × 210')
   })
+  it('names the directions as the turned view shows them', () => {
+    const says = (turn: 0 | 90 | 180 | 270) => outlineNotice({ width: 105, height: 148 }, AX4, false, false, turn)
+    expect(says(270)).toContain('105 mm up and 148 mm to the left')
+    expect(says(180)).toContain('105 mm to the left and 148 mm down')
+    expect(says(90)).toContain('105 mm down and 148 mm to the right')
+  })
   it('counts from the corner that was set, wherever the pen was left', () => {
     const text = outlineNotice({ width: 105, height: 148 }, AX4, true, true)
     expect(text).toContain('first goes back to the corner you set')

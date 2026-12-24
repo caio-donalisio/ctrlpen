@@ -48,6 +48,10 @@ Elements snap to the grid while moving and resizing (hold `Alt` to bypass); the 
 spacing live in the status bar. Stroke order on paper is the optimizer's business, not a visual
 stacking order - see [plotting](plotting.md#stroke-order).
 
+The button beside the zoom, also in the `...` menu, turns the view a quarter to the left, so a page that
+was turned to fit the plotter can be read upright. Only the screen changes: the print, the positions in
+the status bar and the plotter's corner (the black dot) stay the same.
+
 The elements panel lists everything in the document: click to select, and each row has hide,
 properties, and delete. The filter box narrows long documents by name or type.
 

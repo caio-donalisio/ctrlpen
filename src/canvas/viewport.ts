@@ -43,3 +43,42 @@ export function clampViewport(
   const y = ch <= vh ? (vh - ch) / 2 : clamp(vp.y, vh - ch, 0)
   return { scale, x, y }
 }
+
+// A turned view. The viewport's x/y and all pan and zoom maths are in "view mm": the bed as seen,
+// from its top left. Only what comes from or goes to the page is converted.
+
+/** Quarter turns of the view, clockwise in degrees. */
+export const TURNS = [0, 90, 180, 270] as const
+export type Turn = (typeof TURNS)[number]
+
+interface Point {
+  x: number
+  y: number
+}
+interface Size {
+  width: number
+  height: number
+}
+
+/** The bed's size as seen. */
+export const turnedSize = ({ width, height }: Size, turn: Turn): Size =>
+  turn % 180 === 0 ? { width, height } : { width: height, height: width }
+
+/** Page mm → view mm. */
+export function toView({ x, y }: Point, { width, height }: Size, turn: Turn): Point {
+  if (turn === 90) return { x: height - y, y: x }
+  if (turn === 180) return { x: width - x, y: height - y }
+  if (turn === 270) return { x: y, y: width - x }
+  return { x, y }
+}
+
+/** View mm → page mm. */
+export function fromView({ x, y }: Point, { width, height }: Size, turn: Turn): Point {
+  if (turn === 90) return { x: y, y: height - x }
+  if (turn === 180) return { x: width - x, y: height - y }
+  if (turn === 270) return { x: width - y, y: x }
+  return { x, y }
+}
+
+/** Where the page's own top left corner lies, in view mm: the point the drawing is turned around. */
+export const layerOffset = (bed: Size, turn: Turn): Point => toView({ x: 0, y: 0 }, bed, turn)
