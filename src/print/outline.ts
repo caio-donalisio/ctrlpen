@@ -17,14 +17,14 @@ export function outlineProfile(profile: GrblProfile): GrblProfile {
 export function outlineTape(paper: { width: number; height: number }, profile: GrblProfile): GrblTape {
   const w = Math.min(paper.width, profile.bed.width)
   const h = Math.min(paper.height, profile.bed.height)
-  // [kind, x, y, distance, is a side's first move (where a pause may land)]
-  const steps: [number, number, number, number, number][] = [[SEG.penUp, 0, 0, 0, 0]]
+  // [kind, x, y, distance]
+  const steps: [number, number, number, number][] = [[SEG.penUp, 0, 0, 0]]
   let [x, y, dist] = [0, 0, 0]
   for (const [toX, toY] of [[w, 0], [w, h], [0, h], [0, 0]]) {
     const len = Math.hypot(toX - x, toY - y)
     const n = Math.max(1, Math.ceil(len / MAX_SEG_MM))
     for (let i = 1; i <= n; i++)
-      steps.push([SEG.motion, x + ((toX - x) * i) / n, y + ((toY - y) * i) / n, dist + (len * i) / n, i === 1 ? 1 : 0])
+      steps.push([SEG.motion, x + ((toX - x) * i) / n, y + ((toY - y) * i) / n, dist + (len * i) / n])
     ;[x, y, dist] = [toX, toY, dist + len]
   }
   const length = steps.length
@@ -33,7 +33,7 @@ export function outlineTape(paper: { width: number; height: number }, profile: G
     x: Float32Array.from(steps, (s) => s[1]),
     y: Float32Array.from(steps, (s) => s[2]),
     dist: Float32Array.from(steps, (s) => s[3]),
-    blockStart: Uint8Array.from(steps, (s) => s[4]),
+    blockStart: new Uint8Array(length), // pausing holds mid-move instead
     pressure: new Float32Array(length),
     penDown: new Uint8Array(length),
     feed: new Float32Array(length),

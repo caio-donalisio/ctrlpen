@@ -25,6 +25,9 @@ export interface MockGrblOptions {
   /** '0.9' speaks the older wire format: comma-separated status with no Hold sub-state, and alarms
    *  in words. Its feed hold also takes a few reports to stop, since 0.9 can't say when it has. */
   dialect?: '0.9' | '1.1'
+  /** Time each move takes, in ms, with `ok` sent as soon as it is buffered - what a real board
+   *  does. Without it a move is over when it is acked. */
+  bufferedMoveMs?: number
 }
 
 /** 0.9 feed hold: distance still to travel in each successive status report, then standstill. */
@@ -49,6 +52,8 @@ export class MockGrbl implements LineTransport {
   private generation = 0
   private unackedBytes = 0
   private inFlight = 0
+  private moving = 0
+  private motion: Promise<void> = Promise.resolve()
   private held = false
   private alarmed = false
   private wpos = { x: 0, y: 0, z: 0 }
@@ -90,7 +95,10 @@ export class MockGrbl implements LineTransport {
         this.held = true
         this.holdReports = 0
       }
-      else if (ch === '~') this.held = false
+      else if (ch === '~') {
+        // 0.9 ignores a resume that comes before the hold has stopped.
+        if (!this.old || this.holdReports > DECEL_MM.length) this.held = false
+      }
       else if (ch === '\x18') this.reset()
       else if (ch === '\n' || ch === '\r') {
         const line = this.buffer
@@ -111,12 +119,26 @@ export class MockGrbl implements LineTransport {
     this.chain = this.chain.then(async () => {
       if (delay > 0) await sleep(delay)
       if (this.dead || gen !== this.generation) return // reset discarded this line
-      while (this.held && !this.dead && gen === this.generation) await sleep(2) // feed hold: nothing completes
+      if (this.opts.bufferedMoveMs !== undefined) {
+        if (/^G[01]\b/.test(line)) this.bufferMove(line, this.opts.bufferedMoveMs, gen)
+        else if (/^(G4|M[345])\b/.test(line)) await this.motion // these wait for the buffer to empty
+      } else while (this.held && !this.dead && gen === this.generation) await sleep(2) // feed hold: nothing completes
       if (this.dead || gen !== this.generation) return
       this.unackedBytes -= line.length + 1
       this.inFlight--
-      this.trackPosition(line)
+      if (this.opts.bufferedMoveMs === undefined) this.trackPosition(line)
       for (const reply of this.replyTo(line)) this.lineCb(reply)
+    })
+  }
+
+  private bufferMove(line: string, ms: number, gen: number): void {
+    this.moving++
+    this.motion = this.motion.then(async () => {
+      await sleep(ms)
+      while (this.held && !this.dead && gen === this.generation) await sleep(2)
+      if (this.dead || gen !== this.generation) return
+      this.moving--
+      this.trackPosition(line)
     })
   }
 
@@ -149,7 +171,7 @@ export class MockGrbl implements LineTransport {
       this.emitOldStatus()
       return
     }
-    const state = this.alarmed ? 'Alarm' : this.held ? 'Hold:0' : this.inFlight > 0 ? 'Run' : 'Idle'
+    const state = this.alarmed ? 'Alarm' : this.held ? 'Hold:0' : this.inFlight + this.moving > 0 ? 'Run' : 'Idle'
     const p = this.wpos
     const v = `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)}`
     // With MPos reporting, GRBL includes WCO only periodically — every 3rd report here.
@@ -164,7 +186,7 @@ export class MockGrbl implements LineTransport {
 
   /** `<Idle,MPos:0.000,0.000,0.000,WPos:0.000,0.000,0.000>`, as read from a real 0.9i board. */
   private emitOldStatus(): void {
-    const state = this.alarmed ? 'Alarm' : this.held ? 'Hold' : this.inFlight > 0 ? 'Run' : 'Idle'
+    const state = this.alarmed ? 'Alarm' : this.held ? 'Hold' : this.inFlight + this.moving > 0 ? 'Run' : 'Idle'
     const left = this.held ? (DECEL_MM[this.holdReports++] ?? 0) : 0
     const v = `${(this.wpos.x - left).toFixed(3)},${this.wpos.y.toFixed(3)},${this.wpos.z.toFixed(3)}`
     setTimeout(() => {
@@ -177,6 +199,7 @@ export class MockGrbl implements LineTransport {
     this.generation++ // pending acks are discarded
     this.unackedBytes = 0
     this.inFlight = 0
+    this.moving = 0
     this.held = false
     this.buffer = ''
     if (this.opts.bannerOnReset !== false) this.boot()

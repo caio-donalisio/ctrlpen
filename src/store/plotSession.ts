@@ -257,7 +257,7 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
             set({ done: mm, etaMs: ((tape.totalDist - mm) / OUTLINE_SPEED) * 60_000 })
           },
         },
-        { slowTravel: OUTLINE_SPEED },
+        { slowTravel: OUTLINE_SPEED, holdToPause: true },
       )
       const result = await run.run()
       if (result === 'done') toast.success('Outline finished. If it followed the paper, press Plot without moving the pen.')

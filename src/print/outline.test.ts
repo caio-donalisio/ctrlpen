@@ -14,8 +14,16 @@ const zPen: GrblProfile = { ...structuredClone(AX4), pen: { mode: 'z', up: 5, do
 function trace(paper = SIDEWAYS, profile: GrblProfile = AX4, opts: MockGrblOptions = {}) {
   const t = new MockGrbl({ dialect: '0.9', ...opts })
   const p = outlineProfile(profile)
-  const hooks = { onProgress() {}, onDist() {}, onPaused() {}, onResumed() {}, prompt: async () => true }
-  return { t, run: new GrblRun(outlineTape(paper, p), new Grbl(t), p, hooks, { slowTravel: OUTLINE_SPEED }) }
+  const events: string[] = []
+  const hooks = {
+    onProgress() {},
+    onDist() {},
+    onPaused: () => events.push('paused'),
+    onResumed: () => events.push('resumed'),
+    prompt: async () => true,
+  }
+  const run = new GrblRun(outlineTape(paper, p), new Grbl(t), p, hooks, { slowTravel: OUTLINE_SPEED, holdToPause: true })
+  return { t, run, events }
 }
 const xy = (lines: string[]) =>
   lines.flatMap((l) => {
@@ -70,6 +78,43 @@ describe('paper outline', () => {
     expect(await done).toBe('cancelled')
     expect(t.resetWhileMoving).toBe(false)
     expect(t.sent.slice(-4)).toEqual(['M3 S0', 'G4 P0.300', 'G0 X0 Y0', 'M5'])
+  })
+
+  describe.each(['0.9', '1.1'] as const)('on a %s board that buffers the whole outline', (dialect) => {
+    const slow = { dialect, bufferedMoveMs: 40 }
+    const allSent = (t: MockGrbl) => vi.waitFor(() => expect(xy(t.sent)).toHaveLength(22))
+
+    it('pauses at once and resumes', async () => {
+      const { t, run, events } = trace(SIDEWAYS, AX4, slow)
+      const done = run.run()
+      await allSent(t)
+      run.requestPause()
+      await vi.waitFor(() => expect(events).toEqual(['paused']), { timeout: 600 })
+      expect(await Promise.race([done, new Promise((r) => setTimeout(() => r('still held'), 1000))])).toBe('still held')
+      run.requestResume()
+      expect(await done).toBe('done')
+      expect(events).toEqual(['paused', 'resumed'])
+    })
+
+    it('can be stopped after everything was sent', async () => {
+      const { t, run } = trace(SIDEWAYS, AX4, slow)
+      const done = run.run()
+      await allSent(t)
+      run.requestCancel()
+      expect(await done).toBe('cancelled')
+      expect(t.sent.slice(-4)).toEqual(['M3 S0', 'G4 P0.300', 'G0 X0 Y0', 'M5'])
+    })
+
+    it('can be stopped while paused', async () => {
+      const { t, run, events } = trace(SIDEWAYS, AX4, slow)
+      const done = run.run()
+      await allSent(t)
+      run.requestPause()
+      await vi.waitFor(() => expect(events).toEqual(['paused']))
+      run.requestCancel()
+      expect(await done).toBe('cancelled')
+      expect(t.sent.slice(-4)).toEqual(['M3 S0', 'G4 P0.300', 'G0 X0 Y0', 'M5'])
+    })
   })
 
   it('leaves the travels of a normal plot as rapids', async () => {

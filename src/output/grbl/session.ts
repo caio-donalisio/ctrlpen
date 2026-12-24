@@ -14,7 +14,9 @@
 //     forward-monotonically onto the tape — the playhead follows the *machine*, not an estimate.
 //
 // Pause lands only on `blockStart` segments (start-of-stroke travels — the pen is already up
-// there), then drains to Idle. Feed hold (`!`) is reserved for **cancel**: hold → wait Hold:0 →
+// there), then drains to Idle. A job that never lowers the pen can set `holdToPause` to stop
+// mid-move instead: with no pen dwells to empty the board's buffer, it may already hold the whole
+// job, and a boundary would come too late. Otherwise feed hold (`!`) is reserved for **cancel**: hold → wait Hold:0 →
 // soft reset (position survives a completed hold; the ring and planner are flushed) → `$X` if
 // alarmed → re-assert modes (reset cleared them; the `G10 L20` work offset survives in EEPROM) →
 // pen up → walk home to work zero.
@@ -51,6 +53,7 @@ interface Inflight {
 
 export class GrblRun {
   private pauseFlag = false
+  private holding = false
   private cancelFlag = false
   private wake: (() => void) | null = null
   private cancelSignal: Promise<'cancel'>
@@ -71,7 +74,7 @@ export class GrblRun {
     private grbl: Grbl,
     private profile: GrblProfile,
     private hooks: GrblSessionHooks,
-    opts: { slowTravel?: number } = {},
+    private opts: { slowTravel?: number; holdToPause?: boolean } = {},
   ) {
     this.ctx = newEmitCtx(opts.slowTravel)
     this.cancelSignal = new Promise((resolve) => {
@@ -89,12 +92,21 @@ export class GrblRun {
     })
   }
 
-  /** Ask the loop to pause at the next safe segment boundary (start of a stroke, pen up). */
+  /** Ask the loop to pause at the next safe segment boundary (start of a stroke, pen up), or at
+   *  once with `holdToPause`. */
   requestPause(): void {
+    if (this.opts.holdToPause) {
+      void this.hold()
+      return
+    }
     this.pauseFlag = true
   }
 
   requestResume(): void {
+    if (this.holding) {
+      void this.release()
+      return
+    }
     this.pauseFlag = false
     this.wake?.()
   }
@@ -184,6 +196,12 @@ export class GrblRun {
       // The tape ends at work zero; wait for the machine to actually get there, then wind down.
       await this.flushInflight()
       await this.drain()
+      // The board can hold many moves after the last line is sent: a stop must still reach them.
+      if (this.fatal) throw this.fatal
+      if (this.cancelFlag) {
+        await this.doCancel()
+        return 'cancelled'
+      }
       for (const line of grblEndLines(profile)) await this.sendLine(line)
       for (const line of this.templateLines(profile.postamble)) await this.sendLine(line)
       await this.flushInflight()
@@ -279,6 +297,47 @@ export class GrblRun {
     }
   }
 
+  private async hold(): Promise<void> {
+    if (this.holding) return
+    this.holding = true
+    this.grbl.feedHold()
+    try {
+      await this.waitForStandstill()
+      if (!this.cancelFlag) this.hooks.onPaused()
+    } catch {
+      // The board is gone; the run itself reports that.
+    }
+  }
+
+  private async release(): Promise<void> {
+    this.holding = false
+    try {
+      // 0.9 ignores a resume sent before it has fully stopped, so repeat until it moves on.
+      do {
+        this.grbl.cycleResume()
+        await sleep(DRAIN_POLL_MS)
+      } while (!this.cancelFlag && (await this.status()).state === 'Hold')
+      if (!this.cancelFlag) this.hooks.onResumed()
+    } catch {
+      // As above.
+    }
+  }
+
+  /** After a feed hold: wait until the machine has stopped. 1.1 says so (Hold:0). 0.9 only says
+   *  Hold, so there wait for two reports in one place. */
+  private async waitForStandstill(): Promise<void> {
+    let last: GrblStatus['wpos'] = null
+    for (;;) {
+      const s = await this.status()
+      if (s.state === 'Idle' || (s.state === 'Hold' && s.sub === 0)) return
+      if (s.state === 'Hold' && s.sub === null) {
+        if (last && s.wpos && last.x === s.wpos.x && last.y === s.wpos.y && last.z === s.wpos.z) return
+        last = s.wpos
+      }
+      await sleep(DRAIN_POLL_MS)
+    }
+  }
+
   private waitWhilePaused(): Promise<void> {
     return new Promise((resolve) => {
       this.wake = () => {
@@ -324,18 +383,8 @@ export class GrblRun {
     const { grbl, profile } = this
     try {
       grbl.feedHold()
-      // Wait for the deceleration to complete — resetting mid-motion loses steps.
-      // 1.1 says so (Hold:0). 0.9 only says Hold, so there wait for two reports in one place.
-      let last: GrblStatus['wpos'] = null
-      for (;;) {
-        const s = await this.status()
-        if (s.state === 'Idle' || (s.state === 'Hold' && s.sub === 0)) break
-        if (s.state === 'Hold' && s.sub === null) {
-          if (last && s.wpos && last.x === s.wpos.x && last.y === s.wpos.y && last.z === s.wpos.z) break
-          last = s.wpos
-        }
-        await sleep(DRAIN_POLL_MS)
-      }
+      // Resetting mid-motion loses steps.
+      await this.waitForStandstill()
       try {
         await grbl.softReset(1500)
       } catch {
