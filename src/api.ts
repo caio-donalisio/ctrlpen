@@ -77,6 +77,19 @@ declare global {
   }
 }
 
+/** Is any worker-made geometry still on its way, and did any fail? */
+export function generationStatus(): { busy: boolean; errors: string[] } {
+  const status = useGeneration.getState().status
+  const errors: string[] = []
+  let busy = false
+  for (const el of useDoc.getState().elements) {
+    if (!isAsyncType(el.type)) continue
+    if (status[el.id]?.phase === 'error') errors.push(`${el.type} ${el.id}: ${status[el.id].message ?? 'failed'}`)
+    else if (!getCached(el.id) || el.id in status) busy = true
+  }
+  return { busy, errors }
+}
+
 export function installApi(): void {
   window.kurvengefahr = {
     importDocument: (data) => importDocumentContainer(data instanceof Blob ? data : new Blob([data])),
@@ -118,17 +131,7 @@ export function installApi(): void {
     },
     renderSvg: buildSvgBlob,
     renderPng: buildPngBlob,
-    generationStatus: () => {
-      const status = useGeneration.getState().status
-      const errors: string[] = []
-      let busy = false
-      for (const el of useDoc.getState().elements) {
-        if (!isAsyncType(el.type)) continue
-        if (status[el.id]?.phase === 'error') errors.push(`${el.type} ${el.id}: ${status[el.id].message ?? 'failed'}`)
-        else if (!getCached(el.id) || el.id in status) busy = true
-      }
-      return { busy, errors }
-    },
+    generationStatus,
     fitView: () => useViewport.getState().requestFit('all'),
   }
 }

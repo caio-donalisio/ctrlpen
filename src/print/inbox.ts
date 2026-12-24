@@ -11,6 +11,7 @@ import { useLibrary } from '../store/library'
 import { findBuiltinProfile } from '../store/profiles'
 import type { DocSnapshot } from '../store/persistence/schema'
 import { useToast } from '../store/toast'
+import type { PrintedJob } from './autoPlot'
 import { FIT_SLACK_MM, isTooLarge, needsTurn, rememberPaper, type PageSize } from './paper'
 
 interface PrintJob {
@@ -58,10 +59,11 @@ async function get(url: string): Promise<Response> {
   return res
 }
 
-/** Open the job named in the page's query string, if there is one. Never throws. */
-export async function openPrintJob(search: string): Promise<void> {
+/** Open the job named in the page's query string, if there is one. Never throws. Resolves to what
+ *  was opened, or null. */
+export async function openPrintJob(search: string): Promise<PrintedJob | null> {
   const id = new URLSearchParams(search).get('print')
-  if (!id || !JOB_ID.test(id)) return
+  if (!id || !JOB_ID.test(id)) return null
   const say = useToast.getState().push
   try {
     const job = (await (await get(`/print-jobs/${id}/job.json`)).json()) as PrintJob
@@ -77,23 +79,33 @@ export async function openPrintJob(search: string): Promise<void> {
       }),
     )
     // Last to first: the import that comes last is the one left open.
+    const docIds: string[] = []
     for (const { page, parsed } of pages.reverse()) {
       const { name, snapshot } = await stageContainerImport(parsed)
       useDocuments.getState().loadImported(name, { ...fitPageToBed(snapshot, page, profile), profile })
-      rememberPaper(useDocuments.getState().activeId, page)
+      const docId = useDocuments.getState().activeId
+      rememberPaper(docId, page)
+      docIds.unshift(docId)
     }
 
-    if (job.pages.some((p) => isTooLarge(p, profile.bed)))
+    const problems = [...job.warnings]
+    if (job.pages.some((p) => isTooLarge(p, profile.bed))) {
+      problems.push('the page is larger than the plotter bed')
       say('error', 'This page is larger than the plotter bed. Parts outside it will not be drawn.', WARNING_MS)
-    if (!chosen)
+    }
+    if (!chosen) {
+      problems.push('no machine profile matches this plotter')
       say('error', `No machine profile found for ${job.plotter.name}. Check the Machine tab before plotting.`, WARNING_MS)
+    }
     for (const warning of job.warnings) say('error', warning, WARNING_MS)
     if (job.pages.length > 0) {
       const count = job.pages.length > 1 ? ` ${job.pages.length} pages, one document each.` : ''
       say('success', `Printed to ${job.plotter.name}.${count}`)
     }
+    return docIds.length > 0 ? { name: job.name, docIds, problems } : null
   } catch (e) {
     console.warn('[print] could not open job', id, e)
     say('error', 'This print could not be opened. Try printing it again.', WARNING_MS)
+    return null
   }
 }

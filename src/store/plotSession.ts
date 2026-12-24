@@ -46,7 +46,8 @@ interface PlotSessionStore {
   etaMs: number | null
   currentPen: number
   prompt: PlotPrompt | null
-  start: () => Promise<void>
+  /** Resolves to how the plot ended, or null if it never ran or failed (the user is told why). */
+  start: () => Promise<'done' | 'cancelled' | null>
   /** Follow the paper's edge with the pen up, from where the pen is now (GRBL only). */
   traceOutline: () => Promise<void>
   pause: () => void
@@ -118,15 +119,15 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
   prompt: null,
 
   start: async () => {
-    if (get().phase !== 'idle') return
+    if (get().phase !== 'idle') return null
     const { elements, profile, fiducial } = useDoc.getState()
     const ebb = currentEbb()
     const grbl = currentGrbl()
     const connected = profile.kind === 'axidraw' ? ebb : profile.kind === 'grbl' ? grbl : null
-    if (!connected || elements.length === 0) return
+    if (!connected || elements.length === 0) return null
     if (validateProfile(profile).length) {
       toast.error('Fix the machine profile before plotting.')
-      return
+      return null
     }
     set({ phase: 'planning', done: 0, total: 0, etaMs: null, prompt: null })
     let stopPlayhead: (() => void) | null = null
@@ -137,7 +138,7 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
       if (empty) {
         set({ phase: 'idle' })
         if (out.kind !== 'gcode') toast.info('Nothing to plot — the page is empty.')
-        return
+        return null
       }
 
       // Live overlay: read-only canvas + turtle; the playhead follows the machine.
@@ -196,18 +197,20 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
         })
       } else {
         set({ phase: 'idle' })
-        return
+        return null
       }
 
       const result = await run.run()
       if (result === 'done') toast.success('Plot finished.')
       else toast.info('Plot stopped — the pen returned home.')
+      return result
     } catch (e) {
       const recovery =
         profile.kind === 'axidraw'
           ? 'Re-park the carriage at the home corner before plotting again.'
           : 'Check the machine and re-zero it at the page origin before plotting again.'
       toast.error(`Plot failed: ${e instanceof Error ? e.message : String(e)}. ${recovery}`)
+      return null
     } finally {
       stopPlayhead?.()
       window.removeEventListener('beforeunload', blockUnload)

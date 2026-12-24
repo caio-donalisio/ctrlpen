@@ -17,6 +17,17 @@ printer. The helper starts with Windows and only accepts connections from your o
 the installer again to update. To remove everything, run `uninstall.ps1` in
 `%LOCALAPPDATA%\PenPrinter\windows`.
 
+## Plot without a click
+
+In the app, under **Preferences**, turn on **Plot automatically**. A print then opens, connects and
+starts after a countdown with **Cancel** and **Now** buttons. Set the countdown to 0 to start at
+once. The plotter can't tell whether paper is there, so leave a sheet in place and the pen on its
+starting corner. With several pages, the app waits for you to change the sheet before each one.
+
+It doesn't start by itself if the plotter can't be reached or is already plotting, if the page is
+too large, or if something on the page couldn't be converted. Connect once with **Connect
+plotter...** first, so the browser knows the port.
+
 ## More than one plotter
 
     .\add-plotter.ps1 -Id studio -Name 'Studio Plotter' -Preset axidraw-v3

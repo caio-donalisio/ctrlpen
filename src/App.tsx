@@ -13,6 +13,7 @@ import { DialogHost } from './ui/DialogHost'
 import { Canvas } from './canvas/Canvas'
 import { PreviewControls } from './ui/PreviewControls'
 import { PlotHUD } from './ui/PlotHUD'
+import { AutoPlotDialog } from './ui/AutoPlotDialog'
 import { LogoDock } from './ui/LogoDock'
 import { StatusBar } from './ui/StatusBar'
 import { useShortcuts } from './ui/useShortcuts'
@@ -115,6 +116,7 @@ export function App() {
         <Canvas />
         <PreviewControls />
         <PlotHUD />
+        <AutoPlotDialog />
         <LogoDock />
         <StatusBar />
       </main>
