@@ -6,6 +6,7 @@ import { Pause, Play, Printer, Scan, Square } from 'lucide-react'
 import { confirmDialog } from '../store/dialogs'
 import { useDoc } from '../store/document'
 import { usePlotSession } from '../store/plotSession'
+import { plotFromHere } from '../print/printTab'
 import { useSerial } from '../store/serial'
 import { validateProfile } from '../core/profileValidation'
 import { Button, IconButton, Modal } from './primitives'
@@ -31,7 +32,6 @@ export function SerialPlotCluster() {
   const profileInvalid = useDoc((s) => validateProfile(s.profile).length > 0)
   const kind = useDoc((s) => s.profile.kind)
   const homing = useDoc((s) => (s.profile.kind === 'grbl' ? s.profile.homing : false))
-  const start = usePlotSession((s) => s.start)
   const trace = usePlotSession((s) => s.traceOutline)
 
   if (phase !== 'idle') return null
@@ -63,7 +63,7 @@ export function SerialPlotCluster() {
       )}
       <Button
         variant="primary"
-        onClick={() => void start()}
+        onClick={() => void plotFromHere()}
         disabled={disabled}
         aria-label={`Plot on the ${machine}`}
         title={

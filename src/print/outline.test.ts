@@ -6,7 +6,7 @@ import { Grbl } from '../output/grbl/protocol'
 import { GrblRun } from '../output/grbl/session'
 import { AX4 } from '../store/profiles'
 import { outlineProfile, outlineTape, OUTLINE_SPEED } from './outline'
-import { paperOf, placePaper, rememberPaper } from './paper'
+import { nextPageOf, paperOf, placePaper, rememberPaper } from './paper'
 
 const SIDEWAYS = { width: 297, height: 210 }
 const zPen: GrblProfile = { ...structuredClone(AX4), pen: { mode: 'z', up: 5, down: -1 } as GrblProfile['pen'] }
@@ -152,6 +152,14 @@ describe('remembered paper', () => {
     rememberPaper('doc', { widthMm: 148, heightMm: 210 })
     expect(paperOf('doc')).toEqual({ widthMm: 148, heightMm: 210 })
     expect(paperOf('other')).toEqual({ widthMm: 210, heightMm: 297 })
+  })
+
+  it('knows the page that follows', () => {
+    rememberPaper('p1', { widthMm: 210, heightMm: 297 }, { docId: 'p2', page: 2, of: 2 })
+    rememberPaper('p2', { widthMm: 210, heightMm: 297 })
+    expect(nextPageOf('p1')).toEqual({ docId: 'p2', page: 2, of: 2 })
+    expect(nextPageOf('p2')).toBeNull()
+    expect(nextPageOf('unknown')).toBeNull()
   })
 
   it('falls back to A4 when the stored value is broken', () => {

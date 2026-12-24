@@ -12,7 +12,7 @@ import { findBuiltinProfile } from '../store/profiles'
 import type { DocSnapshot } from '../store/persistence/schema'
 import { useToast } from '../store/toast'
 import type { PrintedJob } from './autoPlot'
-import { FIT_SLACK_MM, isTooLarge, needsTurn, rememberPaper, type PageSize } from './paper'
+import { FIT_SLACK_MM, isTooLarge, needsTurn, rememberPaper, type NextPage, type PageSize } from './paper'
 
 interface PrintJob {
   name: string
@@ -79,13 +79,14 @@ export async function openPrintJob(search: string): Promise<PrintedJob | null> {
       }),
     )
     // Last to first: the import that comes last is the one left open.
-    const docIds: string[] = []
-    for (const { page, parsed } of pages.reverse()) {
+    let next: NextPage | undefined
+    const of = pages.length
+    for (const [i, { page, parsed }] of [...pages.entries()].reverse()) {
       const { name, snapshot } = await stageContainerImport(parsed)
       useDocuments.getState().loadImported(name, { ...fitPageToBed(snapshot, page, profile), profile })
       const docId = useDocuments.getState().activeId
-      rememberPaper(docId, page)
-      docIds.unshift(docId)
+      rememberPaper(docId, page, next)
+      next = { docId, page: i + 1, of }
     }
 
     const problems = [...job.warnings]
@@ -102,7 +103,7 @@ export async function openPrintJob(search: string): Promise<PrintedJob | null> {
       const count = job.pages.length > 1 ? ` ${job.pages.length} pages, one document each.` : ''
       say('success', `Printed to ${job.plotter.name}.${count}`)
     }
-    return docIds.length > 0 ? { name: job.name, docIds, problems } : null
+    return next ? { name: job.name, docId: next.docId, problems } : null
   } catch (e) {
     console.warn('[print] could not open job', id, e)
     say('error', 'This print could not be opened. Try printing it again.', WARNING_MS)

@@ -2,15 +2,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { planGrblTape } from '../core/pipeline/grblTape'
 import { useAutoPlot } from '../store/autoPlot'
 import { AX4 } from '../store/profiles'
-import { estimateGrblMs, runAutoPlot, type AutoPlotMachine, type PrintedJob } from './autoPlot'
+import { estimateGrblMs, plotPages, runAutoPlot, type AutoPlotMachine, type PrintedJob } from './autoPlot'
 import { answerPortRequests, askForPort } from './portHandoff'
 
-const job = (over: Partial<PrintedJob> = {}): PrintedJob => ({ name: 'Doc', docIds: ['a'], problems: [], ...over })
+const job = (over: Partial<PrintedJob> = {}): PrintedJob => ({ name: 'Doc', docId: 'a', problems: [], ...over })
 
-function machine(over: Partial<AutoPlotMachine> = {}) {
+/** A machine whose print has the pages a, b, c... of `pages`. */
+function machine(over: Partial<AutoPlotMachine> = {}, pages = ['a']) {
   const log: string[] = []
+  let current = 'a'
   const m: AutoPlotMachine = {
-    open: (id) => void log.push(`open ${id}`),
+    open: (id) => {
+      current = id
+      log.push(`open ${id}`)
+    },
+    nextPage: () => {
+      const i = pages.indexOf(current) + 1
+      return i > 0 && i < pages.length ? { docId: pages[i], page: i + 1, of: pages.length } : null
+    },
     ready: async () => null,
     connect: async () => null,
     estimateMs: async () => 60_000,
@@ -24,10 +33,10 @@ function machine(over: Partial<AutoPlotMachine> = {}) {
 }
 
 describe('runAutoPlot', () => {
-  it('counts down, then plots', async () => {
-    const { m, log } = machine()
+  it('counts down, then plots every page', async () => {
+    const { m, log } = machine({}, ['a', 'b'])
     await runAutoPlot(job(), m)
-    expect(log).toEqual(['open a', 'countdown', 'plot'])
+    expect(log).toEqual(['open a', 'countdown', 'plot', 'sheet 2/2', 'open b', 'plot'])
   })
 
   it('does not plot when the countdown is cancelled', async () => {
@@ -47,23 +56,31 @@ describe('runAutoPlot', () => {
     await runAutoPlot(job(), m)
     expect(log).toEqual(['open a', 'explain no luck'])
   })
+})
 
-  it('waits for a new sheet before each further page, without another countdown', async () => {
-    const { m, log } = machine()
-    await runAutoPlot(job({ docIds: ['a', 'b', 'c'] }), m)
-    expect(log).toEqual(['open a', 'countdown', 'plot', 'sheet 2/3', 'open b', 'plot', 'sheet 3/3', 'open c', 'plot'])
+describe('plotPages (the Plot button)', () => {
+  it('offers each further page after a change of paper', async () => {
+    const { m, log } = machine({}, ['a', 'b', 'c'])
+    await plotPages(m)
+    expect(log).toEqual(['plot', 'sheet 2/3', 'open b', 'plot', 'sheet 3/3', 'open c', 'plot'])
   })
 
-  it.each(['cancelled', null] as const)('stops the remaining pages when a plot ends as %s', async (result) => {
-    const { m, log } = machine({ plot: async () => result })
-    await runAutoPlot(job({ docIds: ['a', 'b'] }), m)
-    expect(log).toEqual(['open a', 'countdown'])
+  it.each(['cancelled', null] as const)('offers nothing when a plot ends as %s', async (result) => {
+    const { m, log } = machine({ plot: async () => result }, ['a', 'b'])
+    await plotPages(m)
+    expect(log).toEqual([])
   })
 
   it('stops when the user declines the next sheet', async () => {
-    const { m, log } = machine({ nextSheet: async () => false })
-    await runAutoPlot(job({ docIds: ['a', 'b'] }), m)
-    expect(log).toEqual(['open a', 'countdown', 'plot'])
+    const { m, log } = machine({ nextSheet: async () => false }, ['a', 'b'])
+    await plotPages(m)
+    expect(log).toEqual(['plot'])
+  })
+
+  it('says why when the next page cannot be plotted', async () => {
+    const { m, log } = machine({ connect: async () => 'no luck' }, ['a', 'b'])
+    await plotPages(m)
+    expect(log).toEqual(['plot', 'sheet 2/2', 'open b', 'explain no luck'])
   })
 })
 

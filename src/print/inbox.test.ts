@@ -9,6 +9,7 @@ import { useLibrary } from '../store/library'
 import { AX4 } from '../store/profiles'
 import { documentFile, loadStoredDoc, type DocSnapshot, type StoredDoc } from '../store/persistence/schema'
 import { useToast } from '../store/toast'
+import { nextPageOf } from './paper'
 import { choosePrintProfile, fitPageToBed, openPrintJob } from './inbox'
 
 const JOB = '20261224-101500-abc123'
@@ -91,10 +92,16 @@ describe('openPrintJob', () => {
 
   beforeEach(() => {
     imported.length = 0
+    const data = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+    })
     useToast.setState({ toasts: [] })
     useLibrary.setState({ customProfiles: [] })
     vi.spyOn(useDocuments.getState(), 'loadImported').mockImplementation((name, snapshot) => {
       imported.push(name)
+      useDocuments.setState({ activeId: `id ${name}` })
       useDoc.getState().loadDocument(snapshot)
     })
   })
@@ -120,6 +127,8 @@ describe('openPrintJob', () => {
     expect(useDoc.getState().profile.id).toBe('ax4')
     expect(useDoc.getState().elements.at(-1)!.transform.rotation).toBe(90)
     expect(messages().join()).toContain('AX4 Plotter')
+    expect(nextPageOf('id Doc (1)')).toEqual({ docId: 'id Doc (2)', page: 2, of: 2 })
+    expect(nextPageOf('id Doc (2)')).toBeNull()
   })
 
   it('shows what was not converted', async () => {

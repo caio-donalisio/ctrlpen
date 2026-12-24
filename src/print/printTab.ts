@@ -8,7 +8,8 @@ import { useDocuments } from '../store/documents'
 import { usePlotSession } from '../store/plotSession'
 import { useSerial } from '../store/serial'
 import { toast, useToast } from '../store/toast'
-import { estimateGrblMs, runAutoPlot, type PrintedJob } from './autoPlot'
+import { estimateGrblMs, plotPages, runAutoPlot, type AutoPlotMachine, type PrintedJob } from './autoPlot'
+import { nextPageOf } from './paper'
 import { answerPortRequests, askForPort } from './portHandoff'
 
 const READY_TIMEOUT_MS = 120_000
@@ -44,12 +45,13 @@ async function ready(): Promise<string | null> {
   }
 }
 
-async function connect(): Promise<string | null> {
+/** `choosing`: nobody has picked the port yet. With several known ports the app would take the
+ *  first, which may be another machine. */
+async function connect(choosing = false): Promise<string | null> {
   const { profile } = useDoc.getState()
   if (profile.kind === 'prusa') return 'this plotter is not connected by USB'
   if (!useSerial.getState().supported) return 'this browser cannot use USB plotters'
-  // With several known ports the app would take the first, which may be another machine.
-  if (profile.kind === 'grbl' && (await navigator.serial.getPorts()).length > 1)
+  if (choosing && profile.kind === 'grbl' && (await navigator.serial.getPorts()).length > 1)
     return 'more than one USB port is allowed for this app, so it cannot tell which is the plotter'
   for (let tries = 0; ; ) {
     const serial = useSerial.getState()
@@ -71,10 +73,32 @@ async function estimateMs(): Promise<number | null> {
   return out.kind === 'axidraw' ? out.plan.totalDurationMs : null
 }
 
+const explain = (why: string) =>
+  useToast.getState().push('info', `Not started automatically: ${why}. Press Plot when it is ready.`, EXPLAIN_MS)
+
+const machine: AutoPlotMachine = {
+  open: (id) => {
+    if (useDocuments.getState().activeId !== id) useDocuments.getState().openDocument(id)
+  },
+  nextPage: () => {
+    const next = nextPageOf(useDocuments.getState().activeId)
+    // The user may have deleted that page.
+    return next && useDocuments.getState().index.some((d) => d.id === next.docId) ? next : null
+  },
+  ready,
+  connect,
+  estimateMs,
+  countdown: (name, ms) => useAutoPlot.getState().countDown(name, ms),
+  nextSheet: (page, of) => useAutoPlot.getState().askForSheet(page, of),
+  plot: () => usePlotSession.getState().start(),
+  explain,
+}
+
+/** The Plot button: this page, then the rest of its print. */
+export const plotFromHere = (): Promise<void> => plotPages(machine)
+
 export async function handlePrint(job: PrintedJob): Promise<void> {
   const auto = useAutoPlot.getState()
-  const explain = (why: string) =>
-    useToast.getState().push('info', `Not started automatically: ${why}. Press Plot when it is ready.`, EXPLAIN_MS)
   try {
     const port = await askForPort()
     if (!auto.enabled) {
@@ -82,18 +106,7 @@ export async function handlePrint(job: PrintedJob): Promise<void> {
       return
     }
     if (port === 'busy') return explain('another tab is using the plotter')
-    await runAutoPlot(job, {
-      open: (id) => {
-        if (useDocuments.getState().activeId !== id) useDocuments.getState().openDocument(id)
-      },
-      ready,
-      connect,
-      estimateMs,
-      countdown: auto.countDown,
-      nextSheet: auto.askForSheet,
-      plot: () => usePlotSession.getState().start(),
-      explain,
-    })
+    await runAutoPlot(job, { ...machine, connect: () => connect(true) })
   } catch (e) {
     console.warn('[print] automatic plotting failed', e)
     if (auto.enabled) explain('something went wrong')
