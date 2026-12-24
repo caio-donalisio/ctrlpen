@@ -1,5 +1,5 @@
 // Live plotting UI (AxiDraw or GRBL), in two pieces: the toolbar's Plot button (idle), and the
-// plot HUD — a bottom-of-canvas transport bar (same slot and styling as the preview transport)
+// plot HUD, which takes over the status bar while a plot runs,
 // with progress + ETA + current pen + pause/stop, plus the operator-prompt modal (fiducial
 // alignment / pen swaps have no LCD to pause on; the app is the operator interface).
 import { Pause, Play, Printer, Scan, Square, StepForward } from 'lucide-react'
@@ -109,8 +109,7 @@ export function SerialPlotCluster() {
   )
 }
 
-/** The live plot transport bar under the canvas (mounted beside PreviewControls in App; only one
- *  of the two is ever visible — a running session puts the preview in `driven` mode). */
+/** The running plot's part of the status bar. */
 export function PlotHUD() {
   const phase = usePlotSession((s) => s.phase)
   const done = usePlotSession((s) => s.done)
@@ -121,8 +120,6 @@ export function PlotHUD() {
   const pens = useDoc((s) => s.profile.pens)
   const s = usePlotSession.getState()
 
-  if (phase === 'idle') return null
-
   const pen = pens.find((p) => p.id === currentPen)
   const frac = total > 0 ? Math.min(1, done / total) : 0
 
@@ -130,7 +127,7 @@ export function PlotHUD() {
     <div
       role="group"
       aria-label="Plot progress"
-      className="m-2 flex shrink-0 items-center gap-2.5 rounded-card border border-border bg-surface px-2.5 py-2 shadow-panel"
+      className="flex min-w-0 flex-1 items-center gap-2.5"
     >
       <span
         className="h-3.5 w-3.5 shrink-0 rounded-full border border-border"

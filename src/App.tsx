@@ -11,7 +11,6 @@ import { Toaster } from './ui/Toaster'
 import { DialogHost } from './ui/DialogHost'
 import { Canvas } from './canvas/Canvas'
 import { PreviewControls } from './ui/PreviewControls'
-import { PlotHUD } from './ui/PlotHUD'
 import { AutoPlotDialog } from './ui/AutoPlotDialog'
 import { StatusBar } from './ui/StatusBar'
 import { useShortcuts } from './ui/useShortcuts'
@@ -112,7 +111,6 @@ export function App() {
       <main className="relative flex min-h-0 min-w-0 flex-col">
         <Canvas />
         <PreviewControls />
-        <PlotHUD />
         <AutoPlotDialog />
         <StatusBar />
       </main>

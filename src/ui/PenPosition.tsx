@@ -15,7 +15,7 @@ export function PenPosition() {
   return (
     <span
       className="flex shrink-0 gap-2.5 font-mono text-xs tabular-nums text-muted"
-      title={`Pen position in mm (pen ${head.penDown ? 'down' : 'up'})`}
+      title="Pen position in mm, and whether it is up or down"
     >
       {([['X', x], ['Y', y]] as const).map(([axis, mm]) => (
         <span key={axis} className="inline-flex gap-1">
@@ -24,6 +24,7 @@ export function PenPosition() {
           <span className="inline-block min-w-[5ch] text-right">{mm.toFixed(1)}</span>
         </span>
       ))}
+      <strong className="inline-block min-w-[5ch] font-semibold text-text">{head.penDown ? 'Down' : 'Up'}</strong>
     </span>
   )
 }
