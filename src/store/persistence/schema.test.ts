@@ -10,23 +10,18 @@ import { validateProfile } from '../../core/profileValidation'
 import {
   CURRENT_DOC_SCHEMA,
   CURRENT_LIBRARY_SCHEMA,
-  CURRENT_TOOLS_SCHEMA,
   DOC_FILE_KIND,
   PROFILES_FILE_KIND,
-  TOOLS_FILE_KIND,
   documentFile,
   loadStoredDoc,
   loadStoredLibrary,
-  loadStoredTools,
   parseDocumentFile,
   parseProfilesFile,
-  parseToolsFile,
   profilesFile,
   sanitizeElements,
   sanitizeProfile,
   sanitizeSnapshot,
   serializeDoc,
-  toolsFile,
   type Outcome,
 } from './schema'
 import { PROFILE_PRESETS } from '../profiles'
@@ -52,10 +47,8 @@ describe('loader totality', () => {
   const loaders: [string, (raw: unknown) => Outcome<unknown>][] = [
     ['loadStoredDoc', loadStoredDoc],
     ['loadStoredLibrary', loadStoredLibrary],
-    ['loadStoredTools', loadStoredTools],
     ['parseDocumentFile', parseDocumentFile],
     ['parseProfilesFile', parseProfilesFile],
-    ['parseToolsFile', parseToolsFile],
   ]
   it.each(loaders)('%s never throws and always returns a well-formed Outcome', (_name, load) => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -80,14 +73,10 @@ describe('version gate', () => {
   it('reports a future schema as unsupported instead of mangling it', () => {
     expect(loadStoredDoc({ schemaVersion: CURRENT_DOC_SCHEMA + 1 }).status).toBe('unsupported')
     expect(loadStoredLibrary({ schemaVersion: CURRENT_LIBRARY_SCHEMA + 1 }).status).toBe('unsupported')
-    expect(loadStoredTools({ schemaVersion: CURRENT_TOOLS_SCHEMA + 1 }).status).toBe('unsupported')
     expect(parseDocumentFile({ kind: DOC_FILE_KIND, schemaVersion: CURRENT_DOC_SCHEMA + 1 }).status).toBe(
       'unsupported',
     )
     expect(parseProfilesFile({ kind: PROFILES_FILE_KIND, schemaVersion: CURRENT_LIBRARY_SCHEMA + 1 }).status).toBe(
-      'unsupported',
-    )
-    expect(parseToolsFile({ kind: TOOLS_FILE_KIND, schemaVersion: CURRENT_TOOLS_SCHEMA + 1 }).status).toBe(
       'unsupported',
     )
   })
@@ -95,7 +84,6 @@ describe('version gate', () => {
   it('rejects a file envelope with the wrong kind', () => {
     expect(parseDocumentFile({ kind: PROFILES_FILE_KIND, schemaVersion: 1 }).status).toBe('invalid')
     expect(parseProfilesFile({ kind: DOC_FILE_KIND, schemaVersion: 1 }).status).toBe('invalid')
-    expect(parseToolsFile({ kind: DOC_FILE_KIND, schemaVersion: 1 }).status).toBe('invalid')
   })
 })
 
@@ -130,12 +118,6 @@ describe('serialize ↔ parse round-trips', () => {
     const parsed = parseProfilesFile(profilesFile(structuredClone(PROFILE_PRESETS)))
     expect(parsed.status).toBe('ok')
     if (parsed.status === 'ok') expect(parsed.value).toEqual(PROFILE_PRESETS)
-  })
-
-  it('logo tools survive toolsFile → parseToolsFile', () => {
-    const tools = [{ id: 't1', name: 'Spiral', source: 'repeat 10 [fd 5 rt 36]' }]
-    const parsed = parseToolsFile(toolsFile(tools))
-    expect(parsed).toEqual({ status: 'ok', value: tools })
   })
 })
 

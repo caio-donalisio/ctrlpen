@@ -30,8 +30,6 @@ Each tool is one key (hover any button for its shortcut; press `?` for the full 
 | `B` | Flood fill |
 | `T` | Handwriting |
 | `Y` | Text |
-| `G` | Generative pattern |
-| `L` | Logo program |
 | `X` | Fiducial (registration point) |
 
 A straight line is the pen tool with two clicks; a star is a polygon with the inspector's Star
@@ -58,12 +56,12 @@ rename, and delete. The filter box narrows long documents by name or type.
 
 The right-hand panel follows the selection. For any element it shows the pen, pressure (line
 weight), dash pattern, the [effect stack](effects.md), and the exact transform; below that come
-the selected type's own controls - text and font settings, tracing method, generative knobs, and
+the selected type's own controls - text and font settings, tracing method, and
 so on, covered per type in [elements](elements.md). With several elements selected it also offers
 alignment, boolean operations, and combine/weld - see [paths](elements.md#shapes-and-paths).
 
 The **Machine** tab holds the machine profile ([machines](machines.md)), and **Preferences** the
-theme and your saved Logo tools.
+theme and automatic plotting.
 
 ## Editing paths
 
@@ -88,8 +86,7 @@ things: the palette, fit to view, select all, and help.
 
 The same app adapts below tablet width: the inspector becomes a drawer (toggle it from the
 toolbar, or double-tap any element), the document menu collapses to a single button with rename
-inside, and the Logo code editor goes fullscreen, sized to the on-screen keyboard, with an eye
-button to peek at the drawing while you edit. Live plotting over USB works wherever the browser
+inside. Live plotting over USB works wherever the browser
 offers Web Serial.
 
 Touch stands in for the mouse and keyboard like this:
@@ -101,7 +98,6 @@ Touch stands in for the mouse and keyboard like this:
   corner and smooth, and tap a segment midpoint to insert a node. Long-press a node or a midpoint
   for the same actions as a menu (insert, make smooth or corner, delete, transform the whole
   path) - right-click does the same on desktop.
-- The STL preview orbits with one finger, pans with two, and zooms with a pinch.
 
 Modifier-key gestures (Shift to constrain a shape or rotation, Alt to bypass snapping or break a
 handle, Shift-click to extend a selection) have no touch equivalent yet; turn off the grid in the

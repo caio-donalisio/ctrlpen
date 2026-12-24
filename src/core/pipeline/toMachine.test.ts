@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { GrblProfile, MachineProfile, PrusaProfile } from '../types'
 import { penOffsetOf, pressureEnabled } from '../types'
-import { AXIDRAW_V3, GRBL_PLOTTER, PRUSA_MK4 } from '../../store/profiles'
+import { AXIDRAW_V3, GRBL_PLOTTER, GENERIC_A4 } from '../../store/profiles'
 import { penParkInPage, plotStartInPage, toMachine } from './toMachine'
 
 function prusa(over: Partial<PrusaProfile> = {}): PrusaProfile {
-  return { ...structuredClone(PRUSA_MK4), ...over }
+  return { ...structuredClone(GENERIC_A4), ...over }
 }
 
 describe('toMachine', () => {

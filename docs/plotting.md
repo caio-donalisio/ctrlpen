@@ -10,21 +10,18 @@ parts you use day to day.
 The machine profile carries a pen palette. Colors are display-only (the plotter draws with
 whatever you clamp into it) - what matters is that **palette order is plot order**: the job
 draws everything for the first pen, pauses so you can swap, then continues with the next. Each
-element picks its pen in the inspector; Logo programs can also
-[switch pens mid-program](logo-tutorial.md#pens-and-pressure).
+element picks its pen in the inspector.
 
 Pressure (0 to 1) is an element's line weight. On screen it renders as stroke width; on machines
 set up for it - a spring-loaded holder with a light-touch Z configured, see
 [machines](machines.md) - it plots as actual pen force, interpolated along the stroke. Some
-elements modulate pressure per point (the pressure-hatch tracing method, taper, Logo's
-`setpressure`), and the element's own pressure knob scales on top of that.
+elements modulate pressure per point (the pressure-hatch tracing method, taper), and the element's own pressure knob scales on top of that.
 
 ## Stroke order
 
 Within each pen, a travel optimizer reorders (and, where safe, reverses) strokes to minimize
 pen-up travel. Elements whose drawing order is part of the
-composition are treated with respect: handwriting plots in natural writing order, and Logo
-programs plot in the order the program drew, unless the element's Global optimize toggle hands
+composition are treated with respect: handwriting plots in natural writing order, unless the element's Global optimize toggle hands
 its strokes to the optimizer.
 
 The reachable area is the bed intersected with what the pen can actually reach (on machines with

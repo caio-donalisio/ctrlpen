@@ -8,13 +8,10 @@ import { dropFromCache, generateLocal, isContainer } from '../elements/registry'
 import { defaultHandwritingParams } from '../elements/handwriting'
 import '../elements/shapes' // side-effect: registers rect/ellipse/path before persistence boot
 import '../elements/text' // side-effect: registers the text element before persistence boot
-import '../elements/generative' // side-effect: registers the generative element before persistence boot
 import '../elements/raster' // side-effect: registers the raster image type before persistence boot
-import '../elements/model' // side-effect: registers the 3D model type before persistence boot
-import '../elements/logo' // side-effect: registers the Logo program element before persistence boot
 import '../elements/clip' // side-effect: registers the clip container element before persistence boot
 import '../elements/group' // side-effect: registers the group container element before persistence boot
-import { PRUSA_MK4, findBuiltinProfile } from './profiles'
+import { GRBL_PLOTTER, findBuiltinProfile } from './profiles'
 import { writeDefaultProfile } from './persistence/storage'
 import { useLibrary } from './library'
 import {
@@ -401,12 +398,12 @@ interface DocStore {
 
 export const useDoc = create<DocStore>((set, get) => ({
   elements: [],
-  profile: PRUSA_MK4,
+  profile: GRBL_PLOTTER,
   selectedIds: [],
   transformPathId: null,
   fiducial: null,
 
-  addHandwriting: (text = 'Pen Printer', at = { x: 20, y: 20 }) =>
+  addHandwriting: (text = 'CtrlPen', at = { x: 20, y: 20 }) =>
     set((state) => {
       const params = defaultHandwritingParams(text)
       params.style.seed = ++seedCounter

@@ -1,10 +1,15 @@
-# Kurvengefahr — pen-plotter CAM
+# CtrlPen — print to a pen plotter
+
+A modified Kurvengefahr (GPL-2.0-only) plus `print-helper/` (Python, MIT), which adds a Windows
+printer per plotter and hands each page to the app as a `.kgz` over HTTP on 127.0.0.1:8737. The
+app side of printing is `src/print/`. Names saved in documents and browser storage
+(`kurvengefahr/document`, the IndexedDB name, `window.kurvengefahr`) stay as they are.
 
 Browser CAM for pen plotters. Three machine families: G-code plotters (Prusa printers + a
 spring-loaded pen-holder toolhead, or any G-code machine), AxiDraw-style EBB machines (streamed
 live over Web Serial), and GRBL 1.1 plotters (G-code download or live Web Serial). Client-only
 React/TS SPA. Inputs: handwriting (the original MVP), text, vector shapes/paths, SVG and DXF
-import, raster stylization, generative primitives, and Logo programs — all reduced to the same
+import, and raster stylization — all reduced to the same
 `Stroke[]` IR.
 
 This file holds only what's useful in *every* context: the architecture to keep in mind, style
@@ -36,7 +41,7 @@ when a branch changes.
 **Stroke metadata encodes the cheap-invalidation contract:**
 
 - `pen` — stamped at concatenation from `DocElement.pen`, NOT a geometry param, so a pen change
-  never regenerates. Natively multi-colour generators (Logo `setpen`, containers) register
+  never regenerates. Natively multi-colour elements (containers) register
   `multiPen` to opt out of stamping. The pen list order **is** the plot order; the optimizer keeps
   each pen's strokes contiguous with an operator pause between groups.
 - `pressure` (per-point 0..1) — the element's single pressure is a *gain* applied at concatenation,
@@ -54,15 +59,15 @@ effects/transform/pen/pressure → re-place; machine settings → re-emit only.
 
 **WASM boundary**: flat CSR typed-array buffers (`src/core/wasm/serde.ts` ↔ `geom.rs`), one decode
 path; call `.free()` after reading a returned struct. Main-thread WASM initializes before first
-render, so geometry calls are synchronous in app code. The exceptions are the three worker-backed
-generators — handwriting (manual regenerate; the model run is slow), raster and Logo (live,
+render, so geometry calls are synchronous in app code. The exceptions are the two worker-backed
+generators — handwriting (manual regenerate; the model run is slow), raster (live,
 debounced) — each with its own WASM instance behind one shared message protocol/controller
 (`core/generation.ts`). Rich param unions cross the boundary as one JSON string (serde struct =
 schema) instead of positional args.
 
 **Determinism is a memoization contract**: generation is assumed pure per (params, seed) — the
 registry caches on exactly that. Seeded randomness only (re-roll = new seed); never wall-clock
-anything in a generator (Logo's runaway limits are deterministic budgets, not timers).
+anything in a generator.
 
 **Coordinate spaces** (plotter bugs live in the seams): element-local mm → page mm (top-left, +Y
 down — the editor is *always* page space) → machine mm (Y-flip iff bottom-left origin) → G-code
@@ -82,8 +87,8 @@ fingerprints — **any new continuous canvas gesture must wrap in `beginGesture`
   seam when the second consumer arrives.
 - **Build chrome from `src/ui/primitives.tsx`** (Button, IconButton, Field, SectionTitle, Banner,
   Modal, Menu, controlClass/textareaClass) — not ad-hoc utility soup. Tailwind v4, tokens in
-  `src/index.css`. Signature accent = signal red `#E5484D` (an *Achtung, die Kurve!* nod — keep it
-  scarce: accent + logo).
+  `src/index.css`. Accent = pen-ink blue. Red (`danger`)
+  means errors and delete, nothing else.
 - **Never use native `alert()`/`confirm()`/`prompt()`.** Notifications → `toast` (`store/toast`);
   confirmations and quick naming → `confirmDialog`/`promptDialog` (`store/dialogs`).
 - **Shortcuts stay in sync three ways**: register in `SHORTCUT_GROUPS` (`src/ui/shortcuts.ts`, the
@@ -102,17 +107,13 @@ Run through this before every commit:
 
 1. **Docs are current** — any feature added or reworked is reflected in README.md (the feature
    tour) and the relevant docs/ page(s).
-2. **Screenshots regenerated** — if the change is visible in the UI:
-   `node tools/screenshot.mjs docs/showcase.kgz`, then refresh `public/og.png` from it (sips
-   commands in `tools/README.md`). Every committed screenshot keeps its source `.kgz` beside it.
-3. Make sure cargo clippy and fmt are clean
+2. Make sure cargo clippy and fmt are clean
 
 ## Non-obvious design choices
 
 - **Handwriting** generates per-*word*, primed on one golden exemplar (per-line + chained priming
   drifted into scribble). Regeneration is **manual** (edits mark dirty + dim; N param tweaks = one
-  run); only brand-new elements auto-generate. Raster and Logo regenerate **live** instead — they
-  are fast and hard-limited.
+  run); only brand-new elements auto-generate. Raster regenerates **live** instead.
 - **Containers (`group`/`clip`) are real elements**, not tags: membership is `DocElement.parent`,
   member transforms are container-local, z-order invariant is members-before-container.
 - **Effects are non-destructive and NOT geometry params** — they apply in Rust in local space, the
@@ -121,7 +122,7 @@ Run through this before every commit:
 - **Tool ≠ type**: pen and freehand both create `path` (corner node = zero-length handles, so
   polyline and Bézier share one type; a "line tool" is just two pen clicks). Polygon covers stars
   via a flag. Resize bakes scale into params via the registry `applyScale` hook (types without it,
-  like handwriting and Logo, keep scale in the transform).
+  like handwriting, keep scale in the transform).
 - **Snapping is grid-only** (Alt bypasses) — object/point snapping was removed by request. No
   z-ordering anywhere: strokes have no fill, paint order is invisible, and the optimizer reorders
   for plotting anyway.
@@ -136,9 +137,6 @@ Run through this before every commit:
   generation tick without changing data; the fingerprint diff turns those into no-ops. Don't
   remove it. Multi-document = one localStorage key per doc + per-tab binding in sessionStorage,
   cross-tab last-write-wins.
-- **Deployment**: push to main → GitHub Actions → Pages at **kurvengefahr.org** (Vite `base: '/'`,
-  so it does not render at `tibordp.github.io/...`; Pages source must be "GitHub Actions"). PWA:
-  shell precached, the ~7 MB handwriting model runtime-cached.
 
 ## Recurring UI gotchas
 
@@ -152,6 +150,5 @@ Run through this before every commit:
 ## Dev
 
 `npm run dev` (predev builds wasm) · `npm run build` · `npm run build:wasm` · `npm test` (vitest)
-· `cargo test` in `crate/` and in `share-api/`. Requires Rust + `wasm32-unknown-unknown` +
-`wasm-pack`. Local share stack (Garage + share-api; `npm run dev` targets it via
-`.env.development`): `docker compose -f share-api/dev/compose.yml up --build`.
+· `cargo test` in `crate/` · `uv run pytest` in `print-helper/`. Requires Rust + `wasm32-unknown-unknown` +
+`wasm-pack`.

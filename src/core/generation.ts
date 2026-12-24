@@ -160,24 +160,20 @@ function scheduleAutoRegen(id: string): void {
   )
 }
 
-// Four worker-backed types, each with its own WASM instance: handwriting (carries the ~7 MB
-// model), raster vectorization, 3D-model wireframing, and Logo interpretation. All speak the same
+// Two worker-backed types, each with its own WASM instance: handwriting (carries the ~7 MB
+// model) and raster vectorization. Both speak the same
 // message protocol, so one `handleMessage` serves them; only the worker handle differs by type.
-type WorkerKind = 'handwriting' | 'raster' | 'model' | 'logo'
+type WorkerKind = 'handwriting' | 'raster'
 const workers = new Map<WorkerKind, Worker>()
 
 const workerKindFor = (type: string): WorkerKind =>
-  type === 'raster' || type === 'model' || type === 'logo' ? type : 'handwriting'
+  type === 'raster' ? type : 'handwriting'
 
 // Each `new Worker(new URL(...))` stays a static literal so the bundler can see the entry.
 function spawnWorker(kind: WorkerKind): Worker {
   switch (kind) {
     case 'raster':
       return new Worker(new URL('./wasm/vectorizeWorker.ts', import.meta.url), { type: 'module' })
-    case 'model':
-      return new Worker(new URL('./wasm/modelWorker.ts', import.meta.url), { type: 'module' })
-    case 'logo':
-      return new Worker(new URL('./wasm/logoWorker.ts', import.meta.url), { type: 'module' })
     case 'handwriting':
       return new Worker(new URL('./wasm/genWorker.ts', import.meta.url), { type: 'module' })
   }

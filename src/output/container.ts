@@ -38,7 +38,7 @@ export async function parseDocumentContainer(
   try {
     const bytes = new Uint8Array(await file.arrayBuffer())
     if (bytes.length < 4 || ZIP_MAGIC.some((b, i) => bytes[i] !== b))
-      return { status: 'invalid', message: 'not a Pen Printer container' }
+      return { status: 'invalid', message: 'not a CtrlPen container' }
 
     const entries = unzipSync(bytes)
     const docBytes = entries['document.json']

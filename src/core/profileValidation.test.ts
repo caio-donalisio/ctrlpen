@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AxidrawProfile, GrblProfile, PrusaProfile } from './types'
-import { AXIDRAW_V3, GRBL_PLOTTER, PROFILE_PRESETS, PRUSA_MK4 } from '../store/profiles'
+import { AXIDRAW_V3, GRBL_PLOTTER, PROFILE_PRESETS, GENERIC_A4 } from '../store/profiles'
 import { validateProfile } from './profileValidation'
 
 describe('validateProfile', () => {
@@ -10,7 +10,7 @@ describe('validateProfile', () => {
     expect(validateProfile(p)).toEqual([])
   })
 
-  const prusa = (over: Partial<PrusaProfile>): PrusaProfile => ({ ...structuredClone(PRUSA_MK4), ...over })
+  const prusa = (over: Partial<PrusaProfile>): PrusaProfile => ({ ...structuredClone(GENERIC_A4), ...over })
   const grbl = (over: Partial<GrblProfile>): GrblProfile => ({ ...structuredClone(GRBL_PLOTTER), ...over })
   const axidraw = (over: Partial<AxidrawProfile>): AxidrawProfile => ({ ...structuredClone(AXIDRAW_V3), ...over })
 

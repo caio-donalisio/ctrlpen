@@ -54,14 +54,6 @@ you regenerate explicitly with the toolbar's Regenerate button - tweak as many k
 like, then run once. By default the strokes plot in natural writing order; the Global optimize
 toggle releases them to the [travel optimizer](plotting.md#stroke-order) instead.
 
-## Generative patterns
-
-One element type, five generators, all deterministic per seed: **Spirograph** (hypotrochoid
-gears), **L-system** fractals (Koch, dragon, Sierpinski, plant, Hilbert presets),
-**Truchet tiles** (arcs or diagonals), **Voronoi** diagrams, and **flow fields**. Each has its
-own small set of knobs plus a seed with a re-roll button where randomness is involved; resizing
-on canvas bakes into the pattern's box, so it regenerates crisp at the new size.
-
 ## Images (raster tracing)
 
 Import a photo or drawing (file import, or just paste an image) and restyle it as strokes. One
@@ -82,19 +74,6 @@ image, ten renderings, switchable live:
 
 All methods share invert (trace the light instead) and a faint source-image underlay you can
 toggle while composing. Tracing re-runs live as you adjust, off the main thread.
-
-## 3D models
-
-Import an STL and orbit it in an interactive preview; the element renders a plottable wireframe
-of the model's feature edges - silhouettes, creases past a tunable angle, and boundaries -
-with hidden lines removed (occluded) or kept (transparent), under a perspective or orthographic
-camera.
-
-## Logo programs
-
-A full turtle-graphics language for parametric, procedural drawing - from "draw a square" to
-recursive trees and multi-pen rosettes. It gets its own pages: start with the
-[tutorial](logo-tutorial.md), then the [reference](logo-reference.md).
 
 ## Groups and clips
 

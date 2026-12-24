@@ -1,5 +1,5 @@
 // The public browser API: a small, stable surface on `window.kurvengefahr` for userscripts,
-// browser extensions, and headless automation (docs/screenshot.mjs). Installed unconditionally at
+// browser extensions, and headless automation. Installed unconditionally at
 // boot (main.tsx). Keep it small and additive — every published member is a compatibility promise.
 // Everything returned is detached plain data (never live store references), and inputs are coerced
 // through the same sanitizers imports use, so garbage in degrades to defaults rather than

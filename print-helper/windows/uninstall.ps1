@@ -1,4 +1,4 @@
-# Remove Pen Printer: its printers, the print helper, the startup entry and its files.
+# Remove CtrlPen: its printers, the print helper, the startup entry and its files.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
 
@@ -13,4 +13,4 @@ foreach ($part in 'app', 'helper', 'jobs', 'plotters.json', 'helper.log', 'helpe
     if (Test-Path $target) { Remove-Item -Recurse -Force $target }
 }
 if ((Test-Path $PenPrinterHome) -and -not (Get-ChildItem -Force $PenPrinterHome)) { Remove-Item $PenPrinterHome }
-Write-Host 'Pen Printer is removed. Drawings you saved in the browser are still there.'
+Write-Host 'CtrlPen is removed. Drawings you saved in the browser are still there.'

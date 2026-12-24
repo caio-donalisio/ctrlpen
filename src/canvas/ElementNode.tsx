@@ -23,16 +23,12 @@ interface Props {
   pxPerMm: number
   /** When false (preview mode), the element is dimmed and non-interactive. */
   interactive?: boolean
-  /** Share viewer: full-opacity ink with zero interaction — unlike `interactive={false}`, which
-   *  means "muted preview". Also suppresses the stale-params dimming (a viewer regenerates from
-   *  params, so what's on screen is never stale). */
-  readOnly?: boolean
   /** Override the on-canvas transform (its effective page transform) for a clip member being edited
    *  in place — the element's own `transform` is clip-local, so we render through the composed one. */
   effective?: Transform
 }
 
-function ElementNodeImpl({ element, pxPerMm, interactive = true, readOnly = false, effective }: Props) {
+function ElementNodeImpl({ element, pxPerMm, interactive = true, effective }: Props) {
   const pens = useDoc((s) => s.profile.pens)
   const pressureOn = useDoc((s) => pressureEnabled(s.profile))
   const handlers = useNodeInteraction(element)
@@ -66,12 +62,10 @@ function ElementNodeImpl({ element, pxPerMm, interactive = true, readOnly = fals
   const generating = useGeneration((s) => !!s.status[element.id])
   const dirty = !generating && needsManualRegen(element.id, element.type, element.params)
 
-  // Double-click/tap (the click already selected the element): on desktop a Logo program opens
-  // its code editor. On mobile any element opens the inspector drawer instead — there's no
-  // always-visible inspector there, and the code editor sits behind its Edit code button.
+  // Double-click/tap (the click already selected the element): on mobile it opens the inspector
+  // drawer, because there's no always-visible inspector there.
   const onDblClick = () => {
     if (isMobileViewport()) useUI.getState().setInspectorOpen(true)
-    else if (element.type === 'logo') useUI.getState().setCodeDockFor(element.id)
   }
 
   return (
@@ -82,11 +76,11 @@ function ElementNodeImpl({ element, pxPerMm, interactive = true, readOnly = fals
       rotation={t.rotation}
       scaleX={t.scaleX}
       scaleY={t.scaleY}
-      opacity={readOnly ? 1 : interactive ? (dirty ? 0.4 : 1) : 0.18}
-      listening={!readOnly && interactive}
-      draggable={!readOnly && interactive}
-      {...(readOnly ? {} : handlers)}
-      {...(interactive && !readOnly ? { onDblClick, onDblTap: onDblClick } : {})}
+      opacity={interactive ? (dirty ? 0.4 : 1) : 0.18}
+      listening={interactive}
+      draggable={interactive}
+      {...handlers}
+      {...(interactive ? { onDblClick, onDblTap: onDblClick } : {})}
     >
       <BoxBounds element={element} />
       {element.type === 'raster' && <RasterUnderlay element={element} />}

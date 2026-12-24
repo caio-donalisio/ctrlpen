@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { PrusaProfile } from '../types'
-import { PRUSA_MK4 } from '../../store/profiles'
+import { GENERIC_A4 } from '../../store/profiles'
 import { drawableRegion } from './clip'
 
 // drawableRegion only — the actual polyline clipping lives in the crate.
 function profile(over: Partial<PrusaProfile> = {}): PrusaProfile {
   return {
-    ...structuredClone(PRUSA_MK4),
+    ...structuredClone(GENERIC_A4),
     origin: 'top-left',
     bed: { width: 200, height: 100 },
     penOffset: { x: 0, y: 0, z: 0 },

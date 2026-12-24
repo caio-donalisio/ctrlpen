@@ -21,7 +21,7 @@ interface ElementType {
    *  the capitalized type id, so even a label-less type displays sensibly. */
   label?: string
   /** Content-derived instance label — what THIS element is, not what type it is (handwriting's
-   *  text snippet, a generative pattern's kind). Return null when the content adds nothing; the
+   *  text snippet). Return null when the content adds nothing; the
    *  display falls back to `label`. Never sees a user-given `name` (that always wins upstream). */
   describe?: (params: any) => string | null
   /** Synchronous generator, or undefined for async (worker-backed) types. */
@@ -35,7 +35,7 @@ interface ElementType {
    *  the scale in their transform (e.g. handwriting scales its ink). */
   applyScale?: (params: any, sx: number, sy: number) => unknown
   /** Natively multi-colour: the generator assigns per-stroke `pen`s itself, so concatenation must
-   *  NOT stamp the element's single `pen` over them (logo; also containers, whose members carry
+   *  NOT stamp the element's single `pen` over them (containers, whose members carry
    *  their own pens). */
   multiPen?: boolean
   /** A **container** element: it has no generator of its own; its geometry is composed from member

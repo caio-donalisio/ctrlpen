@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Geometry, PrusaProfile } from '../types'
-import { PRUSA_MK4 } from '../../store/profiles'
+import { GENERIC_A4 } from '../../store/profiles'
 import { emit, pauseLines } from './emit'
 
 /** A test profile: top-left origin (machine == page), zero offset, one-line pre/postamble. */
 function profile(over: Partial<PrusaProfile> = {}): PrusaProfile {
   return {
-    ...structuredClone(PRUSA_MK4),
+    ...structuredClone(GENERIC_A4),
+    bed: { width: 250, height: 210 },
+    feeds: { travel: 9000, draw: 3000 },
+    penZ: { up: 4, down: 0, downLight: 2 },
     origin: 'top-left',
     penOffset: { x: 0, y: 0, z: 0 },
     preamble: '; pre',

@@ -1,17 +1,11 @@
-// Per-type inspectors for the content elements: handwriting / text / generative / raster / logo.
-import { Code, Dices, Hammer } from 'lucide-react'
+// Per-type inspectors for the content elements: handwriting / text / raster.
+import { Dices } from 'lucide-react'
 import { useDoc } from '../../store/document'
-import { useUI } from '../../store/ui'
-import { useLogoTools } from '../../store/logoTools'
-import { promptDialog } from '../../store/dialogs'
 import { useGeneration, regenerate, needsManualRegen } from '../../core/generation'
 import { substitution_note } from '../../core/wasm'
 import { pressureEnabled } from '../../core/types'
 import type { HandwritingParams } from '../../elements/handwriting'
-import type { LogoParams } from '../../elements/logo'
-import { analyzeLogo, type LogoParamDecl } from '../../elements/logo/analysis'
 import { SEEDED_METHODS, type RasterParams, type RasterMethod } from '../../elements/raster'
-import type { ModelParams, ModelProjection } from '../../elements/model'
 import {
   HERSHEY_FONTS,
   OUTLINE_FONTS,
@@ -19,13 +13,6 @@ import {
   type TextMode,
   type TextAlign,
 } from '../../elements/text'
-import {
-  GEN_KINDS,
-  LSYSTEM_PRESETS,
-  SEEDED_KINDS,
-  type GenerativeParams,
-  type GenKind,
-} from '../../elements/generative'
 import {
   Button,
   IconButton,
@@ -39,7 +26,6 @@ import {
 import { Num, SliderNum } from './controls'
 import { HatchControls } from './hatch'
 import { GenerationNote } from './GenerationNote'
-import { OrbitPreview } from './OrbitPreview'
 
 export function HandwritingInspector({ id, params }: { id: string; params: HandwritingParams }) {
   const setParams = useDoc((s) => s.setParams)
@@ -153,78 +139,6 @@ export function HandwritingInspector({ id, params }: { id: string; params: Handw
       >
         <Dices size={15} /> Re-roll
       </Button>
-    </>
-  )
-}
-
-export function GenerativeInspector({ id, params }: { id: string; params: GenerativeParams }) {
-  const setParams = useDoc((s) => s.setParams)
-  const up = (patch: Partial<GenerativeParams>) => setParams(id, { ...params, ...patch })
-  const k = params.kind
-  return (
-    <>
-      <SectionTitle>Generative</SectionTitle>
-      <Field label="Pattern">
-        <select className={controlClass} value={k} onChange={(e) => up({ kind: e.target.value as GenKind })}>
-          {GEN_KINDS.map((g) => (
-            <option key={g.key} value={g.key}>
-              {g.name}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Num label="Width (mm)" value={params.width} step={5} onChange={(v) => up({ width: Math.max(1, v) })} />
-      <Num label="Height (mm)" value={params.height} step={5} onChange={(v) => up({ height: Math.max(1, v) })} />
-
-      {k === 'spirograph' && (
-        <>
-          <SliderNum label="Outer radius" min={5} max={120} step={1} value={params.outerR} onChange={(v) => up({ outerR: v })} />
-          <SliderNum label="Inner radius" min={2} max={120} step={1} value={params.innerR} onChange={(v) => up({ innerR: v })} />
-          <SliderNum label="Pen offset" min={0} max={120} step={1} value={params.penOffset} onChange={(v) => up({ penOffset: v })} />
-        </>
-      )}
-      {k === 'lsystem' && (
-        <>
-          <Field label="Curve">
-            <select className={controlClass} value={params.preset} onChange={(e) => up({ preset: e.target.value })}>
-              {LSYSTEM_PRESETS.map((pre) => (
-                <option key={pre} value={pre}>
-                  {pre[0].toUpperCase() + pre.slice(1)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <SliderNum label="Iterations" min={0} max={8} step={1} value={params.iterations} int onChange={(v) => up({ iterations: v })} />
-          <SliderNum label="Angle (°)" min={0} max={180} step={1} value={params.angle} hardMax onChange={(v) => up({ angle: v })} />
-        </>
-      )}
-      {k === 'truchet' && (
-        <>
-          <SliderNum label="Cell (mm)" min={3} max={40} step={1} value={params.cell} onChange={(v) => up({ cell: v })} />
-          <Field label="Tile">
-            <select className={controlClass} value={params.style} onChange={(e) => up({ style: e.target.value })}>
-              <option value="arcs">Arcs</option>
-              <option value="lines">Diagonals</option>
-            </select>
-          </Field>
-        </>
-      )}
-      {k === 'voronoi' && (
-        <SliderNum label="Points" min={3} max={1500} step={1} value={params.points} int onChange={(v) => up({ points: v })} />
-      )}
-      {k === 'flow' && (
-        <>
-          <SliderNum label="Spacing (mm)" min={0.5} max={20} step={0.5} value={params.spacing} onChange={(v) => up({ spacing: v })} />
-          <SliderNum label="Length (steps)" min={2} max={2000} step={1} value={params.steps} int onChange={(v) => up({ steps: v })} />
-          <SliderNum label="Detail" min={0.005} max={0.2} step={0.005} value={params.noiseScale} onChange={(v) => up({ noiseScale: v })} />
-        </>
-      )}
-
-      {SEEDED_KINDS.has(k) && (
-        <Button className="mt-3 w-full" title="Re-roll the random arrangement" onClick={() => up({ seed: Math.floor(Math.random() * 1e9) })}>
-          <Dices size={15} /> Re-roll
-        </Button>
-      )}
     </>
   )
 }
@@ -467,172 +381,6 @@ export function RasterInspector({ id, params }: { id: string; params: RasterPara
           className="h-4 w-4 justify-self-start"
           checked={params.showUnderlay}
           onChange={(e) => up({ showUnderlay: e.target.checked })}
-        />
-      </Field>
-    </>
-  )
-}
-
-export function ModelInspector({ id, params }: { id: string; params: ModelParams }) {
-  const setParams = useDoc((s) => s.setParams)
-  // Every edit re-renders live (debounced, off-thread) — orbit drags included.
-  const up = (patch: Partial<ModelParams>) => setParams(id, { ...params, ...patch })
-
-  return (
-    <>
-      <SectionTitle>3D model</SectionTitle>
-      {!params.modelId && (
-        <Banner variant="warn">⚠ Model data missing — re-import this STL.</Banner>
-      )}
-      <OrbitPreview modelId={params.modelId} params={params} commit={up} />
-      {/* Below the preview (not under the header): its reserved status line doubles as the
-          breathing room between the triangle-count caption and the controls. */}
-      <GenerationNote id={id} />
-      <Field label="Style" title="Occluded removes hidden lines (solid object); transparent draws the full wireframe.">
-        <select
-          className={controlClass}
-          value={params.occluded ? 'occluded' : 'transparent'}
-          onChange={(e) => up({ occluded: e.target.value === 'occluded' })}
-        >
-          <option value="occluded">Occluded</option>
-          <option value="transparent">Transparent</option>
-        </select>
-      </Field>
-      <Field label="Projection" title="Perspective foreshortens with distance; orthographic keeps parallel edges parallel (technical-drawing look).">
-        <select
-          className={controlClass}
-          value={params.projection}
-          onChange={(e) => up({ projection: e.target.value as ModelProjection })}
-        >
-          <option value="perspective">Perspective</option>
-          <option value="orthographic">Orthographic</option>
-        </select>
-      </Field>
-      <SliderNum label="Edge angle (°)" min={1} max={90} step={1} value={params.creaseAngle} int
-        title="Edges between faces meeting at more than this angle are drawn. Lower shows more mesh detail; smooth surfaces keep just their outline."
-        onChange={(v) => up({ creaseAngle: v })} />
-      <SliderNum label="Width (mm)" min={1} max={400} step={1} value={params.targetWidthMm} int
-        onChange={(v) => up({ targetWidthMm: v })} />
-      <SliderNum label="Height (mm)" min={1} max={400} step={1} value={params.targetHeightMm} int
-        onChange={(v) => up({ targetHeightMm: v })} />
-    </>
-  )
-}
-
-/** One knob for a program's `param` declaration: a slider when it declares a range, a plain
- *  number field otherwise. The element only stores *overrides* — an untouched knob follows the
- *  source default. */
-function LogoParamKnob({
-  decl, value, onChange,
-}: {
-  decl: LogoParamDecl
-  value: number
-  onChange: (v: number) => void
-}) {
-  if (decl.min !== undefined && decl.max !== undefined) {
-    const span = decl.max - decl.min
-    // A declared step wins ([min max step]); otherwise integer-looking ranges step by 1.
-    const intish = Number.isInteger(decl.min) && Number.isInteger(decl.max) && Number.isInteger(decl.default)
-    const step = decl.step ?? (intish && span >= 8 ? 1 : Math.max(span / 100, 0.01))
-    const int = intish && Number.isInteger(step) && step >= 1
-    return (
-      <SliderNum
-        label={decl.name}
-        min={decl.min}
-        max={decl.max}
-        step={step}
-        int={int}
-        hardMax
-        value={value}
-        onChange={onChange}
-      />
-    )
-  }
-  return <Num label={decl.name} value={value} step={decl.step ?? 1} onChange={onChange} />
-}
-
-export function LogoInspector({ id, params }: { id: string; params: LogoParams }) {
-  const setParams = useDoc((s) => s.setParams)
-  const up = (patch: Partial<LogoParams>) => setParams(id, { ...params, ...patch })
-
-  // Parse-only static analysis (memoized on the exact source): param knobs + seed relevance.
-  const analysis = analyzeLogo(params.source)
-  const setArg = (name: string, v: number) => up({ args: { ...params.args, [name]: v } })
-
-  return (
-    <>
-      <SectionTitle title="A Logo turtle-graphics program. It re-runs live as you edit; distances are mm.">
-        Logo program
-      </SectionTitle>
-      <GenerationNote id={id} reserveIdle={false} />
-      {/* mb matches Field's, and collapses under a following SectionTitle's mt-5 (block flow), so
-          the buttons sit right whether params/seed knobs follow or Global optimize comes next. */}
-      <div className="mb-1.5 flex gap-2">
-        <Button
-          className="min-w-0 flex-1"
-          title="Open the code editor in the panel under the canvas (or double-click the element)"
-          onClick={() => useUI.getState().setCodeDockFor(id)}
-        >
-          <Code size={15} /> Edit code
-        </Button>
-        <Button
-          className="min-w-0 flex-1"
-          title="Save this program to the tool sidebar — click it to stamp copies in any document"
-          onClick={async () => {
-            const name = await promptDialog({ title: 'Save as tool', initial: 'My tool' })
-            if (name) useLogoTools.getState().addTool(name, params.source)
-          }}
-        >
-          <Hammer size={15} /> Save as tool
-        </Button>
-      </div>
-      {analysis.params.length > 0 && (
-        <>
-          <SectionTitle title="Knobs declared by the program's param statements. Values live on this element; the code keeps its defaults.">
-            Parameters
-          </SectionTitle>
-          {analysis.params.map((decl) => (
-            <LogoParamKnob
-              key={decl.name}
-              decl={decl}
-              value={params.args[decl.name] ?? decl.default}
-              onChange={(v) => setArg(decl.name, v)}
-            />
-          ))}
-        </>
-      )}
-      {analysis.usesRandom && (
-        <Field label="Seed" title="Seed for the program's random / pick. Re-roll for a new arrangement.">
-          <div className="flex min-w-0 items-center gap-2">
-            <input
-              className={cx(controlClass, 'min-w-0 flex-1')}
-              type="text"
-              inputMode="numeric"
-              value={params.seed}
-              onChange={(e) => {
-                const v = parseInt(e.target.value, 10)
-                if (Number.isFinite(v)) up({ seed: Math.max(0, v) })
-              }}
-            />
-            <IconButton
-              aria-label="Re-roll seed"
-              title="Re-roll: new random arrangement"
-              onClick={() => up({ seed: Math.floor(Math.random() * 1e9) })}
-            >
-              <Dices size={16} />
-            </IconButton>
-          </div>
-        </Field>
-      )}
-      <Field
-        label="Global optimize"
-        title="Off: plot strokes in the order the program drew them. On: let the optimizer reorder this element's strokes with everything else."
-      >
-        <input
-          type="checkbox"
-          className="h-4 w-4 justify-self-start"
-          checked={params.globalOptimize}
-          onChange={(e) => up({ globalOptimize: e.target.checked })}
         />
       </Field>
     </>

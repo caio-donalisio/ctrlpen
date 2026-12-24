@@ -1,14 +1,13 @@
 // Left tool palette (Figma/Illustrator-style). Vertical on desktop (a grid column), a horizontal
 // strip above the canvas on mobile. Tools are grouped by purpose (a divider between groups; see
 // TOOL_GROUPS). Selecting a tool puts the canvas into that drawing mode; the trailing "Import"
-// entry is an action (opens a file picker for image/SVG/DXF/STL), not a mode — so it's a plain button,
+// entry is an action (opens a file picker for image/SVG/DXF), not a mode — so it's a plain button,
 // never a pressed toggle.
 import { Fragment } from 'react'
 import { Image as ImageIcon } from 'lucide-react'
 import { useTools } from '../store/tools'
 import { importContentFile } from '../canvas/importImage'
 import { TOOL_GROUPS } from './shortcuts'
-import { LogoToolsSection } from './LogoToolsSection'
 import { cx } from './primitives'
 
 const buttonClass =
@@ -24,8 +23,7 @@ export function ToolSidebar() {
     <nav
       aria-label="Tools"
       className="flex min-w-0 shrink-0 gap-1 overflow-x-auto border-b border-border bg-surface p-1.5 md:min-h-0 md:flex-col md:overflow-x-visible md:overflow-y-auto md:border-b-0 md:border-r"
-      // Custom tool tiles have their own right-click actions; suppress the browser menu on the
-      // rest of the palette so right-click behaves consistently across it.
+      // No browser menu over the palette.
       onContextMenu={(e) => e.preventDefault()}
     >
       {TOOL_GROUPS.map((group, gi) => (
@@ -46,16 +44,14 @@ export function ToolSidebar() {
         </Fragment>
       ))}
 
-      {/* Saved Logo tools (custom stamps) + their management menu. */}
-      <LogoToolsSection buttonClass={buttonClass} dividerClass={dividerClass} />
 
       {/* Separator between drawing modes and the one-shot insert action. */}
       <span className={dividerClass} aria-hidden />
 
       <button
         onClick={() => void importContentFile()}
-        title="Import file (image, SVG, DXF, or STL)"
-        aria-label="Import file (image, SVG, DXF, or STL)"
+        title="Import file (image, SVG, or DXF)"
+        aria-label="Import file (image, SVG, or DXF)"
         className={cx(buttonClass, 'text-muted hover:bg-bg hover:text-text')}
       >
         <ImageIcon size={17} />

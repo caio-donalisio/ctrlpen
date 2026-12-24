@@ -31,7 +31,7 @@ import { applyDash } from './dash'
  *  change is a cheap re-place, never a regenerate). A natively multi-colour type (registry
  *  `multiPen`) keeps the per-stroke pens its generator produced. A chain must be single-pen (the
  *  per-pen optimizer and the M0-per-pen emit assume it), so a locked multi-pen element (e.g. a
- *  Logo program using `setpen`) becomes one chain per pen: drawing order is kept within each
+ *  multi-colour generator) becomes one chain per pen: drawing order is kept within each
  *  pen, while pen groups still plot in palette order — a pen change is a physical pause
  *  regardless, so cross-pen drawing order can't be honoured anyway. */
 export function buildPageGeometry(elements: DocElement[]): Geometry {

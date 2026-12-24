@@ -84,7 +84,7 @@ function ProfileControls() {
     })
     if (ok) useLibrary.getState().removeProfile(profile.id)
   }
-  const exportProfiles = () => downloadJson('pen-printer-profiles', profilesFile(custom))
+  const exportProfiles = () => downloadJson('ctrlpen-profiles', profilesFile(custom))
   const importProfiles = async () => {
     try {
       const raw = await pickJsonFile()
@@ -92,7 +92,7 @@ function ProfileControls() {
       const res = parseProfilesFile(raw)
       if (res.status === 'ok') useLibrary.getState().importProfiles(res.value)
       else if (res.status === 'unsupported') toast.error(`Can't import — ${res.message}. Try updating the app.`)
-      else toast.error('That file is not a valid Pen Printer profiles file.')
+      else toast.error('That file is not a valid CtrlPen profiles file.')
     } catch {
       toast.error('Could not read that file.')
     }

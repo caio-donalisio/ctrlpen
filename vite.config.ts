@@ -15,8 +15,8 @@ export default defineConfig({
       // Generate the full favicon / app-icon set from one source SVG and inject the head links.
       pwaAssets: { image: 'public/logo.svg' },
       manifest: {
-        name: 'Pen Printer',
-        short_name: 'Pen Printer',
+        name: 'CtrlPen',
+        short_name: 'CtrlPen',
         description:
           'Print to a pen plotter from any Windows app, or draw your own pages: text, handwriting, photos, SVG and generative art, sent live over USB or saved as G-code.',
         theme_color: '#ffffff',

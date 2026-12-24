@@ -1,7 +1,7 @@
 [project]
 name = "pen-printer"
 version = "0.1.0"
-description = "Turns Windows print jobs into Pen Printer documents"
+description = "Turns Windows print jobs into CtrlPen documents"
 requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]

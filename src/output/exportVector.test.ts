@@ -6,7 +6,7 @@ import { initWasmForTests } from '../core/wasm/nodeTestInit'
 import { registerElement } from '../elements/registry'
 import { defaultRectParams } from '../elements/shapes'
 import { IDENTITY_TRANSFORM, type DocElement, type Geometry } from '../core/types'
-import { PRUSA_MK4 } from '../store/profiles'
+import { GENERIC_A4 } from '../store/profiles'
 import { useDoc } from '../store/document'
 import { buildSvgMarkup } from './exportVector'
 
@@ -34,7 +34,7 @@ const el = (id: string, type: string, params: unknown, over: Partial<DocElement>
 beforeAll(async () => {
   await initWasmForTests()
   useDoc.setState({
-    profile: { ...structuredClone(PRUSA_MK4), bed: { width: 100, height: 80 }, penOffset: { x: 0, y: 0, z: 0 } },
+    profile: { ...structuredClone(GENERIC_A4), bed: { width: 100, height: 80 }, penOffset: { x: 0, y: 0, z: 0 } },
     elements: [
       el('r', 'rect', defaultRectParams(20, 10), { name: 'Frame' }),
       el('b', 'banded', {}),

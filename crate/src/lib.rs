@@ -1,4 +1,4 @@
-//! `kg_core` — all of Kurvengefahr's "fancy" geometry & mark compute, in Rust → WASM. The TS app
+//! `kg_core` — all of CtrlPen's "fancy" geometry & mark compute, in Rust → WASM. The TS app
 //! owns only the UI, view-state and the WASM-boundary marshalling; everything that makes marks or
 //! motion is here.
 //!
@@ -11,11 +11,9 @@
 //!   - `flood_fill` — paint-bucket: strokes as boundaries → the enclosed region's closed rings.
 //!   - `import_svg` — parse an SVG (usvg) → occluded multi-contour geometry.
 //!   - `vectorize_image` — raster → strokes (outline/hatch/TSP/flow/spiral/…).
-//!   - `wireframe` / `stl_mesh_preview` — STL → 3D-model wireframe strokes, + the orbit-preview mesh.
 //!   - `clip` — split strokes to the reachable rectangle.
 //!   - `optimize` — reorder strokes (chain-aware, per-pen greedy nearest-neighbour).
 //!   - `plan_axidraw` — optimized strokes → timed EBB motion segments (trapezoidal profiles).
-//!   - `pow_scan` / `pow_verify` — the share-upload proof-of-work solver (`sha256-lz-v1`).
 
 mod accents;
 mod boolean;
@@ -25,23 +23,18 @@ mod compose;
 mod dxf;
 mod effects;
 mod fill;
-mod generative;
 mod geom;
 mod hatch;
-mod logo;
 mod model;
 mod plan;
 mod poly;
 mod raster;
-mod rng;
 mod shapes;
-mod share_pow;
 mod spiral;
 mod svg;
 mod tess;
 mod text;
 mod typeset;
-mod wireframe;
 
 use std::cell::RefCell;
 
@@ -211,100 +204,6 @@ pub fn tessellate_path(
     GeometryBuffers::from_strokes(&strokes)
 }
 
-/// Generate a parametric pattern (spirograph / L-system / Truchet / Voronoi / flow field) into
-/// strokes, fit to a width×height box (mm). `params` is JSON; `kind` selects the generator.
-/// Deterministic per `seed`.
-#[wasm_bindgen]
-pub fn generative(params: &str) -> GeometryBuffers {
-    GeometryBuffers::from_strokes(&generative::generate(params))
-}
-
-/// A Logo run: the strokes (same flat-buffer getters as `GeometryBuffers`) plus the turtle's
-/// final pose in element-local page space — the editor draws a turtle marker there so programs
-/// can be grown iteratively by appending to the end.
-#[wasm_bindgen]
-pub struct LogoRunResult {
-    geom: GeometryBuffers,
-    x: f32,
-    y: f32,
-    heading: f32,
-}
-
-#[wasm_bindgen]
-impl LogoRunResult {
-    #[wasm_bindgen(getter)]
-    pub fn xy(&self) -> Vec<f32> {
-        self.geom.xy()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn pressure(&self) -> Vec<f32> {
-        self.geom.pressure()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn offsets(&self) -> Vec<u32> {
-        self.geom.offsets()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn pen(&self) -> Vec<u16> {
-        self.geom.pen()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn reversible(&self) -> Vec<u8> {
-        self.geom.reversible()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn group(&self) -> Vec<u32> {
-        self.geom.group()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn part(&self) -> Vec<u16> {
-        self.geom.part()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn x(&self) -> f32 {
-        self.x
-    }
-    #[wasm_bindgen(getter)]
-    pub fn y(&self) -> f32 {
-        self.y
-    }
-    /// Compass heading in degrees, 0 = up on screen, clockwise positive.
-    #[wasm_bindgen(getter)]
-    pub fn heading(&self) -> f32 {
-        self.heading
-    }
-}
-
-/// Run a Logo program into strokes (element-local mm) plus the turtle's end pose. `params` is
-/// JSON (`{source, args: {name: number}, seed}`); deterministic per `(source, args, seed)`, cut
-/// off by deterministic step/depth/output limits. The error is a JSON-serialized `LogoError`
-/// (`{message, line, col, from, to}`) for the editor + banner.
-#[wasm_bindgen]
-pub fn logo_run(params: &str) -> Result<LogoRunResult, JsValue> {
-    let res = logo::run(params).map_err(|e| JsValue::from_str(&e))?;
-    Ok(LogoRunResult {
-        geom: GeometryBuffers::from_strokes(&res.strokes),
-        x: res.pose.x,
-        y: res.pose.y,
-        heading: res.pose.heading,
-    })
-}
-
-/// Static analysis of a Logo source (parse-only, never executes): diagnostics, `param`
-/// declarations for the inspector, user procedures/globals for autocomplete. Synchronous —
-/// the editor calls it live as the user types. All offsets are UTF-16 code units.
-#[wasm_bindgen]
-pub fn logo_analyze(source: &str) -> String {
-    logo::analyze::analyze(source)
-}
-
-/// The Logo builtin vocabulary (names, aliases, signatures, docs) as JSON, for editor
-/// autocomplete + hover docs. Static — call once and cache.
-#[wasm_bindgen]
-pub fn logo_builtins() -> String {
-    logo::analyze::builtins_json()
-}
-
 /// Lay out text as strokes. `params` is JSON (`{text, mode, font, size, letter_spacing,
 /// line_spacing, align}`). mode `single` = Hershey single-stroke centrelines; `outline` = closed
 /// glyph contours (the element hatch-fills them even-odd). `size` is the em in mm.
@@ -440,53 +339,6 @@ pub fn vectorize_image(rgba: &[u8], width: u32, height: u32, params: &str) -> Ge
     GeometryBuffers::from_strokes(&raster::vectorize(rgba, width, height, params))
 }
 
-/// Wireframe strokes from an STL (raw bytes, binary or ASCII) + the JSON-serialized model params
-/// (camera orbit/pan/distance, perspective/orthographic, occluded/transparent, crease angle —
-/// see `wireframe::Params` / `src/elements/model`). Errors on an unparseable STL.
-#[wasm_bindgen]
-pub fn wireframe(bytes: &[u8], params: &str) -> Result<GeometryBuffers, JsValue> {
-    let strokes = wireframe::generate(bytes, params).map_err(|e| JsValue::from_str(&e))?;
-    Ok(GeometryBuffers::from_strokes(&strokes))
-}
-
-/// The inspector orbit preview's mesh: bbox-centered triangle positions (9 f32 per triangle,
-/// stride-decimated to ≤ `max_tris`), the full-mesh bounding radius, and the undecimated count —
-/// centered/measured *before* decimation so the TS preview frames exactly what `stereogram` sees.
-#[wasm_bindgen]
-pub struct MeshPreview {
-    positions: Vec<f32>,
-    radius: f32,
-    total_tris: u32,
-}
-
-#[wasm_bindgen]
-impl MeshPreview {
-    #[wasm_bindgen(getter)]
-    pub fn positions(&self) -> Vec<f32> {
-        self.positions.clone()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn radius(&self) -> f32 {
-        self.radius
-    }
-    #[wasm_bindgen(getter)]
-    pub fn total_tris(&self) -> u32 {
-        self.total_tris
-    }
-}
-
-/// Parse an STL for the orbit preview. Errors on an unparseable STL.
-#[wasm_bindgen]
-pub fn stl_mesh_preview(bytes: &[u8], max_tris: u32) -> Result<MeshPreview, JsValue> {
-    let (positions, radius, total_tris) =
-        wireframe::preview(bytes, max_tris).map_err(|e| JsValue::from_str(&e))?;
-    Ok(MeshPreview {
-        positions,
-        radius,
-        total_tris,
-    })
-}
-
 /// Apply a stack of non-destructive geometry effects (roughen / wave / sketch / twist / bulge) to
 /// local-space strokes. `params_json` is a JSON array of effect specs (the union schema lives in
 /// `effects::EffectSpec`, mirrored by `src/effects`); enabled specs apply in order. Pen/reversible/
@@ -594,25 +446,6 @@ pub fn plan_axidraw(
 ) -> plan::PlanBuffers {
     let strokes = decode(xy, pressure, offsets, pen, reversible, group, part);
     plan::plan_from_json(&strokes, params)
-}
-
-/// Share-upload proof-of-work (`sha256-lz-v1`, see `share_pow`): scan `count` nonces from
-/// `start_nonce` (wrapping) for one whose PoW digest has ≥ `bits` leading zero bits. Returns the
-/// nonce or None to continue; the share worker calls this in chunks so cancel stays responsive.
-/// `blob_hash` must be the 32-byte SHA-256 of the encrypted blob.
-#[wasm_bindgen]
-pub fn pow_scan(blob_hash: &[u8], start_nonce: u64, count: u32, bits: u32) -> Option<u64> {
-    let hash: &[u8; 32] = blob_hash.try_into().ok()?;
-    share_pow::scan(hash, start_nonce, count, bits)
-}
-
-/// Verify a share-upload proof-of-work nonce (one hash). False for a malformed hash length.
-#[wasm_bindgen]
-pub fn pow_verify(blob_hash: &[u8], nonce: u64, bits: u32) -> bool {
-    match <&[u8; 32]>::try_from(blob_hash) {
-        Ok(hash) => share_pow::verify(hash, nonce, bits),
-        Err(_) => false,
-    }
 }
 
 /// An orderable unit: the indices of the strokes it covers (in plot order), whether it may be

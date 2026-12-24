@@ -9,7 +9,6 @@ import {
   simplify_polyline,
   split_cubic,
   text,
-  generative,
   hatch,
   concentric,
   boolean,
@@ -79,13 +78,6 @@ export function textGeometry(paramsJson: string): Geometry {
 }
 
 /** Generate a parametric pattern (kind = spirograph/lsystem/truchet/voronoi/flow), fit to a box. */
-export function generativeGeometry(paramsJson: string): Geometry {
-  return decode(generative(paramsJson))
-}
-
-/** Split the cubic between two path nodes at `t` (de Casteljau), for inserting a node mid-segment.
- *  Anchors absolute; handles relative to their anchor. Returns
- *  `[Sx,Sy, aHoutX,aHoutY, mHinX,mHinY, mHoutX,mHoutY, bHinX,bHinY]`. */
 export function splitCubic(
   a: { x: number; y: number },
   aHout: { x: number; y: number },

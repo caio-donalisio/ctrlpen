@@ -11,7 +11,7 @@
 //     callers report it and leave the stored bytes untouched rather than mangling them.
 import type { DocElement, Fiducial, MachineProfile, Transform } from '../../core/types'
 import { IDENTITY_TRANSFORM } from '../../core/types'
-import { AXIDRAW_V3, GRBL_PLOTTER, PRUSA_MK4 } from '../profiles'
+import { AXIDRAW_V3, GRBL_PLOTTER, GENERIC_A4 } from '../profiles'
 import { isContainer, isKnownType, sanitizeParams } from '../../elements/registry'
 import { sanitizeEffects } from '../../effects/registry'
 
@@ -41,11 +41,9 @@ import { sanitizeEffects } from '../../effects/registry'
 // them.
 export const CURRENT_DOC_SCHEMA = 10
 export const CURRENT_LIBRARY_SCHEMA = 3
-export const CURRENT_TOOLS_SCHEMA = 1
 
 export const DOC_FILE_KIND = 'kurvengefahr/document'
 export const PROFILES_FILE_KIND = 'kurvengefahr/profiles'
-export const TOOLS_FILE_KIND = 'kurvengefahr/tools'
 
 /** The mutable content of a document (what the working store holds). */
 export interface DocSnapshot {
@@ -101,7 +99,7 @@ export function sanitizeProfile(p: unknown): MachineProfile {
 }
 
 function sanitizePrusaProfile(p: Record<string, any>): MachineProfile {
-  const base = PRUSA_MK4
+  const base = GENERIC_A4
   const pens = Array.isArray(p.pens) && p.pens.length ? p.pens.map(sanitizePen) : structuredClone(base.pens)
   // Physical-printer binding: keep only a well-formed prusalink binding, else drop (download-only).
   const d = p.device
@@ -347,42 +345,6 @@ export function loadStoredLibrary(raw: unknown): Outcome<MachineProfile[]> {
   }
 }
 
-// ---- custom-tool library load -------------------------------------------------------------------
-
-/** A saved Logo program that appears as a tool in the sidebar (see store/logoTools.ts). The source
- *  is a snapshot — stamped elements are self-contained, never live-linked back to the tool. */
-export interface LogoTool {
-  id: string
-  name: string
-  source: string
-}
-
-function sanitizeTool(raw: unknown): LogoTool | null {
-  if (!isObj(raw)) return null
-  const name = str(raw.name, '').trim()
-  if (!name || typeof raw.source !== 'string') return null
-  return { id: str(raw.id, crypto.randomUUID()), name, source: raw.source }
-}
-
-const toolsMigrations: Record<number, Migrator> = {}
-
-function sanitizeTools(raw: unknown): LogoTool[] {
-  return Array.isArray(raw) ? raw.map(sanitizeTool).filter((t): t is LogoTool => t !== null) : []
-}
-
-export function loadStoredTools(raw: unknown): Outcome<LogoTool[]> {
-  try {
-    if (!isObj(raw)) return { status: 'invalid', message: 'not an object' }
-    const v = num(raw.schemaVersion, 1)
-    if (v > CURRENT_TOOLS_SCHEMA)
-      return { status: 'unsupported', message: `tools schema v${v} (supported: v${CURRENT_TOOLS_SCHEMA})` }
-    const migrated = applyMigrations(raw, v, CURRENT_TOOLS_SCHEMA, toolsMigrations)
-    return { status: 'ok', value: sanitizeTools(migrated.tools) }
-  } catch (e) {
-    return { status: 'invalid', message: String(e) }
-  }
-}
-
 // ---- file (import/export) envelopes -------------------------------------------------------------
 
 export function documentFile(doc: StoredDoc) {
@@ -403,29 +365,11 @@ export function profilesFile(profiles: MachineProfile[]) {
   return { kind: PROFILES_FILE_KIND, schemaVersion: CURRENT_LIBRARY_SCHEMA, profiles }
 }
 
-export function toolsFile(tools: LogoTool[]) {
-  return { kind: TOOLS_FILE_KIND, schemaVersion: CURRENT_TOOLS_SCHEMA, tools }
-}
-
-/** Parse an imported tools file → tool array. Total. */
-export function parseToolsFile(raw: unknown): Outcome<LogoTool[]> {
-  try {
-    if (!isObj(raw) || raw.kind !== TOOLS_FILE_KIND)
-      return { status: 'invalid', message: 'not a Pen Printer tools file' }
-    const v = num(raw.schemaVersion, 1)
-    if (v > CURRENT_TOOLS_SCHEMA) return { status: 'unsupported', message: `tools file schema v${v}` }
-    const migrated = applyMigrations(raw, v, CURRENT_TOOLS_SCHEMA, toolsMigrations)
-    return { status: 'ok', value: sanitizeTools(migrated.tools) }
-  } catch (e) {
-    return { status: 'invalid', message: String(e) }
-  }
-}
-
 /** Parse an imported document file → snapshot + name. Total. */
 export function parseDocumentFile(raw: unknown): Outcome<{ name: string; snapshot: DocSnapshot }> {
   try {
     if (!isObj(raw) || raw.kind !== DOC_FILE_KIND)
-      return { status: 'invalid', message: 'not a Pen Printer document file' }
+      return { status: 'invalid', message: 'not a CtrlPen document file' }
     const v = num(raw.schemaVersion, 1)
     if (v > CURRENT_DOC_SCHEMA)
       return { status: 'unsupported', message: `document file schema v${v}` }
@@ -440,7 +384,7 @@ export function parseDocumentFile(raw: unknown): Outcome<{ name: string; snapsho
 export function parseProfilesFile(raw: unknown): Outcome<MachineProfile[]> {
   try {
     if (!isObj(raw) || raw.kind !== PROFILES_FILE_KIND)
-      return { status: 'invalid', message: 'not a Pen Printer profiles file' }
+      return { status: 'invalid', message: 'not a CtrlPen profiles file' }
     const v = num(raw.schemaVersion, 1)
     if (v > CURRENT_LIBRARY_SCHEMA)
       return { status: 'unsupported', message: `profiles file schema v${v}` }

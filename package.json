@@ -1,10 +1,10 @@
 {
-  "name": "pen-printer",
+  "name": "ctrlpen",
   "private": true,
   "version": "0.0.0",
   "license": "GPL-2.0-only",
   "type": "module",
-  "description": "Browser CAM for a pen-plotter (Prusa MK4 + spring-loaded pen holder)",
+  "description": "Print to a pen plotter from any Windows app",
   "scripts": {
     "build:wasm": "wasm-pack build crate --target web --out-dir pkg",
     "predev": "npm run build:wasm",
@@ -16,14 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@codemirror/autocomplete": "^6.20.3",
-    "@codemirror/commands": "^6.10.4",
-    "@codemirror/language": "^6.12.4",
-    "@codemirror/lint": "^6.9.7",
-    "@codemirror/state": "^6.7.1",
-    "@codemirror/view": "^6.43.6",
     "@fontsource-variable/inter": "^5.2.8",
-    "@lezer/highlight": "^1.2.3",
     "@tibordp/prusalink-bridge": "^0.1.1",
     "fflate": "^0.8.3",
     "konva": "^9.3.16",
@@ -40,7 +33,6 @@
     "@types/react-dom": "^18.3.1",
     "@vite-pwa/assets-generator": "^1.0.2",
     "@vitejs/plugin-react": "^4.3.4",
-    "puppeteer-core": "^25.3.0",
     "tailwindcss": "^4.3.1",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",

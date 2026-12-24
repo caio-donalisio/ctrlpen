@@ -87,7 +87,7 @@ export function sanitizeHandwritingParams(raw: unknown): HandwritingParams {
   }
 }
 
-export function defaultHandwritingParams(text = 'Pen Printer'): HandwritingParams {
+export function defaultHandwritingParams(text = 'CtrlPen'): HandwritingParams {
   return {
     text,
     style: { seed: 1, bias: 2.5 },

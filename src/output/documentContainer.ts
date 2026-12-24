@@ -31,7 +31,7 @@ function remapImageIds(snapshot: DocSnapshot, idMap: Map<string, string>): DocSn
 
 /** Stage a parsed container's contents into the app: write its image blobs to IndexedDB under
  *  freshly minted ids (so imports never clobber another document's blobs) and remap the
- *  elements' blob references. Shared by file import and the share viewer — the caller decides
+ *  elements' blob references. The caller decides
  *  what to do with the staged snapshot (create a document vs. view it). */
 export async function stageContainerImport(parsed: {
   name: string

@@ -82,7 +82,7 @@ function assemblePdf(pageW: number, pageH: number, content: Uint8Array, title: s
   obj(4, `<< /Length ${content.length} /Filter /FlateDecode >>`, content)
   // Literal strings escape \ ( ); the filename is already sanitized, non-ASCII just passes as UTF-8.
   const esc = title.replace(/[\\()]/g, (c) => '\\' + c)
-  obj(5, `<< /Title (${esc}) /Producer (Pen Printer) >>`)
+  obj(5, `<< /Title (${esc}) /Producer (CtrlPen) >>`)
   const xrefAt = offset
   let xref = 'xref\n0 6\n0000000000 65535 f \n'
   for (let i = 1; i <= 5; i++) xref += String(offsets[i]).padStart(10, '0') + ' 00000 n \n'

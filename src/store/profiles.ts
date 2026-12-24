@@ -4,7 +4,7 @@
 //
 // The catalog mostly varies by work area — real machines' published travel: AxiDraw per
 // axidraw.com / EMSL's axidraw_conf.py, iDraw per uunatek.com (EBB-compatible boards → axidraw
-// kind), EleksDraw per the EleksMaker wiki, Prusa beds per prusa3d specs. Motion/servo/feed
+// kind), EleksDraw per the EleksMaker wiki. Motion/servo/feed
 // defaults are the family's, not per-machine — dial in on the hardware.
 import type { AxidrawProfile, GrblProfile, MachineProfile, PrusaProfile } from '../core/types'
 
@@ -12,27 +12,9 @@ const DEFAULT_PENS = [{ id: 0, name: 'Pen 1', color: '#1a1a1a' }]
 
 /** Presets are grouped by kind in the profile picker, under these labels. */
 export const PRESET_GROUP_LABELS: Record<MachineProfile['kind'], string> = {
-  prusa: 'G-code printers',
+  prusa: 'G-code machines',
   axidraw: 'EBB plotters',
   grbl: 'GRBL plotters',
-}
-
-export const PRUSA_MK4: PrusaProfile = {
-  id: 'prusa-mk4',
-  name: 'Prusa MK4',
-  kind: 'prusa',
-  bed: { width: 250, height: 210 },
-  origin: 'bottom-left',
-  feeds: { travel: 9000, draw: 3000 },
-  // Spring-loaded holder: Z down presses the pen; tune `down` for line weight. `down` is full
-  // pressure, `downLight` the lightest touch (pressure lifts toward up). Placeholders — dial in.
-  penZ: { up: 4, down: 0, downLight: 2 },
-  penOffset: { x: 0, y: 0, z: 0 },
-  pens: DEFAULT_PENS,
-  preamble: ['M862.6 P "Input shaper" ; FW feature check', 'G21 ; mm', 'G90 ; absolute', 'G28 ; home'].join('\n'),
-  postamble: ['G0 Z30 ; pen clear', 'G0 X0 Y0 ; park', 'M84 ; motors off'].join('\n'),
-  pause: ['G4 P500', 'M0 {message}'].join('\n'),
-  units: 'mm',
 }
 
 export const GENERIC_A4: PrusaProfile = {
@@ -50,20 +32,6 @@ export const GENERIC_A4: PrusaProfile = {
   pause: ['G4 P500', 'M0 {message}'].join('\n'),
   units: 'mm',
 }
-
-/** A Prusa-family variant off the generic G-code base: the differences are bed size and, for the
- *  MK4 family, the input-shaper preamble (kept only where the firmware supports it). */
-const prusaVariant = (id: string, name: string, width: number, height: number): PrusaProfile => ({
-  ...structuredClone(GENERIC_A4),
-  id,
-  name,
-  bed: { width, height },
-})
-
-const PRUSA_MINI = prusaVariant('prusa-mini', 'Prusa MINI+', 180, 180)
-const PRUSA_MK3S = prusaVariant('prusa-mk3s', 'Prusa MK3S+', 250, 210)
-const PRUSA_CORE_ONE = prusaVariant('prusa-core-one', 'Prusa CORE One', 250, 220)
-const PRUSA_XL = prusaVariant('prusa-xl', 'Prusa XL', 360, 360)
 
 // AxiDraw motion/servo defaults follow saxi's; speeds are conservative for a first pen.
 // `cornering` is junction deviation in mm (lower = truer corners, slower plots).
@@ -138,11 +106,6 @@ export const AX4: GrblProfile = {
 
 /** The preset catalog, ordered as the picker lists it (grouped by kind, this order within). */
 export const PROFILE_PRESETS: MachineProfile[] = [
-  PRUSA_MK4,
-  PRUSA_MK3S,
-  PRUSA_MINI,
-  PRUSA_CORE_ONE,
-  PRUSA_XL,
   GENERIC_A4,
   AXIDRAW_V3,
   AXIDRAW_V3_A3,

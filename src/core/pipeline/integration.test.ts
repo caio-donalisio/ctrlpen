@@ -6,7 +6,7 @@ import '../../elements/shapes'
 import { initWasmForTests } from '../wasm/nodeTestInit'
 import { defaultRectParams } from '../../elements/shapes'
 import { IDENTITY_TRANSFORM, type DocElement, type Geometry, type PrusaProfile, type Stroke } from '../types'
-import { PRUSA_MK4 } from '../../store/profiles'
+import { GENERIC_A4 } from '../../store/profiles'
 import { buildPageGeometry } from './index'
 import { applyEffectsWasm } from '../wasm/effects'
 import { clipToRegion, drawableRegion } from './clip'
@@ -20,7 +20,7 @@ beforeAll(async () => {
 
 function profile(over: Partial<PrusaProfile> = {}): PrusaProfile {
   return {
-    ...structuredClone(PRUSA_MK4),
+    ...structuredClone(GENERIC_A4),
     bed: { width: 100, height: 80 },
     penOffset: { x: 0, y: 0, z: 0 },
     ...over,

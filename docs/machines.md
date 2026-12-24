@@ -18,7 +18,7 @@ Common to all kinds:
 
 ## G-code plotters (`prusa` kind)
 
-Built for a 3D printer with a pen in a spring-loaded holder, but any G-code machine with X/Y motion
+Made for a 3D printer with a pen in a spring-loaded holder, but any G-code machine with X/Y motion
 and a Z axis fits.
 
 - **Pen offset.** The pen sits away from the nozzle; G-code commands the nozzle, so every commanded

@@ -21,11 +21,8 @@ import { isMultiPen } from '../../elements/registry'
 import { drawableRegion } from '../../core/pipeline/clip'
 import { pressureEnabled } from '../../core/types'
 import type { HandwritingParams } from '../../elements/handwriting'
-import type { LogoParams } from '../../elements/logo'
 import type { RasterParams } from '../../elements/raster'
-import type { ModelParams } from '../../elements/model'
 import type { TextParams } from '../../elements/text'
-import type { GenerativeParams } from '../../elements/generative'
 import type { RectParams, EllipseParams, PolygonParams, PathParams } from '../../elements/shapes'
 import { Button, IconButton, Field, SectionTitle, Banner } from '../primitives'
 import { MOD_KEY } from '../shortcuts'
@@ -40,10 +37,7 @@ import {
 import {
   HandwritingInspector,
   TextInspector,
-  GenerativeInspector,
   RasterInspector,
-  ModelInspector,
-  LogoInspector,
 } from './contentInspectors'
 
 /** Shown when 2+ elements are selected: align + group actions. */
@@ -272,15 +266,8 @@ export function ElementSection() {
         <PolygonInspector id={element.id} params={element.params as PolygonParams} />
       )}
       {element.type === 'text' && <TextInspector id={element.id} params={element.params as TextParams} />}
-      {element.type === 'generative' && (
-        <GenerativeInspector id={element.id} params={element.params as GenerativeParams} />
-      )}
       {element.type === 'path' && <PathInspector id={element.id} params={element.params as PathParams} />}
       {element.type === 'raster' && <RasterInspector id={element.id} params={element.params as RasterParams} />}
-      {element.type === 'model' && (
-        <ModelInspector id={element.id} params={element.params as ModelParams} />
-      )}
-      {element.type === 'logo' && <LogoInspector id={element.id} params={element.params as LogoParams} />}
 
       {element.type !== 'path' && (
         <Button

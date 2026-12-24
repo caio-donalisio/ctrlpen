@@ -14,7 +14,7 @@ images/<id>.png      one entry per referenced raster image (stored; PNG is alrea
   "kind": "kurvengefahr/document",
   "schemaVersion": 8,
   "document": {
-    "name": "Showcase",
+    "name": "My page",
     "elements": [ ... ],
     "profile": { ... },
     "selectedIds": [ ... ],
@@ -53,10 +53,8 @@ wrapper differs (stored documents carry their id and timestamps instead of the f
 
 ## Sidecar JSON files
 
-Two device-global libraries export as plain JSON files (not zipped), with the same envelope
+Machine profiles export as a plain JSON file (not zipped), with the same envelope
 pattern and compatibility rules:
 
 - `{"kind": "kurvengefahr/profiles", "schemaVersion": ..., "profiles": [...]}` - saved machine
   profiles (Machine tab).
-- `{"kind": "kurvengefahr/tools", "schemaVersion": ..., "tools": [...]}` - saved Logo tools
-  (Preferences tab); each tool is `{id, name, source}`. Imports merge with fresh ids.

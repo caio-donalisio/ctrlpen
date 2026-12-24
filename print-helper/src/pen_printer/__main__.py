@@ -1,4 +1,4 @@
-"""Wait for prints and open each one in the Pen Printer app."""
+"""Wait for prints and open each one in the CtrlPen app."""
 
 import argparse
 import logging
@@ -54,7 +54,7 @@ def main() -> int:
     try:
         server = make_server(args.home / "app", jobs)
     except OSError as e:
-        log.error("Port %d is in use. Is Pen Printer already running? (%s)", PORT, e)
+        log.error("Port %d is in use. Is CtrlPen already running? (%s)", PORT, e)
         return 1
     threading.Thread(target=server.serve_forever, daemon=True).start()
     clean_jobs(jobs)

@@ -8,24 +8,9 @@ import { installApi } from './api'
 import { printJobId } from './print/inbox'
 import { initPrintTab } from './print/printTab'
 import { offerToOpenTab } from './print/tabHandoff'
-import { parseShareFragment } from './share/link'
 import { Button } from './ui/primitives'
 import '@fontsource-variable/inter/index.css'
 import './index.css'
-
-// A `#s=<hash>.<key>` fragment boots the read-only share viewer instead of the editor. Parsed
-// up front (before any async work can see a mutated URL); the fragment is deliberately KEPT in
-// the address bar while viewing — it never leaves the browser, and keeping it makes reload,
-// bookmark and re-share work for free. It drops naturally on "Edit a copy"'s reload.
-const shareRef = parseShareFragment(location.hash)
-
-// Opening a share link in an already-running tab is just a fragment change — no navigation, no
-// new boot. Reload deliberately: into the viewer when a share fragment arrives, and out of (or
-// between) share views when the viewer's fragment changes. Editor-mode fragment noise stays
-// inert. Autosave makes the editor reload lossless.
-window.addEventListener('hashchange', () => {
-  if (shareRef !== null || parseShareFragment(location.hash) !== null) location.reload()
-})
 
 // Instantiate WASM before the first render. After this resolves, the crate's exported
 // functions are synchronous, so element generation and the canvas stay synchronous.
@@ -33,27 +18,12 @@ const root = createRoot(document.getElementById('root')!)
 
 initWasm().then(
   async () => {
-    if (shareRef !== null) {
-      // Viewer mode: no initDocuments() (nothing may touch the visitor's saved documents or
-      // autosave), no public API. Loaded lazily so the editor boot path doesn't pay for it.
-      const [{ bootViewer }, { ShareViewer }] = await Promise.all([
-        import('./share/viewer'),
-        import('./ui/ShareViewer'),
-      ])
-      void bootViewer(shareRef)
-      root.render(
-        <StrictMode>
-          <ShareViewer />
-        </StrictMode>,
-      )
-      return
-    }
     const print = printJobId(location.search)
     if (print && (await offerToOpenTab(print))) {
       // Browsers let a tab close itself while it has no history. If one refuses, say what happened.
       window.close()
       root.render(
-        <p className="p-6 text-sm text-text">This print opened in your other Pen Printer tab. You can close this one.</p>,
+        <p className="p-6 text-sm text-text">This print opened in your other CtrlPen tab. You can close this one.</p>,
       )
       return
     }
@@ -62,7 +32,7 @@ initWasm().then(
     initPrintTab(location.search)
     // Drop ?print= so a reload doesn't import the same print again.
     if (new URLSearchParams(location.search).has('print')) history.replaceState(null, '', location.pathname)
-    installApi() // the public window.kurvengefahr surface (userscripts, docs/screenshot.mjs)
+    installApi() // the public window.kurvengefahr surface (userscripts)
     root.render(
       <StrictMode>
         <App />
@@ -74,7 +44,7 @@ initWasm().then(
     // theme tokens and the pre-paint dark class apply).
     root.render(
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-bg p-6 text-center text-text">
-        <h1 className="text-lg font-semibold">Pen Printer couldn't start</h1>
+        <h1 className="text-lg font-semibold">CtrlPen couldn't start</h1>
         <p className="max-w-md text-sm text-muted">
           The geometry engine (WebAssembly) failed to load — usually a network hiccup, sometimes a
           very old browser.

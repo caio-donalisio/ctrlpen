@@ -1,4 +1,4 @@
-# Install Pen Printer for this Windows user. Safe to run again to update it.
+# Install CtrlPen for this Windows user. Safe to run again to update it.
 # Needs uv (https://docs.astral.sh/uv/) and a built app: run `npm run build` first.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
@@ -51,7 +51,7 @@ for ($i = 0; $i -lt 40; $i++) {
     Start-Sleep -Milliseconds 500
     try {
         Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 'http://127.0.0.1:8737/' | Out-Null
-        Write-Host 'Pen Printer is installed and waiting for prints.'
+        Write-Host 'CtrlPen is installed and waiting for prints.'
         exit 0
     }
     catch { }

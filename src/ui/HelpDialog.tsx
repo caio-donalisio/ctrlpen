@@ -1,14 +1,13 @@
 // The Help / About dialog: a short description, links to the docs and the source, and the
 // keyboard-shortcut reference (the discoverable home for the bindings that also appear in button
-// tooltips). Opened from the toolbar's help button or the `?` key; state lives in `useUI`. The
-// share viewer shows it too (its help button), minus the editor shortcuts.
+// tooltips). Opened from the toolbar's help button or the `?` key; state lives in `useUI`.
 import { BookOpen } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useUI } from '../store/ui'
 import { Modal } from './primitives'
 import { SHORTCUT_GROUPS } from './shortcuts'
 
-export const REPO_URL = 'https://github.com/caio-donalisio/pen-printer'
+const REPO_URL = 'https://github.com/caio-donalisio/ctrlpen'
 const UPSTREAM_URL = 'https://github.com/tibordp/kurvengefahr'
 const DOCS_URL = `${REPO_URL}/tree/main/docs`
 
@@ -47,20 +46,19 @@ function LinkButton({ href, children }: { href: string; children: ReactNode }) {
   )
 }
 
-/** `shortcuts` hides the keyboard reference where it doesn't apply (the read-only share viewer). */
-export function HelpDialog({ shortcuts = true }: { shortcuts?: boolean }) {
+export function HelpDialog() {
   const open = useUI((s) => s.helpOpen)
   const setHelpOpen = useUI((s) => s.setHelpOpen)
   if (!open) return null
 
   return (
-    <Modal title="About Pen Printer" onClose={() => setHelpOpen(false)}>
+    <Modal title="About CtrlPen" onClose={() => setHelpOpen(false)}>
       <p className="text-sm leading-relaxed text-text">
         Print to your pen plotter from any Windows app, or draw a page here and plot it. Your
-        documents stay on this computer unless you share a link.
+        documents stay on this computer.
       </p>
       <p className="mt-2 text-sm leading-relaxed text-muted">
-        Pen Printer is a modified version of{' '}
+        CtrlPen is a modified version of{' '}
         <a href={UPSTREAM_URL} target="_blank" rel="noopener noreferrer" className="text-accent-text underline">
           Kurvengefahr
         </a>{' '}
@@ -79,34 +77,30 @@ export function HelpDialog({ shortcuts = true }: { shortcuts?: boolean }) {
         </LinkButton>
       </div>
 
-      {shortcuts && (
-        <>
-          <h3 className="mb-2 mt-6 text-2xs font-semibold uppercase tracking-wider text-muted">
-            Keyboard shortcuts
-          </h3>
-          <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-            {SHORTCUT_GROUPS.map((group) => (
-              <section key={group.title}>
-                <h4 className="mb-1.5 text-2xs font-semibold uppercase tracking-wider text-faint">
-                  {group.title}
-                </h4>
-                <dl className="flex flex-col gap-1">
-                  {group.items.map((item) => (
-                    <div key={item.label} className="flex items-center justify-between gap-3">
-                      <dt className="text-xs text-muted">{item.label}</dt>
-                      <dd className="flex shrink-0 items-center gap-1">
-                        {item.keys.map((k, i) => (
-                          <Kbd key={i}>{k}</Kbd>
-                        ))}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            ))}
-          </div>
-        </>
-      )}
+      <h3 className="mb-2 mt-6 text-2xs font-semibold uppercase tracking-wider text-muted">
+        Keyboard shortcuts
+      </h3>
+      <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+        {SHORTCUT_GROUPS.map((group) => (
+          <section key={group.title}>
+            <h4 className="mb-1.5 text-2xs font-semibold uppercase tracking-wider text-faint">
+              {group.title}
+            </h4>
+            <dl className="flex flex-col gap-1">
+              {group.items.map((item) => (
+                <div key={item.label} className="flex items-center justify-between gap-3">
+                  <dt className="text-xs text-muted">{item.label}</dt>
+                  <dd className="flex shrink-0 items-center gap-1">
+                    {item.keys.map((k, i) => (
+                      <Kbd key={i}>{k}</Kbd>
+                    ))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
     </Modal>
   )
 }
