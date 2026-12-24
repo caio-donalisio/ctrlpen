@@ -29,7 +29,7 @@ job, never silently moved.
 
 ## The fiducial
 
-The fiducial tool (`X`) places a registration point. A job begins by traveling there and pausing
+Documents made elsewhere can carry a registration point; new ones can't be placed here. A job begins by traveling there and pausing
 with the pen up, so you can line the paper up against a known point before the first stroke -
 essential for plotting onto pre-printed stock or adding a second layer. It is a document
 property, not an element: it makes motion but no mark.

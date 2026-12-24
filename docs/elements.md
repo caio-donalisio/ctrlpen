@@ -16,8 +16,7 @@ shape with a single continuous line: it follows the concentric contours, weaves 
 out through every lobe, and closes into one loop, so the pen never lifts inside the shape. A pen lays down lines, not areas, so hatching *is* how a
 plotter fills.
 
-**Paths** come from the pen tool (click for corners, click-drag for curve handles), the freehand
-tool, or any import. Corner and smooth nodes mix freely on one path, and everything is
+**Paths** come from prints and imports. Corner and smooth nodes mix freely on one path, and everything is
 node-editable in place - see [editing paths](editor.md#editing-paths). A path with closed
 contours gets the same Fill section as a shape.
 
@@ -27,8 +26,7 @@ editable path.
 **Combine** merges selections into one multi-contour compound path (even-odd: enclosed regions
 become holes); **Break apart** undoes that. **Weld** joins open contours that share endpoints
 into continuous lines - useful before plotting hand-drawn or imported linework so the pen lifts
-less. **Flood fill** (the `B` tool) clicks any region enclosed by visible strokes and creates a
-hatch-filled path of exactly that region, holes included.
+less.
 
 ## Text
 

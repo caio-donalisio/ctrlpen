@@ -11,7 +11,9 @@ import { useLibrary } from '../store/library'
 import { findBuiltinProfile } from '../store/profiles'
 import type { DocSnapshot } from '../store/persistence/schema'
 import { useToast } from '../store/toast'
+import { useFills } from '../store/fills'
 import type { PrintedJob } from './autoPlot'
+import { restyleFills } from './fills'
 import { FIT_SLACK_MM, isTooLarge, needsTurn, rememberPaper, type NextPage, type PageSize } from './paper'
 
 interface PrintJob {
@@ -89,6 +91,7 @@ export async function openPrintJob(search: string): Promise<PrintedJob | null> {
     const of = pages.length
     for (const [i, { page, parsed }] of [...pages.entries()].reverse()) {
       const { name, snapshot } = await stageContainerImport(parsed)
+      snapshot.elements = restyleFills(snapshot.elements, useFills.getState().style)
       useDocuments.getState().loadImported(name, { ...fitPageToBed(snapshot, page, profile), profile })
       const docId = useDocuments.getState().activeId
       rememberPaper(docId, page, next)

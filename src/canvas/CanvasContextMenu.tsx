@@ -13,7 +13,6 @@ import {
   ClipboardPaste,
   Scissors,
   Trash2,
-  Crosshair,
   MousePointer2,
   Check,
   X,
@@ -194,10 +193,6 @@ export function CanvasContextMenu({ menu, onClose }: { menu: CanvasMenuState; on
       <MenuItem onClick={() => void pasteFromClipboard()}>
         <ClipboardPaste size={15} /> Paste
         {shortcut(`${MOD_KEY}V`)}
-      </MenuItem>
-      <MenuSeparator />
-      <MenuItem onClick={() => d().setFiducial({ x: menu.page.x, y: menu.page.y })}>
-        <Crosshair size={15} /> {fiducial ? 'Move fiducial here' : 'Place fiducial here'}
       </MenuItem>
       {fiducial && (
         <MenuItem danger onClick={() => d().setFiducial(null)}>

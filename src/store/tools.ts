@@ -1,20 +1,9 @@
-// The active drawing tool (a transient UI concern, like viewport). `select` is the default
-// arrow/transform tool; the others put the canvas into a create-on-drag/click mode (see
-// canvas/DrawingLayer.tsx). Tools auto-return to `select` after committing a shape (the pen
-// continues until the path is finished).
+// What a click on the page does (a transient UI concern, like viewport): `select` is the default
+// arrow; `text` places a text and goes back to `select`.
 import { create } from 'zustand'
 import { usePreview } from './preview'
 
-export type Tool =
-  | 'select'
-  | 'text'
-  | 'rect'
-  | 'ellipse'
-  | 'polygon'
-  | 'pen'
-  | 'freehand'
-  | 'fill'
-  | 'fiducial'
+export type Tool = 'select' | 'text'
 
 interface ToolsStore {
   tool: Tool

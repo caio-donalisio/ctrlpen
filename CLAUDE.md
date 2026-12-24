@@ -115,9 +115,8 @@ Run through this before every commit:
 - **Effects are non-destructive and NOT geometry params** — they apply in Rust in local space, the
   pre-effect source stays editable (ghost outline when selected), and editing them never
   regenerates.
-- **Tool ≠ type**: pen and freehand both create `path` (corner node = zero-length handles, so
-  polyline and Bézier share one type; a "line tool" is just two pen clicks). Polygon covers stars
-  via a flag. Resize bakes scale into params via the registry `applyScale` hook (types without it,
+- **One `path` type** holds polylines and Béziers (a corner node has zero-length handles). Polygon
+  covers stars via a flag. Resize bakes scale into params via the registry `applyScale` hook (types without it,
   like text, keep scale in the transform).
 - **Snapping is grid-only** (Alt bypasses) — object/point snapping was removed by request. No
   z-ordering anywhere: strokes have no fill, paint order is invisible, and the optimizer reorders

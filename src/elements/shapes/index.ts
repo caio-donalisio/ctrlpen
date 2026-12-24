@@ -17,4 +17,12 @@ export {
   type PathNode,
   type Contour,
 } from './path'
-export { defaultHatch, type Hatch, type HatchPattern } from './hatch'
+export {
+  defaultHatch,
+  rectFill,
+  sanitizeHatch,
+  HATCH_PATTERNS,
+  MIN_SPACING_MM,
+  type Hatch,
+  type HatchPattern,
+} from './hatch'

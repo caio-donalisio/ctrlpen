@@ -1,7 +1,105 @@
-// Fill (hatch) controls shared by all closed shapes.
-import { SectionTitle, Field, controlClass } from '../primitives'
+// Fill (hatch) controls: the pattern palette, the editor for one shape, and the one for the whole page.
+import { Button, SectionTitle, Field, controlClass } from '../primitives'
 import { Num, SliderNum } from './controls'
-import type { Hatch, HatchPattern } from '../../elements/shapes'
+import { HATCH_PATTERNS, rectFill, type Hatch, type HatchPattern } from '../../elements/shapes'
+import { MAX_DARKNESS, MIN_DARKNESS, useFills } from '../../store/fills'
+import { DEFAULT_FILL } from '../../print/fills'
+
+const NAMES: Record<HatchPattern, string> = {
+  none: 'No fill',
+  lines: 'Lines',
+  cross: 'Cross-hatch',
+  grid: 'Grid',
+  concentric: 'Concentric',
+  fermat: 'Fermat spiral',
+  hilbert: 'Hilbert curve',
+  gradient: 'Gradient hatch',
+  scribble: 'Scribble',
+  stipple: 'Dots',
+  voronoi: 'Voronoi',
+  truchet: 'Truchet tiles',
+  spiral: 'Spiral',
+  maze: 'Maze',
+}
+
+const SWATCH_MM = 12
+const swatches = new Map<HatchPattern, string>()
+
+/** The pattern as the plotter would draw it in a small square, as an SVG path. */
+function swatch(pattern: HatchPattern): string {
+  let d = swatches.get(pattern)
+  if (d === undefined) {
+    const [w, h] = [SWATCH_MM, SWATCH_MM]
+    const square = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }, { x: 0, y: 0 }]
+    d = rectFill(w, h, square, { pattern, spacing: 1.6, angle: 45, stroke: false })
+      .map((s) => 'M' + s.points.map((p) => `${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join('L'))
+      .join('')
+    swatches.set(pattern, d)
+  }
+  return d
+}
+
+const hasAngle = (p: HatchPattern) => p === 'lines' || p === 'cross'
+
+function PatternPalette({
+  value,
+  onChange,
+  patterns,
+}: {
+  value: HatchPattern
+  onChange: (p: HatchPattern) => void
+  patterns: HatchPattern[]
+}) {
+  return (
+    <div className="mb-2">
+      <div role="radiogroup" aria-label="Fill pattern" className="grid grid-cols-7 gap-1">
+        {patterns.map((p) => (
+          <button
+            key={p}
+            role="radio"
+            data-ui="swatch"
+            aria-checked={value === p}
+            aria-label={NAMES[p]}
+            title={NAMES[p]}
+            onClick={() => onChange(p)}
+            className="aspect-square cursor-pointer p-1"
+          >
+            <svg viewBox={`0 0 ${SWATCH_MM} ${SWATCH_MM}`} className="block h-full w-full" aria-hidden>
+              <path d={swatch(p)} fill="none" stroke="#000" strokeWidth="0.45" strokeLinecap="round" />
+              {p === 'none' && <rect x="0.3" y="0.3" width="11.4" height="11.4" fill="none" stroke="#000" strokeWidth="0.45" />}
+            </svg>
+          </button>
+        ))}
+      </div>
+      <p className="mt-1 text-xs">{NAMES[value]}</p>
+    </div>
+  )
+}
+
+/** Every filled area of the page at once, and of the prints to come. */
+export function PageFills() {
+  const { style, change } = useFills()
+  return (
+    <>
+      <PatternPalette value={style.pattern} patterns={HATCH_PATTERNS} onChange={(pattern) => change({ pattern })} />
+      {style.pattern !== 'none' && (
+        <>
+          <SliderNum label="Darkness (%)" title="How close the lines are. Dark areas stay closer than light ones."
+            min={MIN_DARKNESS} max={MAX_DARKNESS} step={5} int hardMax value={style.darkness}
+            onChange={(darkness) => change({ darkness })} />
+          {hasAngle(style.pattern) && (
+            <Num label="Angle (°)" value={style.angle} step={5} onChange={(angle) => change({ angle })} />
+          )}
+          <Field label="Outline" title="Also draw the edge of areas that were printed without one.">
+            <input type="checkbox" checked={style.outline} onChange={(e) => change({ outline: e.target.checked })} />
+          </Field>
+        </>
+      )}
+      <p className="my-2 text-xs">Changes every filled area on this page and in the next prints.</p>
+      <Button onClick={() => change(DEFAULT_FILL)}>Back to default</Button>
+    </>
+  )
+}
 
 /** The three valid stroke/fill combinations (never both off → no marks). */
 type FillStyle = 'stroke' | 'both' | 'fill'
@@ -11,7 +109,9 @@ const fillStyle = (h: Hatch): FillStyle =>
 /** Fill (hatch) controls shared by all closed shapes. Style picks stroke / stroke+fill / fill;
  *  "neither" is unrepresentable. */
 export function HatchControls({ hatch, onChange }: { hatch: Hatch; onChange: (h: Hatch) => void }) {
-  const set = (patch: Partial<Hatch>) => onChange({ ...hatch, ...patch })
+  const set = (patch: Partial<Hatch>) => 
+    // Edited by hand: this is now how the area is meant to be.
+    onChange({ ...hatch, original: undefined, ...patch })
   const style = fillStyle(hatch)
   const setStyle = (s: FillStyle) => {
     if (s === 'stroke') return set({ stroke: true, pattern: 'none' })
@@ -30,31 +130,15 @@ export function HatchControls({ hatch, onChange }: { hatch: Hatch; onChange: (h:
       </Field>
       {style !== 'stroke' && (
         <>
-          <Field label="Pattern">
-            <select
-              className={controlClass}
-              value={hatch.pattern}
-              onChange={(e) => set({ pattern: e.target.value as HatchPattern })}
-            >
-              <option value="lines">Lines</option>
-              <option value="cross">Cross-hatch</option>
-              <option value="grid">Grid</option>
-              <option value="concentric">Concentric</option>
-              <option value="fermat">Fermat spiral</option>
-              <option value="hilbert">Hilbert curve</option>
-              <option value="gradient">Gradient hatch</option>
-              <option value="scribble">Scribble</option>
-              <option value="stipple">Stipple (dots)</option>
-              <option value="voronoi">Voronoi</option>
-              <option value="truchet">Truchet tiles</option>
-              <option value="spiral">Spiral</option>
-              <option value="maze">Maze</option>
-            </select>
-          </Field>
+          <PatternPalette
+            value={hatch.pattern}
+            patterns={HATCH_PATTERNS.filter((p) => p !== 'none')}
+            onChange={(pattern) => set({ pattern })}
+          />
           {/* min matches sanitizeHatch's floor; the max is soft — type a larger spacing freely. */}
           <SliderNum label="Density (mm)" min={0.3} max={10} step={0.1} value={hatch.spacing}
             onChange={(v) => set({ spacing: v })} />
-          {(hatch.pattern === 'lines' || hatch.pattern === 'cross') && (
+          {hasAngle(hatch.pattern) && (
             <Num label="Angle (°)" value={hatch.angle} step={5} onChange={(v) => set({ angle: v })} />
           )}
         </>

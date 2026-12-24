@@ -17,23 +17,8 @@ survives a page reload.
 
 ## Tools
 
-Each tool is one key (hover any button for its shortcut; press `?` for the full reference):
-
-| Key | Tool |
-| --- | --- |
-| `V` | Select |
-| `R` | Rectangle |
-| `O` | Ellipse |
-| `N` | Polygon / star |
-| `P` | Pen (Bézier) |
-| `F` | Freehand |
-| `B` | Flood fill |
-| `Y` | Text |
-| `X` | Fiducial (registration point) |
-
-A straight line is the pen tool with two clicks; a star is a polygon with the inspector's Star
-toggle. Flood fill clicks any enclosed region - every visible stroke acts as a boundary - and
-turns the area into a regular hatch-filled path.
+The toolbar has three: **Select** (`V`), **Text** (`Y`, then click the page), and **Import** for an
+image, SVG, or DXF file. To draw something new, use a drawing program and print or import it.
 
 ## Selecting and arranging
 
@@ -58,6 +43,11 @@ weight), dash pattern, the [effect stack](effects.md), and the exact transform; 
 the selected type's own controls - text and font settings, tracing method, and
 so on, covered per type in [elements](elements.md). With several elements selected it also offers
 alignment, boolean operations, and combine/weld - see [paths](elements.md#shapes-and-paths).
+
+**Fill options** changes every filled area of the page at once - pattern, darkness, angle, outline -
+and is remembered for the next prints. Dark areas stay denser than light ones. To change a single
+area, select it and use its own Fill section. Photos have their own drawing methods, shown when one
+is selected.
 
 Above the selection sit the plotter's profile, its connection and automatic plotting. **Plotter
 settings**, at the bottom, unfolds the rest of the machine profile ([machines](machines.md)).
@@ -91,7 +81,7 @@ offers Web Serial.
 Touch stands in for the mouse and keyboard like this:
 
 - Long-press an element or the empty page for the context menu - duplicate, copy, cut, paste,
-  delete, flip, group, pen assignment, and the fiducial. Right-click does the same with a mouse.
+  delete, flip, group, pen assignment. Right-click does the same with a mouse.
 - Two fingers pan; pinch zooms.
 - Editing a path: tap a node to select it, drag to move it, double-tap to switch it between
   corner and smooth, and tap a segment midpoint to insert a node. Long-press a node or a midpoint

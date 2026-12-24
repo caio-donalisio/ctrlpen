@@ -28,8 +28,8 @@ pub fn contours(grid: &Grid, p: &Params) -> Vec<Stroke> {
 /// Trace a binary mask's region boundaries as closed vector loops: directed-edge walk (outer rings +
 /// holes, interior on the right) → elastic smoothing → RDP decimation. Lattice corner `(x, y)` maps
 /// to mm `(x·sx, y·sy)`; `simplify_tol` (mm) drives smoothing + decimation; `min_area` despeckles
-/// loops under that many cells². Shared by outline tracing (ink mask) and flood fill (region mask).
-pub(crate) fn trace_mask(
+/// loops under that many cells². Used by outline tracing (ink mask).
+fn trace_mask(
     mask: &[bool],
     w: usize,
     h: usize,

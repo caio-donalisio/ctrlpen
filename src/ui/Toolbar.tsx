@@ -14,10 +14,12 @@ import {
   Maximize,
   Focus,
   MousePointer2,
+  Image as ImageIcon,
 } from 'lucide-react'
 import { useDoc } from '../store/document'
 import { usePreview } from '../store/preview'
 import { useTools } from '../store/tools'
+import { importContentFile } from '../canvas/importImage'
 import { useUI } from '../store/ui'
 import { useHistory, undo, redo } from '../store/history'
 import { regenerateAll, needsManualRegen } from '../core/generation'
@@ -34,7 +36,7 @@ import { usePlotSession } from '../store/plotSession'
 import { toast } from '../store/toast'
 import { SerialPlotCluster } from './PlotHUD'
 import { Button, IconButton, Menu, MenuItem, MenuSeparator } from './primitives'
-import { MOD_KEY } from './shortcuts'
+import { MOD_KEY, TOOLS } from './shortcuts'
 import { DocumentMenu } from './DocumentMenu'
 import { useCommandPalette } from '../store/commandPalette'
 import { useViewport } from '../store/viewport'
@@ -58,6 +60,7 @@ export function Toolbar() {
   const elements = useDoc((s) => s.elements)
   const hasSelection = useDoc((s) => s.selectedIds.length > 0)
   const previewActive = usePreview((s) => s.active)
+  const tool = useTools((s) => s.tool)
   const toggleInspector = useUI((s) => s.toggleInspector)
   const toggleHelp = useUI((s) => s.toggleHelp)
   const canUndo = useHistory((s) => s.past.length > 0)
@@ -165,6 +168,28 @@ export function Toolbar() {
       </IconButton>
 
       <DocumentMenu />
+      <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
+
+      {/* What a click on the page does, and bringing files in */}
+      {TOOLS.map(({ tool: t, icon: Icon, label, key }) => (
+        <IconButton
+          key={t}
+          data-ui="tool"
+          onClick={() => useTools.getState().setTool(t)}
+          title={`${label} (${key})`}
+          aria-label={label}
+          aria-pressed={tool === t}
+        >
+          <Icon size={17} />
+        </IconButton>
+      ))}
+      <IconButton
+        onClick={() => void importContentFile()}
+        title="Import file (image, SVG, or DXF)"
+        aria-label="Import file (image, SVG, or DXF)"
+      >
+        <ImageIcon size={17} />
+      </IconButton>
       <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
 
       {/* Undo / redo */}

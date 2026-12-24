@@ -1,8 +1,11 @@
-// Grid snapping for the canvas (view-coupled, like the drawing interaction). Snaps a page-mm point
-// to the grid when grid-snap is on; Alt bypasses. (Object/point snapping was removed — the pen's
-// snap-to-start close behaviour lives in drawing.ts, independent of this.)
+// Grid snapping for the canvas (view-coupled). Snaps a page-mm point to the grid when grid-snap is
+// on; Alt bypasses.
 import { useSnap } from '../store/snap'
-import type { Pt } from './drawing'
+
+export interface Pt {
+  x: number
+  y: number
+}
 
 export function snap(p: Pt, bypass = false): Pt {
   const s = useSnap.getState()

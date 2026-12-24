@@ -6,7 +6,6 @@
 //!   - `tessellate_rect/ellipse/path`, `hatch`, `concentric`, `simplify_polyline`, `split_cubic`
 //!     — vector shapes, multi-contour paths, even-odd hatch fills, and path-edit helpers.
 //!   - `boolean` — polygon booleans (union/intersect/difference/xor) for combining shapes.
-//!   - `flood_fill` — paint-bucket: strokes as boundaries → the enclosed region's closed rings.
 //!   - `import_svg` — parse an SVG (usvg) → occluded multi-contour geometry.
 //!   - `vectorize_image` — raster → strokes (outline/hatch/TSP/flow/spiral/…).
 //!   - `clip` — split strokes to the reachable rectangle.
@@ -19,7 +18,6 @@ mod cleanup;
 mod clip;
 mod dxf;
 mod effects;
-mod fill;
 mod geom;
 mod hatch;
 mod plan;
@@ -96,7 +94,7 @@ pub fn text(params: &str) -> GeometryBuffers {
     GeometryBuffers::from_strokes(&text::text(params))
 }
 
-/// Ramer–Douglas–Peucker simplification of a flat `[x0,y0,…]` polyline (for freehand capture).
+/// Ramer–Douglas–Peucker simplification of a flat `[x0,y0,…]` polyline.
 #[wasm_bindgen]
 pub fn simplify_polyline(xy: &[f32], tol: f32) -> Vec<f32> {
     shapes::simplify(xy, tol)
@@ -166,35 +164,6 @@ pub fn boolean(
         subj_starts,
         clip_xy,
         clip_starts,
-    ))
-}
-
-/// Flood fill from a seed point (page mm): the given strokes (flat xy + CSR `offsets`, point
-/// units), each `stroke_width` mm thick, act as boundaries; the page rect `[0,0]..[page_w,page_h]`
-/// bounds the fill. Returns the enclosed region's boundary as closed rings (outer + holes) that a
-/// path element adopts as its even-odd contours; empty if the seed lands on a stroke or off the
-/// page. `res` is the fill grid's cell size (mm).
-#[wasm_bindgen]
-#[allow(clippy::too_many_arguments)] // the flat CSR boundary (serde.ts) is positional by design
-pub fn flood_fill(
-    xy: &[f32],
-    offsets: &[u32],
-    seed_x: f32,
-    seed_y: f32,
-    stroke_width: f32,
-    page_w: f32,
-    page_h: f32,
-    res: f32,
-) -> GeometryBuffers {
-    GeometryBuffers::from_strokes(&fill::flood(
-        xy,
-        offsets,
-        seed_x,
-        seed_y,
-        stroke_width,
-        page_w,
-        page_h,
-        res,
     ))
 }
 

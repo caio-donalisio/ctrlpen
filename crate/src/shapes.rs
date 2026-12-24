@@ -1,5 +1,5 @@
 //! Tessellation of vector primitives (rectangle, ellipse, cubic-Bézier path) into millimetre
-//! polyline `Stroke`s, plus Ramer–Douglas–Peucker simplification for freehand capture. Output is in
+//! polyline `Stroke`s, plus Ramer–Douglas–Peucker simplification. Output is in
 //! the element's local space; place→clip→optimize→emit does the rest. Pure scalar Rust.
 
 use crate::geom::{Point, Stroke};
@@ -205,7 +205,7 @@ pub fn split_cubic(a: P, a_hout: P, b_hin: P, b: P, t: f32) -> [f32; 10] {
 }
 
 /// Ramer–Douglas–Peucker on a flat `[x0,y0,x1,y1,…]` polyline; returns the kept points, flat.
-/// Used to reduce a dense freehand capture before it becomes a `path`.
+/// Used to thin out a path's points.
 pub fn simplify(xy: &[f32], tol: f32) -> Vec<f32> {
     let n = xy.len() / 2;
     if n < 3 {

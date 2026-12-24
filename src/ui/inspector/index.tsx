@@ -1,10 +1,12 @@
 // The one panel beside the page, ordered by how often each part is used: the plotter and its
-// connection, what is on the page, then the settings made once per machine (folded). Pure view over
+// connection, what is on the page, then fills and the settings made once per machine
+// (folded). Pure view over
 // the store. On narrow viewports it is a slide-over drawer (see `useUI`); on desktop it is docked.
 import { X } from 'lucide-react'
 import { useUI } from '../../store/ui'
 import { Disclosure, IconButton, cx } from '../primitives'
 import { ElementsTree } from '../ElementsTree'
+import { PageFills } from './hatch'
 import { ElementSection, FiducialSection } from './elementSection'
 import { PlotterSection, PlotterSettings } from './machineSection'
 import { PrintingSection } from './printingSection'
@@ -38,6 +40,9 @@ export function Inspector() {
         <FiducialSection />
       </div>
       <div className={groupClass}>
+        <Disclosure label="Fill options">
+          <PageFills />
+        </Disclosure>
         <Disclosure label="Plotter settings">
           <PlotterSettings />
         </Disclosure>

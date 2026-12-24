@@ -23,22 +23,13 @@ import { ElementNode } from './ElementNode'
 import { ContainerNode } from './ContainerNode'
 import { CanvasContextMenu, type CanvasMenuState } from './CanvasContextMenu'
 import { PreviewLayer } from './PreviewLayer'
-import { DrawingPreview } from './DrawingPreview'
 import { NodeEditLayer, NODE_ANCHOR, NODE_MIDPOINT } from './NodeEditLayer'
 import { GhostLayer } from './GhostLayer'
 import { FiducialLayer } from './FiducialLayer'
 import { SnapGrid } from './SnapLayer'
 import { useSnap } from '../store/snap'
-import {
-  drawPointerDown,
-  drawPointerMove,
-  drawPointerUp,
-  drawDblClick,
-  drawKey,
-  cancelDraft,
-  finishPenPath,
-  type Pt,
-} from './drawing'
+import { placeText } from './placeText'
+import type { Pt } from './snap'
 import { place, localToPage, effectiveTransform } from '../core/pipeline/place'
 import { elementLocalGeometry } from '../core/pipeline/clipGeometry'
 import { generateLocal, isContainer } from '../elements/registry'
@@ -74,7 +65,7 @@ export function Canvas() {
   const transformPathId = useDoc((s) => s.transformPathId)
   const previewActive = usePreview((s) => s.active)
   const tool = useTools((s) => s.tool)
-  const drawing = tool !== 'select' && !previewActive
+  const placing = tool !== 'select' && !previewActive
 
   const scale = useViewport((s) => s.scale)
   const vx = useViewport((s) => s.x)
@@ -206,7 +197,7 @@ export function Canvas() {
     selectedIds.length === 1 && elements.find((e) => e.id === selectedIds[0])?.type === 'path'
   const nodeEditing = solePath && transformPathId !== selectedIds[0]
   const showTransformer =
-    selectedIds.length > 0 && !previewActive && !drawing && !nodeEditing
+    selectedIds.length > 0 && !previewActive && !placing && !nodeEditing
 
   useEffect(() => {
     const tr = trRef.current
@@ -226,19 +217,16 @@ export function Canvas() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
-      if (drawKey(e)) e.preventDefault()
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      useTools.getState().setTool('select')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   // Switching tools mid-draft abandons the draft.
-  useEffect(() => {
-    cancelDraft()
-  }, [tool])
-
-  // Finalize an in-progress drag even if the pointer is released outside the stage (e.g. freehand),
-  // and keep the pointer/pinch bookkeeping clean when a release/cancel misses the stage.
+  // Keep the pointer/pinch bookkeeping clean when a release/cancel misses the stage.
   useEffect(() => {
     const cancelLongPress = () => {
       const lp = longPress.current
@@ -250,7 +238,6 @@ export function Canvas() {
       if (pointers.current.size < 2) pinch.current = null
       cancelLongPress()
       longPress.current.touchDown = false
-      drawPointerUp()
     }
     // Long-press slop lives at window level: once Konva starts dragging a node it stops routing
     // pointermove through the stage, so a stage-level check would never see the finger move.
@@ -343,14 +330,7 @@ export function Canvas() {
   // node or on the background. Shared by right-click and touch long-press; the element's own
   // mousedown/touchstart has already resolved selection, so we just read it.
   const openMenu = (hit: Konva.Node, clientX: number, clientY: number) => {
-    // Mid-pen-path, right-click / long-press finishes it open (no extra node) — the only way to
-    // get a two-node curved segment. (The right-click's pointerdown is already ignored, so no
-    // node was added.)
-    if (drawing) {
-      finishPenPath()
-      return
-    }
-    if (previewActive) return
+    if (placing || previewActive) return
     const stage = hit.getStage()
     // A path's control point or segment midpoint (NodeEditLayer): the menu acts on that node —
     // select it if it isn't already (the mousedown/touchstart normally has) — or offers to insert on
@@ -432,7 +412,6 @@ export function Canvas() {
       pan.current.active = false
       marqueeStart.current = null
       setMarquee(null)
-      cancelDraft()
       beginPinch()
       return
     }
@@ -443,9 +422,9 @@ export function Canvas() {
       e.evt.preventDefault()
       return
     }
-    if (drawing && e.evt.button === 0) {
+    if (placing && e.evt.button === 0) {
       const p = pointerMM(e.target.getStage())
-      if (p) drawPointerDown(p, { scale: useViewport.getState().scale, alt: e.evt.altKey })
+      if (p) placeText(p, e.evt.altKey)
       return
     }
     // Empty canvas (stage or bed) → start a marquee selection (resolved on mouse-up).
@@ -487,10 +466,6 @@ export function Canvas() {
     const p = pointerMM(stage)
     if (!p) return
     setCursor(p.x, p.y, p.x >= 0 && p.x <= bed.width && p.y >= 0 && p.y <= bed.height)
-    if (drawing) {
-      drawPointerMove(p, { scale, shift: e.evt.shiftKey, alt: e.evt.altKey })
-      return
-    }
     if (marqueeStart.current) {
       setMarquee({ a: marqueeStart.current, b: p })
       return
@@ -527,10 +502,6 @@ export function Canvas() {
       return
     }
     pan.current.active = false
-    if (drawing) {
-      drawPointerUp()
-      return
-    }
     const start = marqueeStart.current
     if (start && marquee) {
       const x0 = Math.min(marquee.a.x, marquee.b.x)
@@ -633,8 +604,6 @@ export function Canvas() {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onContextMenu={onContextMenu}
-        onDblClick={() => drawing && drawDblClick(6 / scale)}
-        onDblTap={() => drawing && drawDblClick(6 / scale)}
         onMouseLeave={() => {
           endPan()
           clearCursor()
@@ -670,7 +639,7 @@ export function Canvas() {
           ))}
           {elements.map((el) => {
             if (el.hidden) return null // hidden = no marks (a hidden clip mask still clips, inside its container)
-            const interactive = !previewActive && !spaceHeld && !drawing
+            const interactive = !previewActive && !spaceHeld && !placing
             // Container members aren't drawn at the top level — only via their container's composed
             // geometry. A *selected* member renders raw at its effective page transform, so you can
             // see and edit it in context (the container chain is composed in).
@@ -691,12 +660,11 @@ export function Canvas() {
             return <ElementNode key={el.id} element={el} pxPerMm={scale} interactive={interactive} />
           })}
           {previewActive && <PreviewLayer pxPerMm={scale} />}
-          {drawing && <DrawingPreview pxPerMm={scale} />}
-          {!previewActive && !drawing && <GhostLayer />}
-          {!previewActive && !drawing && <NodeEditLayer pxPerMm={scale} />}
-          {!previewActive && !drawing && <HoverHighlight pxPerMm={scale} />}
-          {!previewActive && !drawing && <KeyHighlight pxPerMm={scale} />}
-          <FiducialLayer pxPerMm={scale} interactive={!previewActive && !spaceHeld && !drawing} />
+          {!previewActive && !placing && <GhostLayer />}
+          {!previewActive && !placing && <NodeEditLayer pxPerMm={scale} />}
+          {!previewActive && !placing && <HoverHighlight pxPerMm={scale} />}
+          {!previewActive && !placing && <KeyHighlight pxPerMm={scale} />}
+          <FiducialLayer pxPerMm={scale} interactive={!previewActive && !spaceHeld && !placing} />
           {marquee && (
             <Rect
               x={Math.min(marquee.a.x, marquee.b.x)}

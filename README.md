@@ -12,7 +12,7 @@ from Word, a browser, or any other app, and the page is drawn in ink.
   sheet between pages.
 - **Made for real paper.** Trace the outline of the sheet with the pen raised to check its
   position, see where the pen is while it draws, pause, and resume a plot that was cut short.
-- **Draw your own pages.** Text, shapes, freehand, SVG and DXF files, and photos in
+- **Draw your own pages.** Text, SVG and DXF files, and photos in
   ten line styles, with hatch fills and effects.
 
 Plots live over USB on GRBL 0.9 or 1.1 and AxiDraw-style machines, in Edge or Chrome. For anything

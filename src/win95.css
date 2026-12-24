@@ -60,7 +60,6 @@ body {
 }
 /* Bars and panels */
 header[role='toolbar'],
-nav[aria-label='Tools'],
 aside {
   border: 0;
   box-shadow: inset 1px 1px #fff, inset -1px -1px #808080;
@@ -186,6 +185,16 @@ input[type='range']::-webkit-slider-thumb {
   border: 0;
   background: #fff;
   box-shadow: var(--sunken);
+}
+
+/* The pattern palette, as in Paint */
+[data-ui='swatch'] {
+  background: #fff;
+  box-shadow: var(--sunken);
+}
+[data-ui='swatch'][aria-checked='true'] {
+  outline: 2px solid #000080;
+  outline-offset: 1px;
 }
 
 /* Blocks marching along: the copy dialog's progress bar */

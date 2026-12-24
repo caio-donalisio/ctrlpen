@@ -28,7 +28,13 @@ export interface Hatch {
   /** Draw the outline. The invariant (enforced by {@link sanitizeHatch} + the inspector) is that a
    *  shape is never both strokeless and fill-less: `stroke=false` requires `pattern !== 'none'`. */
   stroke: boolean
+  /** How the area came from the print, kept while a page-wide fill style is applied to it
+   *  (print/fills.ts). */
+  original?: { spacing: number; stroke: boolean }
 }
+
+/** Closest spacing allowed, so an absurd density can't blow up generate(). */
+export const MIN_SPACING_MM = 0.3
 
 /** Stroke part tags for the outline-vs-fill split every hatch-fillable shape shares. The outline
  *  and the fill are the natural layers of such a shape on export (the fill's individual hatch
@@ -68,7 +74,7 @@ const CODE: Record<Exclude<HatchPattern, 'none'>, number> = {
   fermat: 12,
 }
 
-const PATTERNS: HatchPattern[] = [
+export const HATCH_PATTERNS: HatchPattern[] = [
   'none',
   'lines',
   'cross',
@@ -88,11 +94,15 @@ const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite
 
 export function sanitizeHatch(raw: unknown): Hatch {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  const pattern = PATTERNS.includes(o.pattern as HatchPattern) ? (o.pattern as HatchPattern) : 'none'
+  const pattern = HATCH_PATTERNS.includes(o.pattern as HatchPattern) ? (o.pattern as HatchPattern) : 'none'
   // A shape with no fill must keep its outline, else it makes no marks at all.
   const stroke = pattern === 'none' ? true : typeof o.stroke === 'boolean' ? o.stroke : true
-  // Clamp spacing so an absurd density can't blow up generate().
-  return { pattern, spacing: Math.max(0.3, num(o.spacing, 3)), angle: num(o.angle, 45), stroke }
+  const spacing = Math.max(MIN_SPACING_MM, num(o.spacing, 3))
+  const hatch: Hatch = { pattern, spacing, angle: num(o.angle, 45), stroke }
+  const from = o.original as Hatch['original'] | undefined
+  if (from && typeof from === 'object')
+    hatch.original = { spacing: Math.max(MIN_SPACING_MM, num(from.spacing, 3)), stroke: from.stroke === true }
+  return hatch
 }
 
 /** Flatten rings to one xy buffer + a CSR ring-starts array (point units), dropping degenerate rings. */

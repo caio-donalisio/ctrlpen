@@ -9,6 +9,8 @@ import { useLibrary } from '../store/library'
 import { AX4 } from '../store/profiles'
 import { documentFile, loadStoredDoc, type DocSnapshot, type StoredDoc } from '../store/persistence/schema'
 import { useToast } from '../store/toast'
+import { useFills } from '../store/fills'
+import { DEFAULT_FILL } from './fills'
 import { nextPageOf } from './paper'
 import { choosePrintProfile, fitPageToBed, openPrintJob } from './inbox'
 
@@ -129,6 +131,21 @@ describe('openPrintJob', () => {
     expect(messages().join()).toContain('AX4 Plotter')
     expect(nextPageOf('id Doc (1)')).toEqual({ docId: 'id Doc (2)', page: 2, of: 2 })
     expect(nextPageOf('id Doc (2)')).toBeNull()
+  })
+
+  it('opens a print in the fill style chosen before', async () => {
+    const stored = storedPage('Doc')
+    stored.elements.unshift({
+      ...stored.elements[0],
+      id: 'area',
+      type: 'path',
+      params: { contours: [], hatch: { pattern: 'lines', spacing: 0.6, angle: 45, stroke: false } },
+    })
+    serve({ name: 'Doc', plotter, pages: [page(1)], warnings: [] }, { 'page-1.kgz': await exportDocumentContainer(documentFile(stored), []) })
+    useFills.setState({ style: { ...DEFAULT_FILL, pattern: 'cross' } })
+    await openPrintJob(`?print=${JOB}`)
+    useFills.setState({ style: DEFAULT_FILL })
+    expect(useDoc.getState().elements[0].params).toMatchObject({ hatch: { pattern: 'cross', spacing: 0.6 } })
   })
 
   it('shows what was not converted', async () => {
