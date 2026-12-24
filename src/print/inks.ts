@@ -44,7 +44,7 @@ const rgb = (hex: string): Triple => [1, 3, 5].map((i) => parseInt(hex.slice(i, 
 const hex = (c: Triple) => '#' + c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')
 
 /** 0 = black, 1 = white; the same measure the print helper uses. */
-function luminance(color: string): number {
+export function luminance(color: string): number {
   const [r, g, b] = rgb(color)
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }

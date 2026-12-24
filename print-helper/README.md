@@ -50,7 +50,7 @@ the right one.
 - Photos and solid areas are hatched. Fills thicker than 1.5 mm count as solid.
 - White text and characters the font lacks are left out, and the app says so.
 - A new print opens in the tab you already have. If the plotter is busy, it waits for it to finish.
-- Each page becomes its own document. When a page is finished, the app asks for a new sheet and goes
+- Move between pages with the arrows in the toolbar. When a page is finished, the app asks for a new sheet and goes
   on with the next one.
 
 If a print doesn't open, look in `%LOCALAPPDATA%\PenPrinter\helper.log`. Converted prints are deleted

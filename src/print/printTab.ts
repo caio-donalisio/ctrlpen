@@ -9,6 +9,7 @@ import { usePlotSession } from '../store/plotSession'
 import { useSerial } from '../store/serial'
 import { toast, useToast } from '../store/toast'
 import { estimateGrblMs, plotPages, runAutoPlot, type AutoPlotMachine, type PrintedJob } from './autoPlot'
+import { layersOn } from './pages'
 import { nextPageOf } from './paper'
 import { openPrintJob } from './inbox'
 import { answerPortRequests, askForPort } from './portHandoff'
@@ -133,9 +134,12 @@ const machine: AutoPlotMachine = {
     if (useDocuments.getState().activeId !== id) useDocuments.getState().openDocument(id)
   },
   nextPage: () => {
-    const next = nextPageOf(useDocuments.getState().activeId)
-    // The user may have deleted that page.
-    return next && useDocuments.getState().index.some((d) => d.id === next.docId) ? next : null
+    const { activeId, index } = useDocuments.getState()
+    const drawn = layersOn(useDoc.getState().elements.filter((e) => !e.hidden))
+    // Not one the user has deleted, or has just had drawn on this sheet.
+    let next = nextPageOf(activeId)
+    while (next && (drawn.has(next.docId) || !index.some((d) => d.id === next!.docId))) next = nextPageOf(next.docId)
+    return next
   },
   ready,
   connect,

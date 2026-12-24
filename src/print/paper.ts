@@ -64,6 +64,17 @@ export function paperOf(docId: string): PageSize {
   return page && page.widthMm > 0 && page.heightMm > 0 ? { widthMm: page.widthMm, heightMm: page.heightMm } : A4
 }
 
+/** The documents of all pages of the print a document belongs to, in order; just itself if it was
+ *  not printed. Deleted ones are still in there. */
+export function pagesOf(docId: string): string[] {
+  const all = remembered()
+  const before = new Map(Object.entries(all).flatMap(([id, { next }]) => (next ? [[next.docId, id] as const] : [])))
+  const pages = [docId]
+  for (let id = before.get(docId); id && !pages.includes(id); id = before.get(id)) pages.unshift(id)
+  for (let id = all[docId]?.next?.docId; id && !pages.includes(id); id = all[id]?.next?.docId) pages.push(id)
+  return pages
+}
+
 /** The page of the same print that follows a document, or null. */
 export function nextPageOf(docId: string): NextPage | null {
   return remembered()[docId]?.next ?? null

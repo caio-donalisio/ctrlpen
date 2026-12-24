@@ -111,7 +111,7 @@ export async function openPrintJob(search: string): Promise<PrintedJob | null> {
     }
     for (const warning of job.warnings) say('error', warning, WARNING_MS)
     if (job.pages.length > 0) {
-      const count = job.pages.length > 1 ? ` ${job.pages.length} pages, one document each.` : ''
+      const count = job.pages.length > 1 ? ` ${job.pages.length} pages.` : ''
       say('success', `Printed to ${job.plotter.name}.${count}`)
     }
     return next ? { name: job.name, docId: next.docId, problems } : null

@@ -7,7 +7,10 @@
 // page-space positions; moving/scaling the group then transforms them all as one unit.
 import { registerElement } from '../registry'
 
-export type GroupParams = Record<string, never>
+export interface GroupParams {
+  /** The document of the page this is a copy of, laid over another (print/pages.ts). */
+  page?: string
+}
 
 export const defaultGroupParams = (): GroupParams => ({})
 
@@ -17,5 +20,8 @@ registerElement('group', {
   multiPen: true,
   container: true,
   isLocked: () => false,
-  sanitizeParams: () => ({}),
+  sanitizeParams: (raw) => {
+    const page = (raw as GroupParams | null)?.page
+    return typeof page === 'string' ? { page } : {}
+  },
 })

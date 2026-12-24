@@ -40,6 +40,7 @@ import { SerialPlotCluster } from './PlotHUD'
 import { Button, IconButton, Menu, MenuItem, MenuSeparator } from './primitives'
 import { ViewColorsDialog } from './ViewColorsDialog'
 import { DocumentMenu } from './DocumentMenu'
+import { PageControls } from './PageControls'
 import { useViewport } from '../store/viewport'
 
 /** What a click on the page does. */
@@ -179,6 +180,7 @@ export function Toolbar() {
 
       <DocumentMenu />
       <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
+      <PageControls />
 
       {/* What a click on the page does, and bringing files in */}
       {TOOLS.map(({ tool: t, icon: Icon, label }) => (
