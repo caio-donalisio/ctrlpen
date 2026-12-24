@@ -18,7 +18,10 @@ const CLEARANCE_Z = 30
 /** The operator-pause macro lines with `{message}` filled in. Empty template → no lines.
  *  (Shared with the GRBL emitter — the pause-macro contract is the same.) */
 export function pauseLines(template: string, message: string): string[] {
-  const text = template.replaceAll('{message}', message).trim()
+  // The message holds a pen's name, which may come from someone else's file: it must stay on its
+  // line and inside a comment.
+  const safe = message.replace(/[\p{Cc}\u2028\u2029;()]+/gu, ' ')
+  const text = template.replaceAll('{message}', () => safe).trim()
   return text ? text.split('\n') : []
 }
 

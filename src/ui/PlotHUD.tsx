@@ -2,13 +2,14 @@
 // plot HUD, which takes over the status bar while a plot runs,
 // with progress + ETA + current pen + pause/stop, plus the operator-prompt modal (fiducial
 // alignment / pen swaps have no LCD to pause on; the app is the operator interface).
-import { Corner, CornerSet, Pause, Play, Printer, Scan, Stop, StepForward } from './icons'
+import { useReducer } from 'react'
+import { Corner, CornerSet, Pause, Play, Printer, Scan, Stop, StepForward, X } from './icons'
 import { confirmDialog } from '../store/dialogs'
 import { useDoc } from '../store/document'
 import type { PromptKind } from '../output/session'
 import { usePlotSession } from '../store/plotSession'
 import { plotFromHere, resumeFromHere } from '../print/printTab'
-import { progressOf } from '../print/resume'
+import { clearProgress, progressOf } from '../print/resume'
 import { useDocuments } from '../store/documents'
 import { useSerial } from '../store/serial'
 import { validateProfile } from '../core/profileValidation'
@@ -42,6 +43,8 @@ export function SerialPlotCluster() {
   const setCorner = useSerial((s) => s.setCorner)
   const trace = usePlotSession((s) => s.traceOutline)
 
+  const [, refresh] = useReducer((n: number) => n + 1, 0) // what was reached is kept outside React
+
   if (phase !== 'idle') return null
 
   const stopped = kind === 'grbl' ? progressOf(docId) : null
@@ -56,6 +59,16 @@ export function SerialPlotCluster() {
       confirmLabel: 'Resume',
     })
     if (ok) await resumeFromHere()
+  }
+  const abandon = async () => {
+    const ok = await confirmDialog({
+      title: 'Abandon print',
+      message: 'This print can no longer be resumed. The page stays here, and Print starts it again from the beginning.',
+      confirmLabel: 'Abandon',
+    })
+    if (!ok) return
+    clearProgress(docId)
+    refresh()
   }
   const machine = kind === 'axidraw' ? 'AxiDraw' : 'plotter'
   const parkHint =
@@ -111,6 +124,11 @@ export function SerialPlotCluster() {
           <StepForward size={15} />
           <span className="hidden sm:inline">Resume at {Math.floor((stopped.dist / stopped.total) * 100)}%</span>
         </Button>
+      )}
+      {stopped && (
+        <IconButton onClick={() => void abandon()} aria-label="Abandon print" title="Abandon this print instead of resuming it">
+          <X size={15} />
+        </IconButton>
       )}
       <span className="mx-2 hidden h-7 w-px bg-border sm:block" aria-hidden />
       <PlotEstimate />

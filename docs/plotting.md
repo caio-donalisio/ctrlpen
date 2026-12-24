@@ -86,7 +86,8 @@ the pen or the paper. The outline has the size of the printed page, or A4 for ot
 If a plot is stopped, or the page is reloaded or loses the plotter, **Resume** appears beside Print
 for that document. Leave the sheet where it is, put the raised pen exactly on its starting corner,
 and press Resume: it draws the last few millimetres again and goes on. You can change speed or pen
-heights first, but not the drawing.
+heights first, but not the drawing. To give the print up instead, press the **X** beside Resume; Print then
+starts from the beginning.
 
 Machine-specific behavior - homing, pen actuation, pausing semantics - is covered in
 [machines](machines.md).
