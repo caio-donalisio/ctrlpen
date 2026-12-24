@@ -6,7 +6,7 @@ import type Konva from 'konva'
 import { useDraft } from './drawing'
 import { polygonVertices } from '../elements/shapes'
 
-const ACCENT = '#e5484d'
+const ACCENT = '#2f5fd0'
 
 export function DrawingPreview({ pxPerMm }: { pxPerMm: number }) {
   const draft = useDraft((s) => s.draft)

@@ -256,8 +256,8 @@ export function NodeEditLayer({ pxPerMm }: { pxPerMm: number }) {
                   y={a.y}
                   radius={selected ? r * 1.35 : r}
                   hitFunc={hitCircle}
-                  fill={selected ? '#ffffff' : '#e5484d'}
-                  stroke={selected ? '#e5484d' : '#ffffff'}
+                  fill={selected ? '#ffffff' : '#2f5fd0'}
+                  stroke={selected ? '#2f5fd0' : '#ffffff'}
                   strokeWidth={selected ? lw * 2 : lw}
                   draggable
                   onMouseDown={(e) => selectNode(ci, i, !!(e.evt as MouseEvent).shiftKey)}

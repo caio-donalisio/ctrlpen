@@ -8,7 +8,8 @@ import { useUI } from '../store/ui'
 import { Modal } from './primitives'
 import { SHORTCUT_GROUPS } from './shortcuts'
 
-export const REPO_URL = 'https://github.com/tibordp/kurvengefahr'
+export const REPO_URL = 'https://github.com/caio-donalisio/pen-printer'
+const UPSTREAM_URL = 'https://github.com/tibordp/kurvengefahr'
 const DOCS_URL = `${REPO_URL}/tree/main/docs`
 
 /** A keycap-styled chip for a single key in the shortcuts table. */
@@ -53,12 +54,18 @@ export function HelpDialog({ shortcuts = true }: { shortcuts?: boolean }) {
   if (!open) return null
 
   return (
-    <Modal title="About Kurvengefahr" onClose={() => setHelpOpen(false)}>
-      <p className="-mt-1 mb-3 text-sm italic text-accent-text">“Achtung, die Kurve!”</p>
+    <Modal title="About Pen Printer" onClose={() => setHelpOpen(false)}>
       <p className="text-sm leading-relaxed text-text">
-        Browser CAM for a pen plotter. Turn handwriting (and vector shapes) into G-code in the
-        browser, download it, and plot. Everything runs client-side — your documents never leave
-        this device.
+        Print to your pen plotter from any Windows app, or draw a page here and plot it. Your
+        documents stay on this computer unless you share a link.
+      </p>
+      <p className="mt-2 text-sm leading-relaxed text-muted">
+        Pen Printer is a modified version of{' '}
+        <a href={UPSTREAM_URL} target="_blank" rel="noopener noreferrer" className="text-accent-text underline">
+          Kurvengefahr
+        </a>{' '}
+        by Tibor Djurica Potpara. It is free software under the GNU GPL, version 2, and comes with no
+        warranty.
       </p>
 
       <div className="mt-3 flex flex-wrap gap-2">

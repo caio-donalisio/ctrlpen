@@ -8,7 +8,7 @@ import { cx } from './primitives'
 const ICON = { success: CheckCircle2, error: AlertTriangle, info: Info }
 const ICON_COLOR: Record<ToastKind, string> = {
   success: 'text-emerald-500',
-  error: 'text-accent-text',
+  error: 'text-danger-text',
   info: 'text-muted',
 }
 

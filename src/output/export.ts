@@ -12,7 +12,7 @@ import { plot } from './plot'
 
 /** G-code filename from the active document's name (e.g. `my-drawing.gcode`), shared by the download
  *  and the Bridge/PrusaLink send so both name the file the same way. */
-const gcodeFilename = () => `${safeFilename(useDocuments.getState().activeName, 'kurvengefahr')}.gcode`
+const gcodeFilename = () => `${safeFilename(useDocuments.getState().activeName, 'pen-printer')}.gcode`
 
 /** Build G-code for the whole page and hand it to the download sink. No-op on an empty document
  *  or an AxiDraw (it plots live over serial — there's no file artifact; a GRBL machine has both).

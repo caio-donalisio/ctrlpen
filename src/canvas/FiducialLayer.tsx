@@ -7,7 +7,7 @@ import { useDoc } from '../store/document'
 import { beginGesture, endGesture } from '../store/history'
 import { snap } from './snap'
 
-const ACCENT = '#E5484D'
+const ACCENT = '#2f5fd0'
 
 export function FiducialLayer({ pxPerMm, interactive }: { pxPerMm: number; interactive: boolean }) {
   const fiducial = useDoc((s) => s.fiducial)

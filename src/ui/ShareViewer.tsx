@@ -24,7 +24,7 @@ const LOADING_LABEL = {
 const ERROR_COPY: Record<ViewerErrorKind, { title: string; body: string }> = {
   unavailable: {
     title: 'Sharing is disabled in this build',
-    body: 'This Kurvengefahr instance was built without a share service, so it cannot open share links.',
+    body: 'This Pen Printer instance was built without a share service, so it cannot open share links.',
   },
   insecure: {
     title: 'Sharing needs a secure connection',
@@ -44,7 +44,7 @@ const ERROR_COPY: Record<ViewerErrorKind, { title: string; body: string }> = {
   },
   corrupt: {
     title: 'This share could not be read',
-    body: 'The stored data is not a valid Kurvengefahr document.',
+    body: 'The stored data is not a valid Pen Printer document.',
   },
   network: {
     title: 'Could not reach the share service',
@@ -134,7 +134,7 @@ export function ShareViewer() {
             </Button>
           )}
           <Button variant={state.kind === 'network' ? 'ghost' : 'primary'} onClick={() => (location.href = location.pathname)}>
-            Open Kurvengefahr
+            Open Pen Printer
           </Button>
         </div>
       </CenteredScreen>
@@ -144,9 +144,9 @@ export function ShareViewer() {
   return (
     <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden bg-bg text-text">
       <header className="flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
-        <a href={location.pathname} className="flex shrink-0 items-center gap-2" title="Open Kurvengefahr">
+        <a href={location.pathname} className="flex shrink-0 items-center gap-2" title="Open Pen Printer">
           <LogoMark className="text-accent" />
-          <span className="hidden text-[15px] font-semibold tracking-tight sm:inline">Kurvengefahr</span>
+          <span className="hidden text-[15px] font-semibold tracking-tight sm:inline">Pen Printer</span>
         </a>
         <span className="mx-1 h-5 w-px bg-border" aria-hidden />
         <span className="min-w-0 truncate text-sm font-medium">{state.name.trim() || 'Untitled'}</span>
@@ -161,7 +161,7 @@ export function ShareViewer() {
           onClick={() => useUI.getState().toggleHelp()}
           aria-label="Help and about"
           aria-haspopup="dialog"
-          title="About Kurvengefahr"
+          title="About Pen Printer"
         >
           <CircleHelp size={17} />
         </IconButton>

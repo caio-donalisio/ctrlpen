@@ -38,8 +38,8 @@ const variants: Record<Variant, string> = {
   primary: 'h-8 px-3 bg-accent-solid text-white hover:bg-accent-solid-hover',
   warn: 'h-8 px-3 border border-warn-border bg-warn-bg text-warn-text hover:brightness-[0.98]',
   ghost: 'h-8 px-3 text-muted hover:bg-bg hover:text-text',
-  // Destructive — outlined accent-red (not a solid fill, so it reads as "careful" not "primary").
-  danger: 'h-8 px-3 border border-accent-border bg-surface text-accent-text hover:bg-accent-subtle',
+  // Destructive — outlined red (not a solid fill, so it reads as "careful" not "primary").
+  danger: 'h-8 px-3 border border-danger-border bg-surface text-danger-text hover:bg-danger-subtle',
 }
 
 export function Button({
@@ -238,7 +238,7 @@ export function MenuItem({
       className={cx(
         'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm transition-colors',
         'disabled:pointer-events-none disabled:opacity-40',
-        danger ? 'text-accent-text hover:bg-accent-subtle' : 'text-text hover:bg-bg',
+        danger ? 'text-danger-text hover:bg-danger-subtle' : 'text-text hover:bg-bg',
         className,
       )}
       {...props}

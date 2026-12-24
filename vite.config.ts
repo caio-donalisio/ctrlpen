@@ -15,10 +15,10 @@ export default defineConfig({
       // Generate the full favicon / app-icon set from one source SVG and inject the head links.
       pwaAssets: { image: 'public/logo.svg' },
       manifest: {
-        name: 'Kurvengefahr',
-        short_name: 'Kurvengefahr',
+        name: 'Pen Printer',
+        short_name: 'Pen Printer',
         description:
-          'Browser CAM for pen plotters — handwriting, text, shapes, generative art, SVG/DXF/STL import; preview the exact toolpath and plot as G-code or live over USB.',
+          'Print to a pen plotter from any Windows app, or draw your own pages: text, handwriting, photos, SVG and generative art, sent live over USB or saved as G-code.',
         theme_color: '#ffffff',
         background_color: '#f4f4f5',
         display: 'standalone',

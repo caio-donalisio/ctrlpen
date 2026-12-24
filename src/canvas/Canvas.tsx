@@ -708,8 +708,8 @@ export function Canvas() {
               y={Math.min(marquee.a.y, marquee.b.y)}
               width={Math.abs(marquee.b.x - marquee.a.x)}
               height={Math.abs(marquee.b.y - marquee.a.y)}
-              fill="rgba(229,72,77,0.12)"
-              stroke="#e5484d"
+              fill="rgba(47,95,208,0.12)"
+              stroke="#2f5fd0"
               strokeWidth={1 / scale}
               dash={[4 / scale, 3 / scale]}
               listening={false}
@@ -858,7 +858,7 @@ function HoverHighlight({ pxPerMm }: { pxPerMm: number }) {
       y={b.y0 - pad}
       width={b.x1 - b.x0 + 2 * pad}
       height={b.y1 - b.y0 + 2 * pad}
-      stroke="#e5484d"
+      stroke="#2f5fd0"
       strokeWidth={1.5 / pxPerMm}
       dash={[4 / pxPerMm, 3 / pxPerMm]}
       cornerRadius={2 / pxPerMm}
@@ -886,7 +886,7 @@ function KeyHighlight({ pxPerMm }: { pxPerMm: number }) {
       y={b.y0 - pad}
       width={b.x1 - b.x0 + 2 * pad}
       height={b.y1 - b.y0 + 2 * pad}
-      stroke="#e5484d"
+      stroke="#2f5fd0"
       strokeWidth={2 / pxPerMm}
       cornerRadius={2 / pxPerMm}
       listening={false}

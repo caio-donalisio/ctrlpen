@@ -7,7 +7,7 @@ import { buildSvgMarkup } from './exportVector'
 
 export function printDocument(): void {
   const { bed } = useDoc.getState().profile
-  const title = useDocuments.getState().activeName || 'Kurvengefahr'
+  const title = useDocuments.getState().activeName || 'Pen Printer'
   const iframe = document.createElement('iframe')
   iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden'
   iframe.srcdoc =

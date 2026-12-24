@@ -54,25 +54,19 @@ function plotErrorMessage(code: string): string {
   }
 }
 
-/** A curving trail with a gap + head — a nod to "Achtung, die Kurve!" (and to drawing one
- *  continuous line). `currentColor`, so it inherits the accent. Exported for the share viewer's
- *  top bar (ui/ShareViewer.tsx). */
+/** A "P" drawn in one stroke; the dot is the pen. `currentColor`, so it inherits the accent.
+ *  Same drawing as public/logo.svg. Exported for the share viewer's top bar (ui/ShareViewer.tsx). */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" className={className} aria-hidden>
+    <svg viewBox="0 0 512 512" width="22" height="22" fill="none" className={className} aria-hidden>
       <path
-        d="M3 18C6.5 18 6 8 11 8"
+        d="M132 432V88H276C346 88 396 134 396 196C396 258 346 304 276 304H236"
         stroke="currentColor"
-        strokeWidth="2.6"
+        strokeWidth="56"
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <path
-        d="M14.5 8C19 8 18 17 21 17"
-        stroke="currentColor"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-      />
-      <circle cx="21" cy="17" r="1.9" fill="currentColor" />
+      <circle cx="236" cy="304" r="50" fill="currentColor" />
     </svg>
   )
 }
@@ -191,7 +185,7 @@ export function Toolbar() {
       <div className="hidden items-center gap-2 sm:flex">
         <LogoMark className="text-accent" />
         <span className="hidden text-[15px] font-semibold tracking-tight lg:inline">
-          Kurvengefahr
+          Pen Printer
         </span>
       </div>
 

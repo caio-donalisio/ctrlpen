@@ -411,7 +411,7 @@ export function toolsFile(tools: LogoTool[]) {
 export function parseToolsFile(raw: unknown): Outcome<LogoTool[]> {
   try {
     if (!isObj(raw) || raw.kind !== TOOLS_FILE_KIND)
-      return { status: 'invalid', message: 'not a Kurvengefahr tools file' }
+      return { status: 'invalid', message: 'not a Pen Printer tools file' }
     const v = num(raw.schemaVersion, 1)
     if (v > CURRENT_TOOLS_SCHEMA) return { status: 'unsupported', message: `tools file schema v${v}` }
     const migrated = applyMigrations(raw, v, CURRENT_TOOLS_SCHEMA, toolsMigrations)
@@ -425,7 +425,7 @@ export function parseToolsFile(raw: unknown): Outcome<LogoTool[]> {
 export function parseDocumentFile(raw: unknown): Outcome<{ name: string; snapshot: DocSnapshot }> {
   try {
     if (!isObj(raw) || raw.kind !== DOC_FILE_KIND)
-      return { status: 'invalid', message: 'not a Kurvengefahr document file' }
+      return { status: 'invalid', message: 'not a Pen Printer document file' }
     const v = num(raw.schemaVersion, 1)
     if (v > CURRENT_DOC_SCHEMA)
       return { status: 'unsupported', message: `document file schema v${v}` }
@@ -440,7 +440,7 @@ export function parseDocumentFile(raw: unknown): Outcome<{ name: string; snapsho
 export function parseProfilesFile(raw: unknown): Outcome<MachineProfile[]> {
   try {
     if (!isObj(raw) || raw.kind !== PROFILES_FILE_KIND)
-      return { status: 'invalid', message: 'not a Kurvengefahr profiles file' }
+      return { status: 'invalid', message: 'not a Pen Printer profiles file' }
     const v = num(raw.schemaVersion, 1)
     if (v > CURRENT_LIBRARY_SCHEMA)
       return { status: 'unsupported', message: `profiles file schema v${v}` }

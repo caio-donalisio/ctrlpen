@@ -145,7 +145,7 @@ const ElementRow = memo(function ElementRow(p: RowProps) {
       )}
       {p.badgeText && (
         <span
-          className={cx('text-2xs leading-none', p.badgeBusy && 'animate-pulse', p.badgeWarn ? 'text-accent-text' : 'text-muted')}
+          className={cx('text-2xs leading-none', p.badgeBusy && 'animate-pulse', p.badgeWarn ? 'text-danger-text' : 'text-muted')}
           title={p.badgeTitle}
         >
           {p.badgeText}
@@ -180,7 +180,7 @@ const ElementRow = memo(function ElementRow(p: RowProps) {
         {el.hidden ? <EyeOff size={14} /> : <Eye size={14} />}
       </button>
       <button
-        className="rounded p-1 text-faint opacity-60 transition-colors hover:bg-surface hover:text-accent-text can-hover:opacity-0 can-hover:group-hover:opacity-100"
+        className="rounded p-1 text-faint opacity-60 transition-colors hover:bg-surface hover:text-danger-text can-hover:opacity-0 can-hover:group-hover:opacity-100"
         title="Delete"
         aria-label="Delete element"
         onClick={(e) => {
@@ -430,7 +430,7 @@ export function ElementsTree() {
             {isClip ? <Crop size={14} /> : <Ungroup size={14} />}
           </button>
           <button
-            className="rounded p-1 text-faint opacity-60 transition-colors hover:bg-surface hover:text-accent-text can-hover:opacity-0 can-hover:group-hover:opacity-100"
+            className="rounded p-1 text-faint opacity-60 transition-colors hover:bg-surface hover:text-danger-text can-hover:opacity-0 can-hover:group-hover:opacity-100"
             title={isClip ? 'Delete clip' : 'Delete group'}
             aria-label={isClip ? 'Delete clip' : 'Delete group'}
             onClick={(e) => {

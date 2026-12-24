@@ -406,7 +406,7 @@ export const useDoc = create<DocStore>((set, get) => ({
   transformPathId: null,
   fiducial: null,
 
-  addHandwriting: (text = 'Kurvengefahr', at = { x: 20, y: 20 }) =>
+  addHandwriting: (text = 'Pen Printer', at = { x: 20, y: 20 }) =>
     set((state) => {
       const params = defaultHandwritingParams(text)
       params.style.seed = ++seedCounter

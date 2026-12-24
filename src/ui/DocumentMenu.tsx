@@ -86,7 +86,7 @@ export function DocumentMenu() {
 
   const onExport = async () => {
     const container = await exportActiveDocument()
-    downloadBlob(`${safeFilename(useDocuments.getState().activeName, 'kurvengefahr')}.kgz`, container)
+    downloadBlob(`${safeFilename(useDocuments.getState().activeName, 'pen-printer')}.kgz`, container)
   }
 
   const onImport = async () => {
@@ -99,7 +99,7 @@ export function DocumentMenu() {
         return
       }
       if (res.status !== 'ok') {
-        toast.error('That file is not a valid Kurvengefahr document.')
+        toast.error('That file is not a valid Pen Printer document.')
         return
       }
     } catch {

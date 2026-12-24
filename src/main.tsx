@@ -74,7 +74,7 @@ initWasm().then(
     // theme tokens and the pre-paint dark class apply).
     root.render(
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-bg p-6 text-center text-text">
-        <h1 className="text-lg font-semibold">Kurvengefahr couldn't start</h1>
+        <h1 className="text-lg font-semibold">Pen Printer couldn't start</h1>
         <p className="max-w-md text-sm text-muted">
           The geometry engine (WebAssembly) failed to load — usually a network hiccup, sometimes a
           very old browser.

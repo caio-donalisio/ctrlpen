@@ -29,7 +29,7 @@ export function plottable(): Plottable {
   return { geom, bed: profile.bed, penColor, pressureOn: pressureEnabled(profile) }
 }
 
-export const docName = () => safeFilename(useDocuments.getState().activeName, 'kurvengefahr')
+export const docName = () => safeFilename(useDocuments.getState().activeName, 'pen-printer')
 
 const PRESSURE_EPS = 1e-3
 /** Whether a stroke's pressure varies along its length (needs per-segment width to render honestly). */

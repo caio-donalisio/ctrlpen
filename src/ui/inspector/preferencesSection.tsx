@@ -33,12 +33,12 @@ function LogoToolsPrefs() {
       const res = parseToolsFile(raw)
       if (res.status === 'ok') useLogoTools.getState().importTools(res.value)
       else if (res.status === 'unsupported') toast.error(`Can't import — ${res.message}. Try updating the app.`)
-      else toast.error('That file is not a valid Kurvengefahr tools file.')
+      else toast.error('That file is not a valid Pen Printer tools file.')
     } catch {
       toast.error('Could not read that file.')
     }
   }
-  const exportTools = () => downloadJson('kurvengefahr-tools', toolsFile(useLogoTools.getState().tools))
+  const exportTools = () => downloadJson('pen-printer-tools', toolsFile(useLogoTools.getState().tools))
 
   return (
     <>

@@ -7,8 +7,8 @@
 
 /* Design tokens. Tailwind v4 reads these and generates matching utilities
    (bg-accent, text-muted, rounded-card, text-2xs, …). The palette is a calm
-   neutral surface + a single signal-red accent — a nod to the neon trails of
-   "Achtung, die Kurve!" without touching the (light) canvas. */
+   neutral surface + a pen-ink blue accent. Red is kept for errors and
+   destructive actions (danger), so it always means "careful". */
 @theme {
   /* Neutrals / surfaces */
   --color-bg: #f4f4f5; /* app background */
@@ -20,14 +20,19 @@
   --color-muted: #71717a;
   --color-faint: #a1a1aa;
 
-  /* Accent — signal red. The bright tint is for selection/rings; the deeper
-     "solid" shades back white text (AA-large) on buttons. */
-  --color-accent: #e5484d;
-  --color-accent-solid: #dc3d43;
-  --color-accent-solid-hover: #ce2c31;
-  --color-accent-subtle: #fff0f1;
-  --color-accent-border: #f3aeaf;
-  --color-accent-text: #ce2c31;
+  /* Accent — pen-ink blue. The bright tint is for selection/rings; the deeper
+     "solid" shades back white text on buttons. */
+  --color-accent: #2f5fd0;
+  --color-accent-solid: #2450b8;
+  --color-accent-solid-hover: #1c4199;
+  --color-accent-subtle: #edf2fd;
+  --color-accent-border: #a9bff0;
+  --color-accent-text: #2450b8;
+
+  /* Danger (red) — errors, delete */
+  --color-danger-subtle: #fff0f1;
+  --color-danger-border: #f3aeaf;
+  --color-danger-text: #ce2c31;
 
   /* Warn (amber) — dirty / substitution states */
   --color-warn-text: #92400e;
@@ -76,13 +81,18 @@ html.dark {
   --color-muted: #a1a1aa;
   --color-faint: #6c6c75;
 
-  /* Accent stays signal-red; text/border/subtle shift for legibility on dark surfaces. */
-  --color-accent: #e5484d;
-  --color-accent-solid: #dc3d43;
-  --color-accent-solid-hover: #ec5a5f;
-  --color-accent-subtle: #2c1517;
-  --color-accent-border: #6f2c2f;
-  --color-accent-text: #f4787b;
+  /* Accent stays ink blue; text/border/subtle shift for legibility on dark surfaces. */
+  --color-accent: #5b86ea;
+  --color-accent-solid: #2f5fd0;
+  --color-accent-solid-hover: #4472e0;
+  --color-accent-subtle: #182340;
+  --color-accent-border: #34508f;
+  --color-accent-text: #9db8fa;
+
+  /* Danger (red) — errors, delete */
+  --color-danger-subtle: #2c1517;
+  --color-danger-border: #6f2c2f;
+  --color-danger-text: #f4787b;
 
   /* Warn (amber) on dark */
   --color-warn-text: #fcd34d;
