@@ -121,10 +121,13 @@ export class Grbl {
       const code = parseInt(line.slice(6), 10) || 0 // 0 = no number given (0.9)
       // Alarm kills the job: queued lines are discarded, their acks never come.
       for (const w of this.waiters.splice(0)) w.reject(new GrblError(line, code))
+      this.changeCorner(false)
       for (const cb of this.alarmCbs) cb(code)
       return
     }
     if (/^Grbl(HAL)? /.test(line)) {
+      // Nobody asked for this restart: the board has lost count of where the pen is.
+      if (this.bannerWaiters.length === 0) this.changeCorner(false)
       for (const b of this.bannerWaiters.splice(0)) {
         clearTimeout(b.timer)
         b.resolve(line)
@@ -212,6 +215,34 @@ export class Grbl {
       }, timeoutMs)
       this.bannerWaiters.push({ resolve, reject, timer })
     })
+  }
+
+  // ---- the user's corner ---------------------------------------------------------------------
+
+  private corner = false
+  private cornerCb: (set: boolean) => void = () => {}
+
+  /** The user has said where the corner is, and the board has kept count since. A pen moved by hand
+   *  goes unnoticed. */
+  get cornerSet(): boolean {
+    return this.corner
+  }
+
+  onCorner(cb: (set: boolean) => void): void {
+    this.cornerCb = cb
+  }
+
+  private changeCorner(set: boolean): void {
+    if (this.corner === set) return
+    this.corner = set
+    this.cornerCb(set)
+  }
+
+  /** Take the pen's position as the corner. Nothing moves. */
+  async setCorner(): Promise<void> {
+    this.changeCorner(false)
+    for (const line of ['G21', 'G90', 'G54', 'G10 L20 P1 X0 Y0 Z0']) await this.send(line)
+    this.changeCorner(true)
   }
 
   // ---- typed line commands -------------------------------------------------------------------

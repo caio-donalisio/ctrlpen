@@ -2,7 +2,7 @@
 // plot HUD, which takes over the status bar while a plot runs,
 // with progress + ETA + current pen + pause/stop, plus the operator-prompt modal (fiducial
 // alignment / pen swaps have no LCD to pause on; the app is the operator interface).
-import { Pause, Play, Printer, Scan, Stop, StepForward } from './icons'
+import { Corner, CornerSet, Pause, Play, Printer, Scan, Stop, StepForward } from './icons'
 import { confirmDialog } from '../store/dialogs'
 import { useDoc } from '../store/document'
 import type { PromptKind } from '../output/session'
@@ -38,6 +38,8 @@ export function SerialPlotCluster() {
   const profileInvalid = useDoc((s) => validateProfile(s.profile).length > 0)
   const kind = useDoc((s) => s.profile.kind)
   const homing = useDoc((s) => (s.profile.kind === 'grbl' ? s.profile.homing : false))
+  const corner = useSerial((s) => s.corner)
+  const setCorner = useSerial((s) => s.setCorner)
   const trace = usePlotSession((s) => s.traceOutline)
 
   if (phase !== 'idle') return null
@@ -46,8 +48,9 @@ export function SerialPlotCluster() {
   const resume = async () => {
     const ok = await confirmDialog({
       title: 'Resume print',
-      message:
-        'Keep the same sheet in place and put the pen, raised, exactly above its starting corner. ' +
+      message: corner
+        ? 'Keep the same sheet in place. The raised pen first goes back to the corner you set, then on to where the print stopped.'
+        : 'Keep the same sheet in place and put the pen, raised, exactly above its starting corner. ' +
         'After Stop it is already there. After a reload or a lost connection, move it back by hand with the plotter ' +
         'switched off, then switch it on and connect again.',
       confirmLabel: 'Resume',
@@ -60,10 +63,29 @@ export function SerialPlotCluster() {
       ? 'park the carriage at the home corner first'
       : homing
         ? 'the machine homes first'
-        : 'the job starts from the current pen position'
+        : corner
+          ? 'the pen first goes to the corner you set'
+          : 'the job starts from the current pen position'
   const disabled = !connected || elements.length === 0 || profileInvalid
   return (
     <>
+      {kind === 'grbl' && !homing && (
+        <Button
+          onClick={() => void setCorner()}
+          disabled={!connected}
+          aria-label="Set corner"
+          title={
+            !connected
+              ? 'Connect the plotter in the side panel to set the corner'
+              : corner
+                ? 'The corner is set. Press again to move it to where the pen is now'
+                : "Move the pen by hand above the paper's starting corner, then press this. Every print goes back there first"
+          }
+        >
+          {corner ? <CornerSet /> : <Corner />}
+          <span className="hidden xl:inline">Set corner</span>
+        </Button>
+      )}
       {kind === 'grbl' && (
         <Button
           onClick={() => void trace()}
@@ -71,7 +93,7 @@ export function SerialPlotCluster() {
           aria-label="Trace paper outline"
           title={
             connected
-              ? 'Move the raised pen around the edge of the paper, starting from the current pen position'
+              ? `Move the raised pen around the edge of the paper, starting from ${corner ? 'the corner you set' : 'the current pen position'}`
               : 'Connect the plotter in the side panel to trace the paper outline'
           }
         >

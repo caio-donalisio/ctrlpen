@@ -61,6 +61,11 @@ describe('outlineNotice', () => {
     expect(text).toContain('105 mm to the right and 148 mm down')
     expect(text).not.toContain('300 × 210')
   })
+  it('counts from the corner that was set, wherever the pen was left', () => {
+    const text = outlineNotice({ width: 105, height: 148 }, AX4, true, true)
+    expect(text).toContain('first goes back to the corner you set')
+    expect(text).not.toMatch(/where the pen is now|cut off/)
+  })
   it('warns when the last job was cut off', () => {
     expect(outlineNotice({ width: 105, height: 148 }, AX4, true)).toMatch(/last job was cut off/)
   })

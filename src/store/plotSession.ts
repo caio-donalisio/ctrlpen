@@ -151,7 +151,8 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
       toast.error('Fix the machine profile before plotting.')
       return null
     }
-    if (profile.kind === 'grbl' && !resume && !profile.homing && isPenAway()) {
+    const fromCorner = profile.kind === 'grbl' && !profile.homing && !!grbl?.cornerSet
+    if (profile.kind === 'grbl' && !resume && !profile.homing && !fromCorner && isPenAway()) {
       const ok = await confirmDialog({ title: 'Is the pen back at its corner?', message: PUT_PEN_BACK, confirmLabel: 'Print' })
       if (!ok) return 'cancelled'
       // It may have been switched off and on, as asked: start again with the new connection.
@@ -249,7 +250,7 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
             keepProgress(mm)
             set({ done: mm, etaMs: rate > 0 ? (tape.totalDist - mm) / rate : null })
           },
-        })
+        }, { fromCorner })
       } else {
         set({ phase: 'idle' })
         return null
@@ -269,7 +270,9 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
       const recovery =
         profile.kind === 'axidraw'
           ? 'Re-park the carriage at the home corner before plotting again.'
-          : 'Check the machine and re-zero it at the page origin before plotting again.'
+          : currentGrbl()?.cornerSet
+            ? 'Leave the pen where it is: the next print first goes back to the corner you set.'
+            : 'Put the pen back on the starting corner before printing again.'
       toast.error(`Print failed: ${e instanceof Error ? e.message : String(e)}. ${recovery}`)
       return null
     } finally {
@@ -293,9 +296,10 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
     }
     const paper = placePaper(paperOf(useDocuments.getState().activeId), profile.bed)
     if (paper.cut) toast.info('The paper is larger than the plotter bed. Only the part the pen can reach is traced.')
+    const fromCorner = grbl.cornerSet && !profile.homing
     const ok = await confirmDialog({
       title: 'Trace paper outline',
-      message: outlineNotice(paper, profile, isPenAway()),
+      message: outlineNotice(paper, profile, isPenAway(), fromCorner),
       confirmLabel: 'Trace',
     })
     // The plotter may have been unplugged, or the page changed, while the question was open.
@@ -328,14 +332,14 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
             set({ done: mm, etaMs: ((tape.totalDist - mm) / OUTLINE_SPEED) * 60_000 })
           },
         },
-        { slowTravel: OUTLINE_SPEED, holdToPause: true },
+        { slowTravel: OUTLINE_SPEED, holdToPause: true, fromCorner },
       )
       const result = await runFromStart(run)
       if (result === 'done') toast.success('Outline finished. If it followed the paper, press Print without moving the pen.')
       else toast.info('Outline stopped — the pen returned to the start.')
     } catch (e) {
       const why = e instanceof Error ? e.message : String(e)
-      toast.error(`Outline failed: ${why}. Put the pen back on the paper's starting corner before trying again.`)
+      toast.error(`Outline failed: ${why}. ${currentGrbl()?.cornerSet ? 'Leave the pen where it is: it goes back to the corner you set next time.' : "Put the pen back on the paper's starting corner before trying again."}`)
     } finally {
       playhead.stop()
       window.removeEventListener('beforeunload', blockUnload)

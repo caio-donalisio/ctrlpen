@@ -70,6 +70,9 @@ export const Pencil = icon(o(Y, 'M3.5 9.5l7-7 3 3-7 7-4 1z'), f(K, 'M2 12h2v2H2z
 export const Scissors = icon(l(K, 'M4.5 1v2l5 7M11.5 1v2l-5 7', 1.5), l(NAVY, 'M3 10h3v4H3zM10 10h3v4h-3z', 2))
 export const Search = icon(o(CYAN, LENS), l(K, 'M10 9l4 4', 3), l(Y, 'M10.5 9.5l3 3'))
 export const Scan = icon(o(W, 'M3.5 3.5h9v9h-9z', G), l(RED, 'M1.5 1.5h13v13h-13z', 1, '2 2'))
+const SHEET = [o(W, 'M3.5 1.5h11v11h-11z', G), f(RED, 'M2 8h2v4h4v2H2z')]
+export const Corner = icon(...SHEET)
+export const CornerSet = icon(...SHEET, l(GREEN, 'M6 6l3 3 5-6', 2))
 export const Palette = icon(o(S, 'M1.5 1.5h13v10h-13z'), f(TEAL, 'M3 3h10v7H3z'), f(W, 'M5 5h4v4H5z'), o(S, 'M4.5 13.5h7v1h-7z'), f(K, 'M7 12h2v1H7z'))
 
 // Files

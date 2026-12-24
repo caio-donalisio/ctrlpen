@@ -143,6 +143,7 @@ export class MockGrbl implements LineTransport {
   }
 
   private trackPosition(line: string): void {
+    if (line.startsWith('G10 L20')) this.wpos = { x: 0, y: 0, z: 0 }
     if (!/^G[01]\b/.test(line)) return
     const axis = (name: string) => {
       const m = line.match(new RegExp(`${name}(-?[\\d.]+)`))

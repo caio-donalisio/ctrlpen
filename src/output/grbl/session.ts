@@ -36,6 +36,8 @@ export interface GrblSessionHooks extends SessionHooks {
 const RX_BUDGET = 127
 const STATUS_POLL_MS = 200
 const DRAIN_POLL_MS = 50
+/** mm/min, for going back to the corner from wherever the pen was left. */
+const TO_CORNER_SPEED = 1500
 /** How close (mm) a reported position must sit to a tape segment to advance the playhead —
  *  covers the report's 0.001 rounding and the tape's Float32 storage. */
 const PROJECT_EPS_MM = 0.1
@@ -76,7 +78,7 @@ export class GrblRun {
     private grbl: Grbl,
     private profile: GrblProfile,
     private hooks: GrblSessionHooks,
-    private opts: { slowTravel?: number; holdToPause?: boolean } = {},
+    private opts: { slowTravel?: number; holdToPause?: boolean; fromCorner?: boolean } = {},
   ) {
     this.ctx = newEmitCtx(opts.slowTravel)
     this.cancelSignal = new Promise((resolve) => {
@@ -127,11 +129,13 @@ export class GrblRun {
     const { tape, grbl, profile } = this
     if (tape.length === 0) return 'done'
 
+    this.checkCorner()
     const poll = setInterval(() => grbl.statusQuery(), STATUS_POLL_MS)
     try {
       // Setup: clear an alarm lock (homing if the machine can, else unlock — "position unknown"
       // is fine, the work origin is declared below), then home if configured.
       const initial = await this.status()
+      if (initial.state === 'Alarm') this.checkCorner(true)
       if (initial.state === 'Alarm') {
         if (profile.homing) await grbl.home()
         else await grbl.unlock()
@@ -142,7 +146,16 @@ export class GrblRun {
       // User preamble, then the generated init (modes, work zero, pen up) — same order as the
       // downloaded artifact; $H is excluded because it just ran interactively above.
       for (const line of this.templateLines(profile.preamble)) await this.sendLine(line)
-      for (const line of grblInitLines(profile, false)) await this.sendLine(line)
+      const init = grblInitLines(profile, false)
+      if (this.opts.fromCorner) {
+        // Work zero is the user's corner already: go there instead of declaring it here.
+        this.checkCorner()
+        for (const line of init) if (!line.startsWith('G10')) await this.sendLine(line)
+        for (const line of grblPenLines(profile, 'up', 0, this.ctx)) await this.sendLine(line)
+        await this.sendLine(`G1 X0 Y0 F${TO_CORNER_SPEED}`)
+        await this.flushInflight()
+        await this.drain()
+      } else for (const line of init) await this.sendLine(line)
 
       let penDown = false
       for (let i = 0; i < tape.length; i++) {
@@ -212,6 +225,11 @@ export class GrblRun {
     } finally {
       clearInterval(poll)
     }
+  }
+
+  /** Better not to start than to start from a corner that isn't there any more. */
+  private checkCorner(lost = false): void {
+    if (this.opts.fromCorner && (lost || !this.grbl.cornerSet)) throw new GrblError('the corner you set was lost')
   }
 
   private templateLines(text: string): string[] {

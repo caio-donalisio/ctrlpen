@@ -13,6 +13,7 @@ import { Ebb } from '../output/ebb/protocol'
 import { EBB_USB, isEbbPort } from '../output/ebb/transport'
 import { Grbl } from '../output/grbl/protocol'
 import { WebSerialTransport, webSerialSupported } from '../output/serial/transport'
+import { setPenAway } from '../print/penAway'
 import { toast } from './toast'
 
 export type SerialKind = 'axidraw' | 'grbl'
@@ -38,6 +39,10 @@ interface SerialStore {
   /** The board's firmware banner, e.g. `EBBv13… Version 3.0.3` or `Grbl 1.1h ['$' for help]`. */
   version: string | null
   connecting: boolean
+  /** The user has set the corner jobs start from (GRBL), and the board still knows it. */
+  corner: boolean
+  /** Take the pen's position as that corner. */
+  setCorner: () => Promise<void>
   /** Re-open an already-granted port of this kind — no permission prompt. Idempotent. */
   probe: (kind: SerialKind, baudRate?: number) => Promise<void>
   /** Ask the user to grant a port (needs a user gesture), then open it. */
@@ -68,10 +73,13 @@ async function openPort(
   }
   const transport = await WebSerialTransport.open(port, baudRate ?? 115200)
   const next = new Grbl(transport)
+  next.onCorner((corner) => {
+    if (device?.kind === 'grbl' && device.grbl === next) set({ corner })
+  })
   next.onDisconnect(() => {
     if (device?.kind === 'grbl' && device.grbl === next) {
       device = null
-      set({ connected: false, version: null })
+      set({ connected: false, version: null, corner: false })
     }
   })
   // Identity handshake: opening the port toggles DTR, which resets most boards → banner. A no-DTR
@@ -97,6 +105,20 @@ export const useSerial = create<SerialStore>((set, get) => ({
   connected: false,
   version: null,
   connecting: false,
+  corner: false,
+
+  setCorner: async () => {
+    const grbl = currentGrbl()
+    if (!grbl) return
+    try {
+      await grbl.unlock() // does nothing unless an alarm has locked the board
+      await grbl.setCorner()
+      setPenAway(false)
+      toast.success('Corner set. Print and the outline start there until you disconnect. If you move the pen by hand, set it again.')
+    } catch (e) {
+      toast.error(`The corner could not be set: ${e instanceof Error ? e.message : String(e)}.`)
+    }
+  },
 
   probe: async (kind, baudRate) => {
     const s = get()
@@ -134,7 +156,7 @@ export const useSerial = create<SerialStore>((set, get) => ({
   disconnect: async () => {
     const gone = device
     device = null
-    set({ connected: false, version: null })
+    set({ connected: false, version: null, corner: false })
     if (gone?.kind === 'axidraw') await gone.ebb.close()
     else if (gone?.kind === 'grbl') await gone.grbl.close()
   },

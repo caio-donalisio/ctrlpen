@@ -64,6 +64,14 @@ page and, for a print with several, for all of them. By machine kind (from the t
 - **GRBL** - both: download GRBL-flavored G-code, or stream the byte-for-byte same moves live
   over Web Serial while the board's own position reports drive the progress display.
 
+### Set the corner (GRBL without homing)
+
+Such a plotter has no way to find out where its pen is: it only counts its own steps. Move the pen by
+hand above the paper's starting corner and press **Set corner**. Until you disconnect, every print,
+outline and Resume first brings the raised pen back there, also after one was cut off. Set it again
+after moving the pen by hand, switching the plotter off, or reloading the page. An alarm or a restart
+of the board also clears it. Without a set corner, a job starts from where the pen is.
+
 ### Check the paper first (GRBL)
 
 Put the pen above the paper's starting corner and press **Trace paper outline**. The raised pen
