@@ -18,6 +18,11 @@ machine), AxiDraw-style EBB plotters, and GRBL machines, with presets for popula
 
 ![The showcase document: handwriting, generative patterns, a wireframe teapot, effects, and hatch fills](docs/showcase.png)
 
+## Print from any Windows app
+
+The [print helper](print-helper/README.md) adds your plotter to the Windows print dialog. Press
+Ctrl+P, choose the plotter, and the page opens here as strokes, turned to fit the bed.
+
 ## Features
 
 - **Handwriting** - a recurrent neural network (Graves' handwriting model) writes your text as real

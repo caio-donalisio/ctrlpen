@@ -1,16 +1,41 @@
 # Print helper
 
-Adds a Windows printer for each pen plotter and turns what you print into documents for the
-Pen Printer app. It is a separate program from the app and is licensed under the
-[MIT license](LICENSE).
+Adds a Windows printer for each pen plotter. Print to it from any app, and the page opens in Pen
+Printer as strokes, ready to check and plot. Nothing is plotted until you press Plot.
 
-## Add a plotter
+It is a separate program from the app and is licensed under the [MIT license](LICENSE).
 
-In PowerShell, from the `windows` folder:
+## Install
 
-    .\add-plotter.ps1 -Id ax4 -Name 'AX4 Plotter' -Preset ax4
+You need Windows 10 or 11, Edge or Chrome, and [uv](https://docs.astral.sh/uv/). Build the app with
+`npm run build`, then in PowerShell, from the `windows` folder:
 
-Windows asks for administrator approval. The printer starts on A4; add `-Paper Letter`, `-Paper A3`,
-or `-Paper A5` for another size. To remove it again:
+    powershell -ExecutionPolicy Bypass -File .\install.ps1
 
-    .\remove-plotter.ps1 -Id ax4
+It asks for your plotter's name and preset, and Windows asks for administrator approval to add the
+printer. The helper starts with Windows and only accepts connections from your own computer. Run
+the installer again to update. To remove everything, run `uninstall.ps1` in
+`%LOCALAPPDATA%\PenPrinter\windows`.
+
+## More than one plotter
+
+    .\add-plotter.ps1 -Id studio -Name 'Studio Plotter' -Preset axidraw-v3
+    .\remove-plotter.ps1 -Id studio
+
+Each plotter is its own printer. Its pages open with the machine profile you saved under the same
+name or, until you save one, with the preset. The printer starts on A4; add `-Paper Letter`,
+`-Paper A3`, or `-Paper A5` for another size.
+
+Two plotters with the same USB chip look alike in the browser's port list, so check that you pick
+the right one.
+
+## What to expect
+
+- Text from apps that print real text, such as Word, uses a single-line font at the original size.
+- Browsers print letters as shapes. Those are drawn along the middle of each letter.
+- Photos and solid areas are hatched. Fills thicker than 1.5 mm count as solid.
+- White text and characters the font lacks are left out, and the app says so.
+- Each page becomes its own document.
+
+If a print doesn't open, look in `%LOCALAPPDATA%\PenPrinter\helper.log`. Converted prints are deleted
+after 7 days.
