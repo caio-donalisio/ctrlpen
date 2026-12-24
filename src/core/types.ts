@@ -318,6 +318,9 @@ export interface GrblProfile extends MachineProfileBase {
    *  Z-mode pen drops). */
   feeds: { travel: number; draw: number }
   pen: GrblZPen | GrblServoPen
+  /** What to multiply moves along each axis by, so that 100 mm measures 100 mm on paper. Found by the
+   *  calibration; none = 1. */
+  stretch?: { x: number; y: number }
   /** `$H` at job start (machine has limit switches). Off: wherever the machine sits becomes work
    *  zero (`G10 L20`) and the job walks back there at the end — the EBB convention. */
   homing: boolean

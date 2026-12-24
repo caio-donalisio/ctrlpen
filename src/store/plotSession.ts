@@ -8,17 +8,22 @@
 // `?` position reports). The HUD only needs the fraction plus the precomputed `etaMs`.
 import { create } from 'zustand'
 import { runPipeline } from '../core/pipeline'
-import { buildToolpath } from '../core/preview/toolpath'
+import { planGrblTape, type GrblTape } from '../core/pipeline/grblTape'
+import { buildToolpath, type Toolpath } from '../core/preview/toolpath'
+import type { GrblProfile } from '../core/types'
 import { penParkInPage } from '../core/pipeline/toMachine'
 import { SEG, STEPS_PER_MM } from '../core/pipeline/planTypes'
 import { validateProfile } from '../core/profileValidation'
 import { PlotRun } from '../output/ebb/session'
+import type { Grbl } from '../output/grbl/protocol'
 import { GrblRun } from '../output/grbl/session'
 import type { PlotDriver, PromptKind } from '../output/session'
 import { currentEbb, currentGrbl } from './serial'
 import { useDoc } from './document'
 import { usePreview } from './preview'
 import { useDocuments } from './documents'
+import { estimateGrblMs } from '../print/autoPlot'
+import { testDrawing, type CalibrationTest } from '../print/calibration'
 import { outlineNotice, outlineProfile, outlineTape, OUTLINE_SPEED } from '../print/outline'
 import { isPenAway, PUT_PEN_BACK, setPenAway } from '../print/penAway'
 import { confirmDialog } from './dialogs'
@@ -55,6 +60,8 @@ interface PlotSessionStore {
   start: (opts?: { resume?: boolean }) => Promise<'done' | 'cancelled' | null>
   /** Follow the paper's edge with the pen up, from where the pen is now (GRBL only). */
   traceOutline: () => Promise<void>
+  /** Draw a calibration test beside the page's own drawing, which it leaves alone. */
+  calibrate: (test: CalibrationTest) => Promise<'done' | 'cancelled' | null>
   pause: () => void
   resume: () => void
   cancel: () => void
@@ -130,6 +137,63 @@ async function runFromStart(job: PlotDriver): Promise<'done' | 'cancelled'> {
     return await job.run()
   } finally {
     if (job.atStart) setPenAway(false)
+  }
+}
+
+interface AsideJob {
+  name: string
+  tape: GrblTape
+  grbl: Grbl
+  profile: GrblProfile
+  toolpath: Toolpath
+  totalMs: number
+  opts: ConstructorParameters<typeof GrblRun>[4]
+  /** What to say at the end, if nothing else shows that it is over. */
+  done?: string
+}
+
+/** Run a job that is not the page itself, such as the paper outline. There is nothing to resume. */
+async function runAside({ name, tape, grbl, profile, toolpath, totalMs, opts, done }: AsideJob): Promise<'done' | 'cancelled' | null> {
+  const set = usePlotSession.setState
+  useTools.getState().setTool('select')
+  usePreview.getState().enterDriven(toolpath)
+  window.addEventListener('beforeunload', blockUnload)
+  set({ phase: 'plotting', done: 0, total: tape.totalDist, etaMs: null, prompt: null, currentPen: tape.pen[0] ?? 0 })
+  const playhead = startGrblPlayhead()
+  try {
+    const job = new GrblRun(
+      tape,
+      grbl,
+      profile,
+      {
+        onPaused: () => set({ phase: 'paused' }),
+        onResumed: () => set({ phase: 'plotting' }),
+        prompt: async () => true,
+        onProgress: () => {},
+        onDist: (mm) => {
+          playhead.onDist(mm)
+          set({ done: mm, etaMs: (1 - mm / tape.totalDist) * totalMs })
+        },
+      },
+      opts,
+    )
+    run = job
+    const result = await runFromStart(job)
+    if (result === 'done') {
+      if (done) toast.success(done)
+    } else if (!job.atStart) toast.error(`${name} stopped, but the pen could not go back to its corner. Put it back before you print.`)
+    else toast.info(`${name} stopped — the pen returned to the start.`)
+    return result
+  } catch (e) {
+    const why = e instanceof Error ? e.message : String(e)
+    toast.error(`${name} failed: ${why}. ${currentGrbl()?.cornerSet ? 'Leave the pen where it is: it goes back to the corner you set next time.' : "Put the pen back on the paper's starting corner before trying again."}`)
+    return null
+  } finally {
+    playhead.stop()
+    window.removeEventListener('beforeunload', blockUnload)
+    run = null
+    usePreview.getState().exit()
+    set({ phase: 'idle' })
   }
 }
 
@@ -313,43 +377,34 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
     const { x, y } = penParkInPage(profile)
     const farY = profile.origin === 'bottom-left' ? y - paper.height : y + paper.height
     const corners = [[x + paper.width, y], [x + paper.width, farY], [x, farY], [x, y]]
-    useTools.getState().setTool('select')
-    usePreview.getState().enterDriven(
-      buildToolpath(corners.map(([cx, cy]) => ({ points: [{ x: cx, y: cy }], pen: 0, reversible: false })), { x, y }),
-    )
-    window.addEventListener('beforeunload', blockUnload)
-    set({ phase: 'plotting', done: 0, total: tape.totalDist, etaMs: null, prompt: null, currentPen: 0 })
-    const playhead = startGrblPlayhead()
-    try {
-      run = new GrblRun(
-        tape,
-        grbl,
-        safe,
-        {
-          onPaused: () => set({ phase: 'paused' }),
-          onResumed: () => set({ phase: 'plotting' }),
-          prompt: async () => true,
-          onProgress: () => {},
-          onDist: (mm) => {
-            playhead.onDist(mm)
-            set({ done: mm, etaMs: ((tape.totalDist - mm) / OUTLINE_SPEED) * 60_000 })
-          },
-        },
-        { slowTravel: OUTLINE_SPEED, holdToPause: true, fromCorner },
-      )
-      const result = await runFromStart(run)
-      if (result === 'done') toast.success('Outline finished. If it followed the paper, press Print without moving the pen.')
-      else toast.info('Outline stopped — the pen returned to the start.')
-    } catch (e) {
-      const why = e instanceof Error ? e.message : String(e)
-      toast.error(`Outline failed: ${why}. ${currentGrbl()?.cornerSet ? 'Leave the pen where it is: it goes back to the corner you set next time.' : "Put the pen back on the paper's starting corner before trying again."}`)
-    } finally {
-      playhead.stop()
-      window.removeEventListener('beforeunload', blockUnload)
-      run = null
-      usePreview.getState().exit()
-      set({ phase: 'idle' })
-    }
+    await runAside({
+      name: 'Outline',
+      tape,
+      grbl,
+      profile: safe,
+      toolpath: buildToolpath(corners.map(([cx, cy]) => ({ points: [{ x: cx, y: cy }], pen: 0, reversible: false })), { x, y }),
+      totalMs: (tape.totalDist / OUTLINE_SPEED) * 60_000,
+      opts: { slowTravel: OUTLINE_SPEED, holdToPause: true, fromCorner },
+      done: 'Outline finished. If it followed the paper, press Print without moving the pen.',
+    })
+  },
+
+  calibrate: async (test) => {
+    if (get().phase !== 'idle') return null
+    const { profile } = useDoc.getState()
+    const grbl = currentGrbl()
+    if (profile.kind !== 'grbl' || !grbl || validateProfile(profile).length) return null
+    const drawing = testDrawing(test, profile)
+    const tape = planGrblTape(drawing, profile)
+    return runAside({
+      name: 'Test',
+      tape,
+      grbl,
+      profile,
+      toolpath: buildToolpath(drawing, penParkInPage(profile)),
+      totalMs: estimateGrblMs(tape, profile),
+      opts: { fromCorner: grbl.cornerSet && !profile.homing },
+    })
   },
 
   pause: () => {

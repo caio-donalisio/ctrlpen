@@ -345,7 +345,8 @@ export class GrblRun {
     else if (this.idleOn?.entry === entry) this.idleOn.reports++
     else this.idleOn = { entry, reports: 1 }
     for (const w of this.statusWaiters.splice(0)) w.resolve(s)
-    if (s.wpos) this.project(s.wpos)
+    const { x, y } = this.profile.stretch ?? { x: 1, y: 1 }
+    if (s.wpos) this.project({ x: s.wpos.x / x, y: s.wpos.y / y })
   }
 
   /** Wait until the machine reports Idle — everything sent has been executed. */

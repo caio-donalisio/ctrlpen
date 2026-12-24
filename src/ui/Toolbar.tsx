@@ -12,6 +12,7 @@ import {
   Redo2,
   MoreHorizontal,
   Palette,
+  Ruler,
   Maximize,
   Focus,
   MousePointer2,
@@ -40,6 +41,7 @@ import { toast } from '../store/toast'
 import { SerialPlotCluster } from './PlotHUD'
 import { Button, IconButton, Menu, MenuItem, MenuSeparator } from './primitives'
 import { ViewColorsDialog } from './ViewColorsDialog'
+import { CalibrateDialog } from './CalibrateDialog'
 import { DocumentMenu } from './DocumentMenu'
 import { PageControls } from './PageControls'
 import { useViewport } from '../store/viewport'
@@ -86,6 +88,8 @@ export function Toolbar() {
   const [preparing, setPreparing] = useState(false)
   const [colorsOpen, setColorsOpen] = useState(false)
   const closeColors = useCallback(() => setColorsOpen(false), [])
+  const [calibrateOpen, setCalibrateOpen] = useState(false)
+  const closeCalibrate = useCallback(() => setCalibrateOpen(false), [])
 
   // The bound printer may have vanished from the extension since the profile was saved; gate the
   // Plot button on the live granted list (probed once here — the toolbar is always mounted).
@@ -292,6 +296,11 @@ export function Toolbar() {
             <MenuSeparator />
           </>
         )}
+        {machineKind === 'grbl' && (
+          <MenuItem disabled={sessionActive} onClick={() => setCalibrateOpen(true)}>
+            <Ruler size={15} /> Calibrate…
+          </MenuItem>
+        )}
         <MenuItem onClick={() => setColorsOpen(true)}>
           <Palette size={15} /> Paper and background…
         </MenuItem>
@@ -316,6 +325,7 @@ export function Toolbar() {
         </MenuItem>
       </Menu>
       {colorsOpen && <ViewColorsDialog onClose={closeColors} />}
+      {calibrateOpen && <CalibrateDialog onClose={closeCalibrate} />}
       </div>
     </header>
   )

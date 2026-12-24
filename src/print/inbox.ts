@@ -9,6 +9,7 @@ import { useDoc } from '../store/document'
 import { useDocuments } from '../store/documents'
 import { useLibrary, withOwnPens } from '../store/library'
 import { findBuiltinProfile } from '../store/profiles'
+import { rememberPlotter } from './saveCalibration'
 import type { DocSnapshot } from '../store/persistence/schema'
 import { useToast } from '../store/toast'
 import { useFills } from '../store/fills'
@@ -76,6 +77,7 @@ export async function openPrintJob(search: string): Promise<PrintedJob | null> {
   const say = useToast.getState().push
   try {
     const job = (await (await get(`/print-jobs/${id}/job.json`)).json()) as PrintJob
+    rememberPlotter(job.plotter.name)
     const chosen = choosePrintProfile(useLibrary.getState().customProfiles, job.plotter)
     const profile = structuredClone(chosen ?? withOwnPens(useDoc.getState().profile))
 

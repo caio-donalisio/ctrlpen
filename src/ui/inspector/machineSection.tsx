@@ -544,6 +544,7 @@ const BAUD_RATES = [9600, 19200, 38400, 57600, 115200, 230400]
 function GrblMachineSection({ profile }: { profile: GrblProfile }) {
   const setProfile = useContext(EditSettings)
   const pen = profile.pen
+  const size = profile.stretch ?? { x: 1, y: 1 }
   const pressureOn = pressureEnabled(profile)
 
   const setPenMode = (mode: 'z' | 'servo') => {
@@ -582,6 +583,12 @@ function GrblMachineSection({ profile }: { profile: GrblProfile }) {
         onChange={(v) => setProfile({ feeds: { ...profile.feeds, travel: v } })} />
       <Num label="Draw (mm/min)" value={profile.feeds.draw} step={100}
         onChange={(v) => setProfile({ feeds: { ...profile.feeds, draw: v } })} />
+      <Num label="Size along W (%)" title="Corrects drawings that come out too small or too large. Calibrate, in the ... menu, finds it. 100 = no correction."
+        value={size.x * 100} step={0.1}
+        onChange={(v) => setProfile({ stretch: { ...size, x: v / 100 } })} />
+      <Num label="Size along H (%)" title="The same, along the bed's height."
+        value={size.y * 100} step={0.1}
+        onChange={(v) => setProfile({ stretch: { ...size, y: v / 100 } })} />
       <Field
         label="Home first ($H)"
         title="Only enable if the machine has limit switches — $H on a switchless machine drives into the frame. Off: the job starts (and the origin sits) wherever the pen was parked."

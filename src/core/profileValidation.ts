@@ -26,6 +26,8 @@ export function validateProfile(p: MachineProfile): string[] {
 
   if (p.kind === 'grbl') {
     if (!(p.baudRate > 0)) errs.push('Baud rate must be greater than zero.')
+    const { x, y } = p.stretch ?? { x: 1, y: 1 }
+    if (![x, y].every((v) => v >= 0.9 - 1e-9 && v <= 1.1 + 1e-9)) errs.push('Size must be between 90 and 110%.')
     if (!(p.feeds.travel > 0)) errs.push('Travel feed must be greater than zero.')
     if (!(p.feeds.draw > 0)) errs.push('Draw feed must be greater than zero.')
     if (p.pen.mode === 'z') {
