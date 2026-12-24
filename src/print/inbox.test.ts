@@ -65,6 +65,13 @@ describe('choosePrintProfile', () => {
   })
 })
 
+describe('AX4 preset', () => {
+  it('lifts the pen with a lower servo value than it draws with', () => {
+    const pen = AX4.pen as { upS: number; downS: number }
+    expect(pen.upS).toBeLessThan(pen.downS)
+  })
+})
+
 describe('openPrintJob', () => {
   const imported: string[] = []
   const messages = () => useToast.getState().toasts.map((t) => t.message)

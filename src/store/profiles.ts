@@ -131,6 +131,9 @@ const FOURXIDRAW = grblVariant('4xidraw', '4xiDraw (A4)', 300, 218)
 export const AX4: GrblProfile = {
   ...grblVariant('ax4', 'AX4 (A4)', 300, 210),
   feeds: { travel: 3000, draw: 750 },
+  // The AX4 lifts at zero and lowers as S rises - the reverse of the generic preset, which would
+  // drag the pen between strokes.
+  pen: { mode: 'servo', upS: 0, downS: 255, raiseMs: 300, lowerMs: 300 },
 }
 
 /** The preset catalog, ordered as the picker lists it (grouped by kind, this order within). */
