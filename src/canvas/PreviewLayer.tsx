@@ -1,7 +1,7 @@
 // The preview overlay: draws the toolpath revealed up to the playhead distance. Ink (pen
 // down) is stroked segment-by-segment with width ∝ pressure so line weight is visible; travel
 // (pen up) is thin dashed gray. A turtle marker leads at the playhead — filled when the pen is
-// down, hollow when up. While a machine is moving, the marker is larger with a cross through it, and a
+// down, hollow when up. While a machine is moving, the marker is a larger see-through cross, and a
 // pen-up job (the paper outline) shows its whole route. Rendered inside the mm-scaled layer, so all coordinates/widths are mm.
 import { Shape, Circle, Group, Line } from 'react-konva'
 import type Konva from 'konva'
@@ -14,24 +14,14 @@ import { displayPenWidthMm } from './penWidth'
 const PEN_UP = '#ea580c'
 const PEN_DOWN = '#2563eb'
 
-/** Where the machine's pen is: a cross in a ring, white-edged so it shows over any drawing.
- *  Orange ring = pen up, blue disc = pen down. `px` is one screen pixel in mm. */
+/** Where the machine's pen is: a see-through cross, so the drawing under it stays readable.
+ *  Orange = pen up, blue = pen down. `px` is one screen pixel in mm. */
 function MachinePen({ x, y, down, px }: { x: number; y: number; down: boolean; px: number }) {
   const color = down ? PEN_DOWN : PEN_UP
-  const arms = [
-    [-20 * px, 0, 20 * px, 0],
-    [0, -20 * px, 0, 20 * px],
-  ]
   return (
-    <Group x={x} y={y} listening={false}>
-      {arms.map((points, i) => (
-        <Line key={`halo${i}`} points={points} stroke="#ffffff" strokeWidth={5 * px} />
-      ))}
-      <Circle radius={10 * px} stroke="#ffffff" strokeWidth={6 * px} />
-      {arms.map((points, i) => (
-        <Line key={i} points={points} stroke={color} strokeWidth={2 * px} />
-      ))}
-      <Circle radius={10 * px} fill={down ? color : undefined} stroke={color} strokeWidth={3 * px} />
+    <Group x={x} y={y} opacity={0.5} listening={false}>
+      <Line points={[-20 * px, 0, 20 * px, 0]} stroke={color} strokeWidth={2 * px} />
+      <Line points={[0, -20 * px, 0, 20 * px]} stroke={color} strokeWidth={2 * px} />
     </Group>
   )
 }
