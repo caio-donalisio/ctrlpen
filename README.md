@@ -1,3 +1,8 @@
+> **Pen Printer** is a modified version of [Kurvengefahr](https://github.com/tibordp/kurvengefahr) by
+> Tibor Djurica Potpara, based on commit `2561bb3`. Work started 2026-12-24 to add printing to a
+> pen plotter from any Windows app. This is a work in progress; the text below is Kurvengefahr's own
+> README.
+
 # Kurvengefahr
 
 *"Achtung, die Kurve!"*
