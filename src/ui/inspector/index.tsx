@@ -8,6 +8,7 @@ import { Disclosure, IconButton, cx } from '../primitives'
 import { ElementsTree } from '../ElementsTree'
 import { PageFills } from './hatch'
 import { ElementSection, FiducialSection } from './elementSection'
+import { PagePens } from './pagePens'
 import { PlotterSection, PlotterSettings } from './machineSection'
 import { PrintingSection } from './printingSection'
 
@@ -40,6 +41,7 @@ export function Inspector() {
         <FiducialSection />
       </div>
       <div className={groupClass}>
+        <PagePens />
         <Disclosure label="Fill options">
           <PageFills />
         </Disclosure>

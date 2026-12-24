@@ -7,11 +7,12 @@ import { parseDocumentContainer } from '../output/container'
 import { stageContainerImport } from '../output/documentContainer'
 import { useDoc } from '../store/document'
 import { useDocuments } from '../store/documents'
-import { useLibrary } from '../store/library'
+import { useLibrary, withOwnPens } from '../store/library'
 import { findBuiltinProfile } from '../store/profiles'
 import type { DocSnapshot } from '../store/persistence/schema'
 import { useToast } from '../store/toast'
 import { useFills } from '../store/fills'
+import { pageWithPens } from '../store/pens'
 import type { PrintedJob } from './autoPlot'
 import { restyleFills } from './fills'
 import { FIT_SLACK_MM, isTooLarge, needsTurn, rememberPaper, type NextPage, type PageSize } from './paper'
@@ -76,7 +77,7 @@ export async function openPrintJob(search: string): Promise<PrintedJob | null> {
   try {
     const job = (await (await get(`/print-jobs/${id}/job.json`)).json()) as PrintJob
     const chosen = choosePrintProfile(useLibrary.getState().customProfiles, job.plotter)
-    const profile = structuredClone(chosen ?? useDoc.getState().profile)
+    const profile = structuredClone(chosen ?? withOwnPens(useDoc.getState().profile))
 
     // Read everything before importing anything, so a bad page can't leave half a print behind.
     const pages = await Promise.all(
@@ -91,8 +92,9 @@ export async function openPrintJob(search: string): Promise<PrintedJob | null> {
     const of = pages.length
     for (const [i, { page, parsed }] of [...pages.entries()].reverse()) {
       const { name, snapshot } = await stageContainerImport(parsed)
-      snapshot.elements = restyleFills(snapshot.elements, useFills.getState().style)
-      useDocuments.getState().loadImported(name, { ...fitPageToBed(snapshot, page, profile), profile })
+      const split = pageWithPens(restyleFills(snapshot.elements, useFills.getState().style), profile)
+      snapshot.elements = split.elements
+      useDocuments.getState().loadImported(name, { ...fitPageToBed(snapshot, page, profile), profile: split.profile })
       const docId = useDocuments.getState().activeId
       rememberPaper(docId, page, next)
       next = { docId, page: i + 1, of }

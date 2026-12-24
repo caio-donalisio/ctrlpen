@@ -86,7 +86,7 @@ function sanitizeTransform(t: unknown): Transform {
 
 function sanitizePen(p: unknown, i: number) {
   const o = isObj(p) ? p : {}
-  return { id: num(o.id, i), name: str(o.name, `Pen ${i + 1}`), color: str(o.color, '#1a1a1a') }
+  return { id: num(o.id, i), name: str(o.name, `Pen ${i + 1}`), color: str(o.color, '#1a1a1a'), ...(o.fromPage === true ? { fromPage: true } : {}) }
 }
 
 /** Coerce any object into a valid MachineProfile, dispatching on `kind` (unknown kinds coerce to
@@ -236,6 +236,7 @@ export function sanitizeElements(arr: unknown): DocElement[] {
       ...(typeof e.pressure === 'number' && Number.isFinite(e.pressure)
         ? { pressure: Math.min(1, Math.max(0, e.pressure)) }
         : {}),
+      ...(typeof e.ink === 'string' && /^#[0-9a-f]{6}$/i.test(e.ink) ? { ink: e.ink } : {}),
     })
   }
   return out

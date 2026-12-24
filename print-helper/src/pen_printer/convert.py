@@ -93,19 +93,29 @@ def clean_text(text: str) -> tuple[str, set[str], bool]:
     return "".join(out), missing, unreadable
 
 
-def _luminance(color) -> float:
-    """0 = black, 1 = white, for a PDF gray, RGB or CMYK color."""
+Rgb = tuple[float, float, float]
+
+
+def _rgb(color) -> Rgb:
+    """A PDF gray, RGB or CMYK color as red, green and blue from 0 to 1."""
     if color is None:
-        return 0.0
+        return (0, 0, 0)
     parts = [float(v) for v in (color if isinstance(color, (list, tuple)) else [color]) if isinstance(v, (int, float))]
     if len(parts) == 1:
-        return parts[0]
-    if len(parts) == 4:
+        parts *= 3
+    elif len(parts) == 4:
         c, m, y, k = parts
         parts = [(1 - v) * (1 - k) for v in (c, m, y)]
-    if len(parts) != 3:
-        return 0.0
-    return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+    return tuple(parts) if len(parts) == 3 else (0, 0, 0)
+
+
+def _luminance(color: Rgb) -> float:
+    """0 = black, 1 = white."""
+    return 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2]
+
+
+def _hex(color: Rgb) -> str:
+    return "#" + "".join(f"{round(255 * min(1, max(0, v))):02x}" for v in color)
 
 
 @dataclass
@@ -115,6 +125,7 @@ class _Run:
     angle: float
     size: float
     bold: bool
+    ink: str
     end: float = 0.0  # along the baseline
     ink_end: float = 0.0
     text: str = ""
@@ -128,7 +139,8 @@ def _text(chars: list[dict], height: float, warnings: list[str], number: int) ->
         zoom = math.hypot(a, b)
         if zoom == 0:
             continue
-        if _luminance(ch.get("non_stroking_color")) > WHITE:
+        color = _rgb(ch.get("non_stroking_color"))
+        if _luminance(color) > WHITE:
             white = white or not ch["text"].isspace()
             continue
         angle = -math.atan2(b, a)
@@ -137,8 +149,11 @@ def _text(chars: list[dict], height: float, warnings: list[str], number: int) ->
         size = (ch["height"] - advance * sin) / cos if cos > 0.7 else (ch["width"] - advance * cos) / sin
         x, y = e, height - f
         bold = "bold" in ch["fontname"].lower() or "black" in ch["fontname"].lower()
+        ink = _hex(color)
         run = runs[-1] if runs else None
-        if run and abs(run.angle - angle) < 0.01 and abs(run.size - size) < 0.05 * size and run.bold == bold:
+        # A space takes the color of the word before it.
+        same = run and run.bold == bold and (run.ink == ink or ch["text"].isspace())
+        if same and abs(run.angle - angle) < 0.01 and abs(run.size - size) < 0.05 * size:
             dx, dy = x - run.x, y - run.y
             along = dx * math.cos(angle) + dy * math.sin(angle)
             across = -dx * math.sin(angle) + dy * math.cos(angle)
@@ -152,7 +167,7 @@ def _text(chars: list[dict], height: float, warnings: list[str], number: int) ->
                     run.ink_end = run.end
                 continue
         if not ch["text"].isspace():
-            runs.append(_Run(x, y, angle, size, bold, advance, advance, ch["text"]))
+            runs.append(_Run(x, y, angle, size, bold, ink, advance, advance, ch["text"]))
 
     out, missing, unreadable = [], set(), False
     for run in runs:
@@ -173,7 +188,7 @@ def _text(chars: list[dict], height: float, warnings: list[str], number: int) ->
         }
         x = run.x * MM + up * math.sin(run.angle)
         y = run.y * MM - up * math.cos(run.angle)
-        out.append(element("text", params, x=x, y=y, rotation=math.degrees(run.angle)))
+        out.append(element("text", params, x=x, y=y, rotation=math.degrees(run.angle), ink=run.ink))
     if missing:
         warnings.append(f"Page {number}: these characters can't be drawn yet: {' '.join(sorted(missing))}")
     if unreadable:
@@ -195,8 +210,8 @@ class _Contour:
 
 def _paths(page, width: float, height: float) -> list[dict]:
     out: list[dict] = []
-    borders: list[dict] = []
-    line: dict | None = None  # the text line being collected, with its vertical extent
+    borders: dict[str, list[dict]] = {}
+    line: dict | None = None  # the text line being collected, with its vertical extent and color
     for obj in page.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_PATH], max_depth=15):
         contours = _contours(obj, height)
         xs, ys = ([p[i] for c in contours for p in c.points] for i in (0, 1))
@@ -207,7 +222,9 @@ def _paths(page, width: float, height: float) -> list[dict]:
         pdfium_c.FPDFPath_GetDrawMode(obj.raw, fill_mode, stroked)
         fill = _color(pdfium_c.FPDFPageObj_GetFillColor, obj) if fill_mode.value else None
         stroke = _color(pdfium_c.FPDFPageObj_GetStrokeColor, obj) if stroked.value else None
-        filled, outlined = fill is not None and fill <= WHITE, stroke is not None and stroke <= WHITE
+        filled = fill is not None and _luminance(fill) <= WHITE
+        outlined = stroke is not None and _luminance(stroke) <= WHITE
+        ink = _hex(fill if filled else stroke or (0, 0, 0))
         if filled and not outlined:
             flat = [_flatten(c) for c in contours]
             strokes = centerline(flat, fill_mode.value == pdfium_c.FPDF_FILLMODE_ALTERNATE)
@@ -216,23 +233,23 @@ def _paths(page, width: float, height: float) -> list[dict]:
                 ys = [p[1] for c in flat for p in c]
                 top, bottom = min(ys), max(ys)
                 if len(contours) == 1 and len(strokes) == 1 and len(strokes[0]) == 2:
-                    borders += drawn
+                    borders.setdefault(ink, []).extend(drawn)
                 elif bottom - top > TEXT_LINE_MM:
-                    out.append(_path(drawn))
-                elif line and min(bottom, line["bottom"]) > max(top, line["top"]):
+                    out.append(_path(drawn, ink=ink))
+                elif line and line["ink"] == ink and min(bottom, line["bottom"]) > max(top, line["top"]):
                     line["contours"] += drawn
                     line["top"], line["bottom"] = min(top, line["top"]), max(bottom, line["bottom"])
                 else:
-                    line = {"top": top, "bottom": bottom, "contours": drawn}
-                    out.append(_path(drawn, name="Text line"))
+                    line = {"top": top, "bottom": bottom, "contours": drawn, "ink": ink}
+                    out.append(_path(drawn, name="Text line", ink=ink))
                 continue
         if filled or outlined:
             hatch = {"pattern": "none", "stroke": True}
             if filled:
-                hatch = {"pattern": "lines", "angle": 45, "spacing": 0.6 + 2.4 * fill, "stroke": outlined}
-            out.append(_path([_bezier(c) for c in contours], hatch))
-    if borders:
-        out.append(_path(borders, name="Lines"))
+                hatch = {"pattern": "lines", "angle": 45, "spacing": 0.6 + 2.4 * _luminance(fill), "stroke": outlined}
+            out.append(_path([_bezier(c) for c in contours], hatch, ink=ink))
+    for ink, lines in borders.items():
+        out.append(_path(lines, name="Lines", ink=ink))
     return out
 
 
@@ -253,15 +270,15 @@ def _bezier(c: _Contour) -> dict:
     return {"nodes": [_node(p, *h) for p, h in zip(c.points, c.handles)], "closed": c.closed}
 
 
-def _color(getter, obj) -> float | None:
-    """Luminance, or None when fully transparent."""
+def _color(getter, obj) -> Rgb | None:
+    """The color as seen on white paper, or None when fully transparent."""
     r, g, b, a = (ctypes.c_uint(0) for _ in range(4))
     if not getter(obj.raw, r, g, b, a):
-        return 0.0
+        return (0, 0, 0)
     if a.value == 0:
         return None
     opacity = a.value / 255
-    return 1 - opacity * (1 - _luminance((r.value / 255, g.value / 255, b.value / 255)))
+    return tuple(1 - opacity * (1 - v.value / 255) for v in (r, g, b))
 
 
 def _contours(obj, height: float) -> list[_Contour]:

@@ -189,6 +189,8 @@ export interface DocElement<TParams = unknown> {
    *  varies pressure sets per-point pressure in its generator (and opts out of stamping, like
    *  `multiPen`). Multi-pen types (e.g. `clip`) carry per-member pressure instead. */
   pressure?: number
+  /** The colour (#rrggbb) this had in the print it came from. Pens are chosen by it. */
+  ink?: string
 }
 
 export interface Pen {
@@ -196,6 +198,8 @@ export interface Pen {
   name: string
   /** Display colour for the canvas (not sent to the machine). */
   color: string
+  /** Suggested for the colours of this page (print/inks.ts), not one of the machine's own pens. */
+  fromPage?: boolean
 }
 
 /** A page-space alignment point. At most one per document; produces no ink. At the start of a

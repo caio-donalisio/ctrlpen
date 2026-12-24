@@ -17,7 +17,7 @@ import {
 import { useDoc } from '../../store/document'
 import { confirmDialog, promptDialog } from '../../store/dialogs'
 import { toast } from '../../store/toast'
-import { useLibrary } from '../../store/library'
+import { useLibrary, withOwnPens } from '../../store/library'
 import { useSerial, currentEbb, currentGrbl, type SerialKind } from '../../store/serial'
 import { usePlotSession } from '../../store/plotSession'
 import { findBuiltinProfile } from '../../store/profiles'
@@ -57,7 +57,7 @@ function ProfileControls() {
   const source = findBuiltinProfile(profile.id) ?? custom.find((p) => p.id === profile.id)
   const isCustom = custom.some((p) => p.id === profile.id)
   const detached = !source
-  const modified = detached || hashParams(profile) !== hashParams(source)
+  const modified = detached || hashParams(withOwnPens(profile)) !== hashParams(source)
 
   const saveAs = async () => {
     const name = await promptDialog({ title: 'Save profile as', initial: profile.name || 'My machine' })

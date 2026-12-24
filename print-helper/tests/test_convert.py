@@ -204,3 +204,45 @@ def test_shapes_off_the_page_are_dropped(page):
         c.rect(10, 10, 40, 40, stroke=0, fill=1)
 
     assert len(of_type(page(draw), "path")) == 1
+
+
+def test_colors_are_kept(page):
+    def draw(c):
+        c.setFont("Helvetica", 5)
+        c.setFillColorRGB(1, 0, 0)
+        c.drawString(20, 200, "Red")
+        c.setFillColorRGB(0, 0, 0)
+        c.drawString(120, 200, "Black")
+        c.setStrokeColorRGB(0, 0, 1)
+        c.line(20, 150, 100, 150)
+        c.setFillColorCMYK(1, 0, 1, 0)
+        c.rect(20, 30, 60, 60, stroke=0, fill=1)
+
+    p = page(draw)
+    assert {e["params"]["text"]: e["ink"] for e in of_type(p, "text")} == {"Red": "#ff0000", "Black": "#000000"}
+    inks = [e["ink"] for e in of_type(p, "path")]
+    assert inks[0] == "#0000ff"
+    red, green, blue = (int(inks[1][i : i + 2], 16) for i in (1, 3, 5))
+    assert green > 100 and red < 60 and blue < 110
+
+
+def test_words_of_different_colors_split(page):
+    def draw(c):
+        t = c.beginText(20, 200)
+        t.setFont("Helvetica", 5)
+        t.setFillColorRGB(0, 0, 0)
+        t.textOut("one ")
+        t.setFillColorRGB(1, 0, 0)
+        t.textOut("two")
+        c.drawText(t)
+
+    assert [(e["params"]["text"], e["ink"]) for e in of_type(page(draw), "text")] == [("one", "#000000"), ("two", "#ff0000")]
+
+
+def test_transparent_color_is_the_color_seen(page):
+    def draw(c):
+        c.setFillColorRGB(1, 0, 0, alpha=0.5)
+        c.rect(20, 30, 60, 60, stroke=0, fill=1)
+
+    ink = of_type(page(draw), "path")[0]["ink"]
+    assert ink[:3] == "#ff" and 0x7D <= int(ink[3:5], 16) <= 0x82

@@ -5,6 +5,7 @@
 import { Pause, Play, Printer, Scan, Square, StepForward } from 'lucide-react'
 import { confirmDialog } from '../store/dialogs'
 import { useDoc } from '../store/document'
+import type { PromptKind } from '../output/session'
 import { usePlotSession } from '../store/plotSession'
 import { plotFromHere, resumeFromHere } from '../print/printTab'
 import { progressOf } from '../print/resume'
@@ -177,17 +178,20 @@ export function PlotHUD() {
   )
 }
 
-function OperatorPrompt({ kind, penName }: { kind: 'fiducial' | 'penSwap'; penName?: string }) {
+function OperatorPrompt({ kind, penName }: { kind: PromptKind; penName?: string }) {
   const confirmPrompt = usePlotSession((s) => s.confirmPrompt)
-  const title = kind === 'fiducial' ? 'Align to the fiducial' : `Change to ${penName ?? 'the next pen'}`
+  const pen = penName ?? 'the next pen'
+  const [title, text] = {
+    fiducial: ['Align to the fiducial', 'The pen is parked over the alignment point. Align the medium under it, then continue.'],
+    firstPen: [`Start with ${pen}`, `Put ${pen} in the holder without moving the carriage, then continue.`],
+    penSwap: [`Change to ${pen}`, `The pen is up and the carriage is holding still. Swap in ${pen} at the same height, then continue.`],
+  }[kind]
   return (
     // Closing (Esc/backdrop) keeps the machine safely paused with the prompt up — deliberate:
     // dismissing must never mean "continue" or "abort" for a physical machine.
     <Modal title={title} onClose={() => {}}>
       <p className="text-sm text-muted">
-        {kind === 'fiducial'
-          ? 'The pen is parked over the alignment point. Align the medium under it, then continue.'
-          : `The pen is up and the carriage is holding still. Swap in ${penName ?? 'the next pen'}, then continue.`}
+        {text}
       </p>
       <div className="mt-4 flex justify-end gap-2">
         <Button onClick={() => confirmPrompt(false)}>Stop plot</Button>

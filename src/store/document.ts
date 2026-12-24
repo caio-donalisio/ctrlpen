@@ -12,7 +12,7 @@ import '../elements/clip' // side-effect: registers the clip container element b
 import '../elements/group' // side-effect: registers the group container element before persistence boot
 import { GRBL_PLOTTER, findBuiltinProfile } from './profiles'
 import { writeDefaultProfile } from './persistence/storage'
-import { useLibrary } from './library'
+import { useLibrary, withOwnPens } from './library'
 import {
   place,
   transformToMatrix,
@@ -1003,7 +1003,7 @@ export const useDoc = create<DocStore>((set) => ({
     // inspector is kind-branched), so the merge never mixes union branches.
     const profile = { ...useDoc.getState().profile, ...patch } as MachineProfile
     set({ profile })
-    writeDefaultProfile(profile)
+    writeDefaultProfile(withOwnPens(profile))
   },
 
   selectProfile: (id) => {
@@ -1011,8 +1011,11 @@ export const useDoc = create<DocStore>((set) => ({
       findBuiltinProfile(id) ?? useLibrary.getState().customProfiles.find((p) => p.id === id)
     if (!source) return
     const profile = structuredClone(source)
+    // Pens chosen for this page's colours belong to the page, whichever machine draws it.
+    const { pens } = useDoc.getState().profile
+    if (pens.some((p) => p.fromPage)) profile.pens = pens
     set({ profile })
-    writeDefaultProfile(profile)
+    writeDefaultProfile(withOwnPens(profile))
   },
 
   loadDocument: (snapshot) =>

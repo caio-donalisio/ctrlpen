@@ -10,7 +10,7 @@ import { create } from 'zustand'
 import { runPipeline } from '../core/pipeline'
 import { buildToolpath } from '../core/preview/toolpath'
 import { penParkInPage } from '../core/pipeline/toMachine'
-import { STEPS_PER_MM } from '../core/pipeline/planTypes'
+import { SEG, STEPS_PER_MM } from '../core/pipeline/planTypes'
 import { validateProfile } from '../core/profileValidation'
 import { PlotRun } from '../output/ebb/session'
 import { GrblRun } from '../output/grbl/session'
@@ -63,6 +63,11 @@ let run: PlotDriver | null = null
 let promptResolve: ((go: boolean) => void) | null = null
 
 const SAVE_PROGRESS_MS = 250
+
+/** Moves before the first line don't have its pen yet. */
+function penOfFirstLine({ kind, pen }: { kind: Uint8Array; pen: Uint16Array }): number {
+  return pen[Math.max(0, kind.indexOf(SEG.penDown))] ?? 0
+}
 
 const blockUnload = (e: BeforeUnloadEvent) => e.preventDefault()
 
@@ -136,6 +141,8 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
     set({ phase: 'planning', done: 0, total: 0, etaMs: null, prompt: null })
     let stopPlayhead: (() => void) | null = null
     let onDone = () => {}
+    let onStart = () => {}
+    let firstPen = 0
     try {
       const out = await runPipeline(elements, profile, fiducial)
       const empty =
@@ -165,6 +172,7 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
       if (out.kind === 'axidraw' && profile.kind === 'axidraw' && ebb) {
         const { plan } = out
         set({ total: plan.totalDurationMs, currentPen: plan.pen[0] ?? 0, phase: 'plotting' })
+        firstPen = penOfFirstLine(plan)
         stopPlayhead = startEbbPlayhead(plan)
         let acked = 0
         run = new PlotRun(plan, ebb, profile.servo, { travelSpeed: profile.motion.travelSpeed, stepsPerMm: STEPS_PER_MM }, {
@@ -190,7 +198,8 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
           savedAt = now
           saveProgress(docId, { dist: mm, total: tape.totalDist, signature })
         }
-        if (!saved) clearProgress(docId)
+        if (!saved) onStart = () => clearProgress(docId)
+        firstPen = penOfFirstLine(tape)
         onDone = () => clearProgress(docId)
         set({ total: tape.totalDist, done: tape.dist[0], currentPen: tape.pen[0] ?? 0, phase: 'plotting' })
         const playhead = startGrblPlayhead()
@@ -222,6 +231,9 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
         return null
       }
 
+      // The machine only asks at a change of pen, so say which one to begin with.
+      if (profile.pens.length > 1 && !(await sessionHooks.prompt('firstPen', firstPen))) return 'cancelled'
+      onStart()
       const result = await run.run()
       if (result === 'done') {
         onDone()

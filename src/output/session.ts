@@ -1,7 +1,7 @@
 // The machine-neutral face of a streaming plot session — what the plot-session store sees. Both
 // streaming drivers (ebb/session.ts, grbl/session.ts) report through these hooks; everything
 // else about them (flow control, drain, cancel recovery) is protocol-specific by design.
-export type PromptKind = 'fiducial' | 'penSwap'
+export type PromptKind = 'fiducial' | 'firstPen' | 'penSwap'
 
 export interface SessionHooks {
   /** Segment `i` was acknowledged by the board. */

@@ -12,6 +12,14 @@ whatever you clamp into it) - what matters is that **palette order is plot order
 draws everything for the first pen, pauses so you can swap, then continues with the next. Each
 element picks its pen in the inspector.
 
+A printed page with colors shows a **Colors** section in the side panel. Choose how many pens to
+use; each suggestion shows its pens. They can match the page's own colors, or come from a common set
+(4-color pen, 8 or 12 markers) or from **My pens**, a list you edit. Each part of the page goes to
+the closest pen, grays go to black, and tints become a looser fill of the full color. Light pens
+draw first, so dark ink isn't dragged into them. The choice is kept for the next prints. Photos are
+drawn with the darkest pen. Before the first line the app says which pen to start with, and it stops
+for each change: put every pen in at the same height and position, or the colors will be shifted.
+
 Pressure (0 to 1) is an element's line weight. On screen it renders as stroke width; on machines
 set up for it - a spring-loaded holder with a light-touch Z configured, see
 [machines](machines.md) - it plots as actual pen force, interpolated along the stroke. Some

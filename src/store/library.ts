@@ -4,6 +4,7 @@
 // stored here — they only differ in that they can't be deleted/renamed.
 import { create } from 'zustand'
 import type { MachineProfile } from '../core/types'
+import { findBuiltinProfile, GRBL_PLOTTER } from './profiles'
 import { CURRENT_LIBRARY_SCHEMA, loadStoredLibrary } from './persistence/schema'
 
 const KEY = 'kg-library'
@@ -55,7 +56,7 @@ export const useLibrary = create<LibraryStore>((set, get) => ({
   customProfiles: read(),
 
   addProfile: (profile, name) => {
-    const created: MachineProfile = { ...structuredClone(profile), id: crypto.randomUUID(), name }
+    const created: MachineProfile = { ...structuredClone(withOwnPens(profile)), id: crypto.randomUUID(), name }
     const customProfiles = [...get().customProfiles, created]
     write(customProfiles)
     set({ customProfiles })
@@ -64,7 +65,7 @@ export const useLibrary = create<LibraryStore>((set, get) => ({
 
   updateProfile: (id, profile) =>
     persistAfter((s) => ({
-      customProfiles: s.customProfiles.map((p) => (p.id === id ? { ...structuredClone(profile), id, name: p.name } : p)),
+      customProfiles: s.customProfiles.map((p) => (p.id === id ? { ...structuredClone(withOwnPens(profile)), id, name: p.name } : p)),
     }))(set, get),
 
   removeProfile: (id) =>
@@ -85,6 +86,14 @@ export const useLibrary = create<LibraryStore>((set, get) => ({
 
   _hydrate: (profiles) => set({ customProfiles: profiles }),
 }))
+
+/** The profile with the machine's own pens, if it now has the pens suggested for a page. */
+export function withOwnPens<T extends MachineProfile>(profile: T): T {
+  if (!profile.pens.some((p) => p.fromPage)) return profile
+  const source =
+    findBuiltinProfile(profile.id) ?? useLibrary.getState().customProfiles.find((p) => p.id === profile.id)
+  return { ...profile, pens: structuredClone((source ?? GRBL_PLOTTER).pens) }
+}
 
 /** Keep tabs in sync: another tab editing the library updates ours (last-write-wins). */
 if (typeof window !== 'undefined') {
