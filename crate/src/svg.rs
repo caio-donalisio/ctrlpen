@@ -301,6 +301,45 @@ pub fn import(bytes: &[u8], params_json: &str) -> SvgImport {
     SvgImport { inner: out }
 }
 
+/// WASM handle for an import result. CSR layout: `ring_starts` (point units) slices `xy` into rings;
+/// `shape_starts` slices the rings into shapes; `colors`/`darkness`/`kind` are one-per-shape.
+#[wasm_bindgen]
+pub struct SvgImport {
+    inner: Out,
+}
+
+#[wasm_bindgen]
+impl SvgImport {
+    #[wasm_bindgen(getter)]
+    pub fn xy(&self) -> Vec<f32> {
+        self.inner.xy.clone()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn ring_starts(&self) -> Vec<u32> {
+        self.inner.ring_starts.clone()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn ring_closed(&self) -> Vec<u8> {
+        self.inner.ring_closed.clone()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn shape_starts(&self) -> Vec<u32> {
+        self.inner.shape_starts.clone()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn colors(&self) -> Vec<u32> {
+        self.inner.colors.clone()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn darkness(&self) -> Vec<f32> {
+        self.inner.darkness.clone()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn kind(&self) -> Vec<u8> {
+        self.inner.kind.clone()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -344,44 +383,5 @@ mod tests {
         let r = import(svg, "{\"occlude\":true,\"target_size\":100}");
         assert_eq!(r.inner.kind, vec![1], "stroke, no fill → one stroke shape");
         assert_eq!(r.inner.ring_closed, vec![0], "open centreline");
-    }
-}
-
-/// WASM handle for an import result. CSR layout: `ring_starts` (point units) slices `xy` into rings;
-/// `shape_starts` slices the rings into shapes; `colors`/`darkness`/`kind` are one-per-shape.
-#[wasm_bindgen]
-pub struct SvgImport {
-    inner: Out,
-}
-
-#[wasm_bindgen]
-impl SvgImport {
-    #[wasm_bindgen(getter)]
-    pub fn xy(&self) -> Vec<f32> {
-        self.inner.xy.clone()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn ring_starts(&self) -> Vec<u32> {
-        self.inner.ring_starts.clone()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn ring_closed(&self) -> Vec<u8> {
-        self.inner.ring_closed.clone()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn shape_starts(&self) -> Vec<u32> {
-        self.inner.shape_starts.clone()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn colors(&self) -> Vec<u32> {
-        self.inner.colors.clone()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn darkness(&self) -> Vec<f32> {
-        self.inner.darkness.clone()
-    }
-    #[wasm_bindgen(getter)]
-    pub fn kind(&self) -> Vec<u8> {
-        self.inner.kind.clone()
     }
 }
