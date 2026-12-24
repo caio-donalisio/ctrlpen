@@ -11,11 +11,7 @@ import { useLibrary } from '../store/library'
 import { findBuiltinProfile } from '../store/profiles'
 import type { DocSnapshot } from '../store/persistence/schema'
 import { useToast } from '../store/toast'
-
-interface PageSize {
-  widthMm: number
-  heightMm: number
-}
+import { FIT_SLACK_MM, isTooLarge, needsTurn, rememberPaper, type PageSize } from './paper'
 
 interface PrintJob {
   name: string
@@ -24,8 +20,6 @@ interface PrintJob {
   warnings: string[]
 }
 
-/** Printed page sizes are rounded to points, so A4 can come out a hair over 297 x 210. */
-const FIT_SLACK_MM = 0.5
 /** Long enough to read: these say what is missing from the drawing. */
 const WARNING_MS = 20_000
 
@@ -40,10 +34,6 @@ export function choosePrintProfile(
   return custom.filter((p) => key(p.name) === key(plotter.name)).at(-1) ?? findBuiltinProfile(plotter.preset) ?? null
 }
 
-function fits(w: number, h: number, bed: MachineProfile['bed']): boolean {
-  return w <= bed.width + FIT_SLACK_MM && h <= bed.height + FIT_SLACK_MM
-}
-
 /** Move the page's group to the bed corner where the pen starts, turned a quarter if it only fits
  *  that way. A page too large either way stays upright at full size. */
 export function fitPageToBed(
@@ -52,7 +42,7 @@ export function fitPageToBed(
   { bed, origin }: Pick<MachineProfile, 'bed' | 'origin'>,
 ): DocSnapshot {
   const { widthMm: w, heightMm: h } = page
-  const turn = !fits(w, h, bed) && fits(h, w, bed)
+  const turn = needsTurn(page, bed)
   const spare = Math.max(0, bed.height - (turn ? w : h))
   const y = origin === 'bottom-left' && spare > FIT_SLACK_MM ? spare : 0
   const transform = { x: turn ? h : 0, y, rotation: turn ? 90 : 0, scaleX: 1, scaleY: 1 }
@@ -90,10 +80,10 @@ export async function openPrintJob(search: string): Promise<void> {
     for (const { page, parsed } of pages.reverse()) {
       const { name, snapshot } = await stageContainerImport(parsed)
       useDocuments.getState().loadImported(name, { ...fitPageToBed(snapshot, page, profile), profile })
+      rememberPaper(useDocuments.getState().activeId, page)
     }
 
-    const { bed } = profile
-    if (job.pages.some((p) => !fits(p.widthMm, p.heightMm, bed) && !fits(p.heightMm, p.widthMm, bed)))
+    if (job.pages.some((p) => isTooLarge(p, profile.bed)))
       say('error', 'This page is larger than the plotter bed. Parts outside it will not be drawn.', WARNING_MS)
     if (!chosen)
       say('error', `No machine profile found for ${job.plotter.name}. Check the Machine tab before plotting.`, WARNING_MS)

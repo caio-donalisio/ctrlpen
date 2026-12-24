@@ -58,6 +58,13 @@ By machine kind (all from the toolbar):
 - **GRBL** - both: download GRBL-flavored G-code, or stream the byte-for-byte same moves live
   over Web Serial while the board's own position reports drive the progress display.
 
+### Check the paper first (GRBL)
+
+Put the pen above the paper's starting corner and press **Trace paper outline**. The raised pen
+moves slowly around the edge of the sheet and returns. If it doesn't follow the paper, straighten
+the sheet, put the pen back on the corner, and trace again. When it does, press Plot without moving
+the pen or the paper. The outline has the size of the printed page, or A4 for other documents.
+
 Machine-specific behavior - homing, pen actuation, pausing semantics - is covered in
 [machines](machines.md).
 

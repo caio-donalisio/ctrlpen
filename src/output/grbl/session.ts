@@ -20,7 +20,7 @@
 // pen up → walk home to work zero.
 import { SEG } from '../../core/pipeline/planTypes'
 import type { GrblTape } from '../../core/pipeline/grblTape'
-import { grblEndLines, grblInitLines, grblPenLines, grblSegmentLines, newEmitCtx } from '../../core/pipeline/emitGrbl'
+import { grblEndLines, grblInitLines, grblPenLines, grblSegmentLines, newEmitCtx, type GrblEmitCtx } from '../../core/pipeline/emitGrbl'
 import type { GrblProfile } from '../../core/types'
 import type { SessionHooks } from '../session'
 import { Grbl, GrblError, type GrblStatus } from './protocol'
@@ -64,14 +64,16 @@ export class GrblRun {
   private projDist = 0
   /** Highest acked tape index — the machine cannot be executing past it. */
   private acked = -1
-  private ctx = newEmitCtx()
+  private ctx: GrblEmitCtx
 
   constructor(
     private tape: GrblTape,
     private grbl: Grbl,
     private profile: GrblProfile,
     private hooks: GrblSessionHooks,
+    opts: { slowTravel?: number } = {},
   ) {
+    this.ctx = newEmitCtx(opts.slowTravel)
     this.cancelSignal = new Promise((resolve) => {
       this.signalCancel = () => resolve('cancel')
     })

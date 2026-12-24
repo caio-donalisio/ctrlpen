@@ -24,10 +24,12 @@ const f3 = (n: number) => n.toFixed(3)
 export interface GrblEmitCtx {
   lastF: string | null
   lastZ: string | null
+  /** Pen-up moves at this speed (mm/min) instead of as rapids. */
+  slowTravel?: number
 }
 
-export function newEmitCtx(): GrblEmitCtx {
-  return { lastF: null, lastZ: null }
+export function newEmitCtx(slowTravel?: number): GrblEmitCtx {
+  return { lastF: null, lastZ: null, slowTravel }
 }
 
 /** Pen-down Z for a pressure (0..1) in Z mode — downLight present ⇒ interpolate light→full. */
@@ -63,7 +65,7 @@ export function grblSegmentLines(tape: GrblTape, i: number, profile: GrblProfile
   switch (tape.kind[i]) {
     case SEG.motion: {
       const xy = `X${f3(tape.x[i])} Y${f3(tape.y[i])}`
-      if (!tape.penDown[i]) return [`G0 ${xy}`]
+      if (!tape.penDown[i]) return [ctx.slowTravel ? `G1 ${xy} F${ctx.slowTravel}` : `G0 ${xy}`]
       // Pressure ramp: only Z mode with downLight set varies Z along a stroke; emit Z only when
       // the interpolated height changes (constant-pressure strokes emit none — pen-down set it).
       let zPart = ''

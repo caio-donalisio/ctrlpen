@@ -18,6 +18,9 @@ import type { PlotDriver, PromptKind } from '../output/session'
 import { currentEbb, currentGrbl } from './serial'
 import { useDoc } from './document'
 import { usePreview } from './preview'
+import { useDocuments } from './documents'
+import { outlineProfile, outlineTape, OUTLINE_SPEED } from '../print/outline'
+import { paperOf, placePaper } from '../print/paper'
 import { useTools } from './tools'
 import { toast } from './toast'
 
@@ -44,6 +47,8 @@ interface PlotSessionStore {
   currentPen: number
   prompt: PlotPrompt | null
   start: () => Promise<void>
+  /** Follow the paper's edge with the pen up, from where the pen is now (GRBL only). */
+  traceOutline: () => Promise<void>
   pause: () => void
   resume: () => void
   cancel: () => void
@@ -210,6 +215,62 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
       promptResolve = null
       usePreview.getState().exit()
       set({ phase: 'idle', prompt: null })
+    }
+  },
+
+  traceOutline: async () => {
+    if (get().phase !== 'idle') return
+    const { profile } = useDoc.getState()
+    const grbl = currentGrbl()
+    if (profile.kind !== 'grbl' || !grbl) return
+    if (validateProfile(profile).length) {
+      toast.error('Fix the machine profile before tracing.')
+      return
+    }
+    const paper = placePaper(paperOf(useDocuments.getState().activeId), profile.bed)
+    if (paper.cut) toast.info('The paper is larger than the plotter bed. Only the part the pen can reach is traced.')
+    const safe = outlineProfile(profile)
+    const tape = outlineTape(paper, safe)
+    // The overlay shows travels, not ink: one point per corner, ending back at the start.
+    const { x, y } = penParkInPage(profile)
+    const farY = profile.origin === 'bottom-left' ? y - paper.height : y + paper.height
+    const corners = [[x + paper.width, y], [x + paper.width, farY], [x, farY], [x, y]]
+    useTools.getState().setTool('select')
+    usePreview.getState().enterDriven(
+      buildToolpath(corners.map(([cx, cy]) => ({ points: [{ x: cx, y: cy }], pen: 0, reversible: false })), { x, y }),
+    )
+    window.addEventListener('beforeunload', blockUnload)
+    set({ phase: 'plotting', done: 0, total: tape.totalDist, etaMs: null, prompt: null, currentPen: 0 })
+    const playhead = startGrblPlayhead()
+    try {
+      run = new GrblRun(
+        tape,
+        grbl,
+        safe,
+        {
+          onPaused: () => set({ phase: 'paused' }),
+          onResumed: () => set({ phase: 'plotting' }),
+          prompt: async () => true,
+          onProgress: () => {},
+          onDist: (mm) => {
+            playhead.onDist(mm)
+            set({ done: mm, etaMs: ((tape.totalDist - mm) / OUTLINE_SPEED) * 60_000 })
+          },
+        },
+        { slowTravel: OUTLINE_SPEED },
+      )
+      const result = await run.run()
+      if (result === 'done') toast.success('Outline finished. If it followed the paper, press Plot without moving the pen.')
+      else toast.info('Outline stopped — the pen returned to the start.')
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e)
+      toast.error(`Outline failed: ${why}. Put the pen back on the paper's starting corner before trying again.`)
+    } finally {
+      playhead.stop()
+      window.removeEventListener('beforeunload', blockUnload)
+      run = null
+      usePreview.getState().exit()
+      set({ phase: 'idle' })
     }
   },
 

@@ -2,7 +2,7 @@
 // plot HUD — a bottom-of-canvas transport bar (same slot and styling as the preview transport)
 // with progress + ETA + current pen + pause/stop, plus the operator-prompt modal (fiducial
 // alignment / pen swaps have no LCD to pause on; the app is the operator interface).
-import { Pause, Play, Printer, Square } from 'lucide-react'
+import { Pause, Play, Printer, Scan, Square } from 'lucide-react'
 import { confirmDialog } from '../store/dialogs'
 import { useDoc } from '../store/document'
 import { usePlotSession } from '../store/plotSession'
@@ -32,6 +32,7 @@ export function SerialPlotCluster() {
   const kind = useDoc((s) => s.profile.kind)
   const homing = useDoc((s) => (s.profile.kind === 'grbl' ? s.profile.homing : false))
   const start = usePlotSession((s) => s.start)
+  const trace = usePlotSession((s) => s.traceOutline)
 
   if (phase !== 'idle') return null
 
@@ -44,22 +45,39 @@ export function SerialPlotCluster() {
         : 'the job starts from the current pen position'
   const disabled = !connected || elements.length === 0 || profileInvalid
   return (
-    <Button
-      variant="primary"
-      onClick={() => void start()}
-      disabled={disabled}
-      aria-label={`Plot on the ${machine}`}
-      title={
-        !connected
-          ? `Connect the ${machine} in Machine settings to plot`
-          : profileInvalid
-            ? 'Fix the machine profile to plot'
-            : `Plot on the ${machine} (${parkHint})`
-      }
-    >
-      <Printer size={15} />
-      <span className="hidden sm:inline">Plot</span>
-    </Button>
+    <>
+      {kind === 'grbl' && (
+        <Button
+          onClick={() => void trace()}
+          disabled={!connected || profileInvalid}
+          aria-label="Trace paper outline"
+          title={
+            connected
+              ? 'Move the raised pen around the edge of the paper, starting from the current pen position'
+              : 'Connect the plotter in Machine settings to trace the paper outline'
+          }
+        >
+          <Scan size={15} />
+          <span className="hidden lg:inline">Trace paper outline</span>
+        </Button>
+      )}
+      <Button
+        variant="primary"
+        onClick={() => void start()}
+        disabled={disabled}
+        aria-label={`Plot on the ${machine}`}
+        title={
+          !connected
+            ? `Connect the ${machine} in Machine settings to plot`
+            : profileInvalid
+              ? 'Fix the machine profile to plot'
+              : `Plot on the ${machine} (${parkHint})`
+        }
+      >
+        <Printer size={15} />
+        <span className="hidden sm:inline">Plot</span>
+      </Button>
+    </>
   )
 }
 
