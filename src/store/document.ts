@@ -20,6 +20,8 @@ import {
   multiplyMatrix,
   composeTransforms,
   type Matrix,
+  effectiveTransform,
+  pageToLocal,
 } from '../core/pipeline/place'
 import { elementLocalGeometry } from '../core/pipeline/clipGeometry'
 import type { DocSnapshot } from './persistence/schema'
@@ -313,6 +315,8 @@ interface DocStore {
   /** Flip a lone selected path between control-point editing and whole-path Transformer mode
    *  (clicking the already-selected path body). Any subsequent selection change resets to points. */
   togglePathTransform: (id: string) => void
+  /** Move an element the shortest way onto the bed; one that is too large is centered. */
+  moveOntoBed: (id: string) => void
   /** Align selected elements' page bounding boxes to the group's bbox edge/centre. */
   align: (edge: AlignEdge) => void
   /** Mirror the selected elements about their combined page bounding-box centre (x = flip
@@ -521,6 +525,37 @@ export const useDoc = create<DocStore>((set) => ({
   clearSelection: () => set({ selectedIds: [], transformPathId: null }),
   togglePathTransform: (id) =>
     set((state) => ({ transformPathId: state.transformPathId === id ? null : id })),
+
+  moveOntoBed: (id) =>
+    set((state) => {
+      const el = state.elements.find((e) => e.id === id)
+      if (!el) return {}
+      const membersOf = new Map<string, DocElement[]>()
+      for (const e of state.elements)
+        if (e.parent) membersOf.set(e.parent, [...(membersOf.get(e.parent) ?? []), e])
+      const byId = new Map(state.elements.map((e) => [e.id, e]))
+      let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+      for (const s of place(elementLocalGeometry(el, membersOf), effectiveTransform(el, byId)))
+        for (const p of s.points) {
+          x0 = Math.min(x0, p.x)
+          y0 = Math.min(y0, p.y)
+          x1 = Math.max(x1, p.x)
+          y1 = Math.max(y1, p.y)
+        }
+      if (!Number.isFinite(x0)) return {}
+      const shift = (from: number, to: number, size: number) =>
+        to - from > size ? (size - from - to) / 2 : Math.max(0, -from) + Math.min(0, size - to)
+      const { width, height } = state.profile.bed
+      const dx = shift(x0, x1, width)
+      const dy = shift(y0, y1, height)
+      if (!dx && !dy) return {}
+      // The move is in page mm; the element's position is in its container's own, maybe turned, space.
+      const parent = el.parent ? byId.get(el.parent) : undefined
+      const frame = parent ? effectiveTransform(parent, byId) : IDENTITY_TRANSFORM
+      const { x, y } = pageToLocal({ ...frame, x: 0, y: 0 }, dx, dy)
+      const transform = { ...el.transform, x: el.transform.x + x, y: el.transform.y + y }
+      return { elements: state.elements.map((e) => (e.id === id ? { ...e, transform } : e)) }
+    }),
 
   align: (edge) =>
     set((state) => {

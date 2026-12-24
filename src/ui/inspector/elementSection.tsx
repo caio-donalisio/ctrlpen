@@ -323,14 +323,14 @@ export function ElementSection() {
         <div className="flex gap-1">
           <IconButton
             aria-label="Flip horizontal"
-            title="Flip horizontal (Shift+H)"
+            title="Flip horizontal"
             onClick={() => flipSelected('x')}
           >
             <FlipHorizontal size={16} />
           </IconButton>
           <IconButton
             aria-label="Flip vertical"
-            title="Flip vertical (Shift+V)"
+            title="Flip vertical"
             onClick={() => flipSelected('y')}
           >
             <FlipVertical size={16} />
@@ -338,14 +338,14 @@ export function ElementSection() {
         </div>
       </Field>
 
-      <div className="mt-3 flex gap-2">
-        <Button
-          className="flex-1"
-          title="Reset position to a visible spot near the top-left of the bed"
-          onClick={() => setTransform(element.id, { x: 20, y: 20 })}
-        >
-          Bring into view
-        </Button>
+      <Button
+        className="mt-3 w-full"
+        title="Move this onto the bed if it lies outside"
+        onClick={() => useDoc.getState().moveOntoBed(element.id)}
+      >
+        Bring into view
+      </Button>
+      <div className="mt-2 flex gap-2 *:flex-1">
         <Button title="Duplicate" onClick={() => duplicateSelected()}>
           <Copy size={15} /> Duplicate
         </Button>
