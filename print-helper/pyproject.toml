@@ -5,7 +5,11 @@ description = "Turns Windows print jobs into Pen Printer documents"
 requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["pdfplumber>=0.11", "pypdfium2>=4.30"]
+dependencies = [
+    "pdfplumber>=0.11",
+    "pypdfium2>=4.30",
+    "scikit-image>=0.24",
+]
 
 [dependency-groups]
 dev = ["pytest>=8", "reportlab>=4"]
