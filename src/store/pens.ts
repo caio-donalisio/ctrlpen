@@ -4,7 +4,7 @@ import { create } from 'zustand'
 import { assignPens, penChoices, type SetPen } from '../print/inks'
 import type { DocElement, MachineProfile, Pen } from '../core/types'
 import { useDoc } from './document'
-import { useFills } from './fills'
+import { fillsFor } from './fills'
 import { withOwnPens } from './library'
 
 const KEY = 'pp-pens'
@@ -67,8 +67,8 @@ export function pensFor(elements: DocElement[], settings: Settings): Pen[] {
 function withPens(elements: DocElement[], profile: MachineProfile, pens: Pen[]) {
   const own = withOwnPens(profile)
   return pens.length > 1
-    ? { elements: assignPens(elements, pens, useFills.getState().style), profile: { ...own, pens } }
-    : { elements: assignPens(elements, own.pens.slice(0, 1), useFills.getState().style), profile: own }
+    ? { elements: assignPens(elements, pens, fillsFor(own)), profile: { ...own, pens } }
+    : { elements: assignPens(elements, own.pens.slice(0, 1), fillsFor(own)), profile: own }
 }
 
 /** A page that has just been printed, with the pens chosen last time. */

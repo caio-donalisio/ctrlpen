@@ -11,6 +11,8 @@ export interface FillStyle {
   darkness: number
   /** Outline areas that came without one. */
   outline: boolean
+  /** How wide the pen draws. Lines closer than this only cost time and ink. */
+  lineMm?: number
 }
 
 export const DEFAULT_FILL: FillStyle = { pattern: 'lines', angle: 45, darkness: 100, outline: false }
@@ -24,7 +26,7 @@ export function restyle(hatch: Hatch, style: FillStyle): Hatch {
   return {
     pattern: style.pattern,
     angle: style.angle,
-    spacing: Math.max(MIN_SPACING_MM, (original.spacing * 100) / style.darkness) * (SPREAD[style.pattern] ?? 1),
+    spacing: Math.max(MIN_SPACING_MM, style.lineMm ?? 0, (original.spacing * 100) / style.darkness) * (SPREAD[style.pattern] ?? 1),
     stroke: style.pattern === 'none' || style.outline || original.stroke,
     original,
   }

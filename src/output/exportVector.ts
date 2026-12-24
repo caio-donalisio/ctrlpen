@@ -9,10 +9,9 @@ import { buildPlottableGeometry, buildPlottableGeometryByElement } from '../core
 import { elementLabel, partLabel } from '../elements/registry'
 import { downloadBlob, safeFilename } from './download'
 import { pressureEnabled, type Geometry, type Stroke } from '../core/types'
-import { displayPenWidthMm } from '../canvas/penWidth'
+import { displayPenWidthMm, lineWidthOf } from '../canvas/penWidth'
 
 /** Nominal pen-tip width (mm) used for the rendered stroke width — matches the canvas. */
-const PEN_WIDTH_MM = 0.4
 
 export interface Plottable {
   geom: Geometry
@@ -20,13 +19,15 @@ export interface Plottable {
   penColor: (p: number) => string
   /** Profile maps pressure to line weight — render pressure as varying width, matching canvas/preview. */
   pressureOn: boolean
+  /** Line width at full pressure, mm. */
+  full: number
 }
 
 export function plottable(): Plottable {
   const { elements, profile } = useDoc.getState()
   const geom = buildPlottableGeometry(elements, profile)
   const penColor = (pen: number) => profile.pens.find((p) => p.id === pen)?.color ?? '#1a1a1a'
-  return { geom, bed: profile.bed, penColor, pressureOn: pressureEnabled(profile) }
+  return { geom, bed: profile.bed, penColor, pressureOn: pressureEnabled(profile), full: lineWidthOf(profile) }
 }
 
 export const docName = () => safeFilename(useDocuments.getState().activeName, 'ctrlpen')
@@ -69,6 +70,7 @@ export function buildSvgMarkup(): string {
   const penOrder = profile.pens.map((p) => p.id)
   const pressureOn = pressureEnabled(profile)
   const { bed } = profile
+  const full = lineWidthOf(profile)
 
   const strokeMarkup = (s: Stroke, indent: string): string => {
     if (pressureOn && pressureVaries(s)) {
@@ -78,13 +80,13 @@ export function buildSvgMarkup(): string {
       for (let i = 1; i < s.points.length; i++) {
         const a = s.points[i - 1]
         const b = s.points[i]
-        const w = displayPenWidthMm(((a.pressure ?? 1) + (b.pressure ?? 1)) / 2, true)
+        const w = displayPenWidthMm(((a.pressure ?? 1) + (b.pressure ?? 1)) / 2, true, full)
         out += `${indent}<line x1="${f3(a.x)}" y1="${f3(a.y)}" x2="${f3(b.x)}" y2="${f3(b.y)}" stroke-width="${f3(w)}"/>\n`
       }
       return out
     }
     // Uniform stroke: one path. Weight it by the stroke's single pressure when pressure is on.
-    const wAttr = pressureOn ? ` stroke-width="${f3(displayPenWidthMm(s.points[0].pressure ?? 1, true))}"` : ''
+    const wAttr = pressureOn ? ` stroke-width="${f3(displayPenWidthMm(s.points[0].pressure ?? 1, true, full))}"` : ''
     const d = s.points.map((p, i) => `${i ? 'L' : 'M'}${f3(p.x)} ${f3(p.y)}`).join(' ')
     return `${indent}<path d="${d}"${wAttr}/>\n`
   }
@@ -122,7 +124,7 @@ export function buildSvgMarkup(): string {
   }
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${bed.width}mm" height="${bed.height}mm" ` +
-    `viewBox="0 0 ${bed.width} ${bed.height}" fill="none" stroke-width="${PEN_WIDTH_MM}" ` +
+    `viewBox="0 0 ${bed.width} ${bed.height}" fill="none" stroke-width="${full}" ` +
     `stroke-linecap="round" stroke-linejoin="round">\n${body}</svg>\n`
   )
 }
@@ -152,7 +154,7 @@ export function exportSvg(): void {
 /** The plottable geometry rendered as a transparent PNG Blob at `pxPerMm` pixels per millimetre
  *  (default ≈ a crisp, bounded image). Null only if canvas encoding fails. */
 export async function buildPngBlob(pxPerMm?: number): Promise<Blob | null> {
-  const { geom, bed, penColor, pressureOn } = plottable()
+  const { geom, bed, penColor, pressureOn, full } = plottable()
   const scale = pxPerMm ?? Math.min(10, Math.max(2, 2400 / Math.max(bed.width, bed.height)))
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.round(bed.width * scale))
@@ -170,7 +172,7 @@ export async function buildPngBlob(pxPerMm?: number): Promise<Blob | null> {
     for (let i = 1; i < s.points.length; i++) {
       const a = s.points[i - 1]
       const b = s.points[i]
-      ctx.lineWidth = displayPenWidthMm(((a.pressure ?? 1) + (b.pressure ?? 1)) / 2, pressureOn) * scale
+      ctx.lineWidth = displayPenWidthMm(((a.pressure ?? 1) + (b.pressure ?? 1)) / 2, pressureOn, full) * scale
       ctx.beginPath()
       ctx.moveTo(a.x * scale, a.y * scale)
       ctx.lineTo(b.x * scale, b.y * scale)

@@ -9,7 +9,7 @@ import { usePreview } from '../store/preview'
 import { useDoc } from '../store/document'
 import { pressureEnabled } from '../core/types'
 import { sampleAt } from '../core/preview/toolpath'
-import { displayPenWidthMm } from './penWidth'
+import { displayPenWidthMm, lineWidthOf } from './penWidth'
 
 const PEN_UP = '#ea580c'
 const PEN_DOWN = '#2563eb'
@@ -35,6 +35,7 @@ export function PreviewLayer({ pxPerMm }: Props) {
   const dist = usePreview((s) => s.dist)
   const driven = usePreview((s) => s.driven)
   const pens = useDoc((s) => s.profile.pens)
+  const full = useDoc((s) => lineWidthOf(s.profile))
   const pressureOn = useDoc((s) => pressureEnabled(s.profile))
   if (!toolpath) return null
 
@@ -101,7 +102,7 @@ export function PreviewLayer({ pxPerMm }: Props) {
           by = a.y + (b.y - a.y) * frac
         }
         const pressure = (a.pressure + b.pressure) / 2
-        ctx.lineWidth = displayPenWidthMm(pressure, pressureOn)
+        ctx.lineWidth = displayPenWidthMm(pressure, pressureOn, full)
         ctx.beginPath()
         ctx.moveTo(a.x, a.y)
         ctx.lineTo(bx, by)

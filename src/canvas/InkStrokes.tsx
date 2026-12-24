@@ -17,7 +17,8 @@ import { Fragment, useMemo } from 'react'
 import { Line, Shape } from 'react-konva'
 import type Konva from 'konva'
 import type { Geometry } from '../core/types'
-import { displayPenWidthMm } from './penWidth'
+import { displayPenWidthMm, lineWidthOf } from './penWidth'
+import { useDoc } from '../store/document'
 
 interface Props {
   geom: Geometry
@@ -53,6 +54,7 @@ function hasVaryingPressure(geom: Geometry): boolean {
 }
 
 export function InkStrokes({ geom, pxPerMm, colorFor, fixedColor, pressureOn, gain = 1, dash }: Props) {
+  const full = useDoc((s) => lineWidthOf(s.profile))
   const varying = useMemo(() => hasVaryingPressure(geom), [geom])
   const useShape = pressureOn && varying
 
@@ -66,7 +68,7 @@ export function InkStrokes({ geom, pxPerMm, colorFor, fixedColor, pressureOn, ga
       geom.map((stroke, i) => {
         const pts: number[] = []
         for (const p of stroke.points) pts.push(p.x, p.y)
-        const wMm = displayPenWidthMm((stroke.points[0]?.pressure ?? 1) * gain, pressureOn)
+        const wMm = displayPenWidthMm((stroke.points[0]?.pressure ?? 1) * gain, pressureOn, full)
         return (
           <Line
             key={i}
@@ -82,7 +84,7 @@ export function InkStrokes({ geom, pxPerMm, colorFor, fixedColor, pressureOn, ga
         )
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [geom, pxPerMm, fixedColor, colorFor, gain, pressureOn, dashArr && dashArr.join(','), useShape],
+    [geom, pxPerMm, fixedColor, colorFor, gain, full, pressureOn, dashArr && dashArr.join(','), useShape],
   )
 
   // Variable path: a single Shape strokes every segment at its own pressure-weighted width. Width and
@@ -106,7 +108,7 @@ export function InkStrokes({ geom, pxPerMm, colorFor, fixedColor, pressureOn, ga
           const a = s.points[i - 1]
           const b = s.points[i]
           const pr = (((a.pressure ?? 1) + (b.pressure ?? 1)) / 2) * gain
-          ctx.lineWidth = displayPenWidthMm(pr, true) * k
+          ctx.lineWidth = displayPenWidthMm(pr, true, full) * k
           ctx.beginPath()
           ctx.moveTo(a.x, a.y)
           ctx.lineTo(b.x, b.y)
@@ -115,7 +117,7 @@ export function InkStrokes({ geom, pxPerMm, colorFor, fixedColor, pressureOn, ga
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [geom, pxPerMm, fixedColor, colorFor, gain, dash && `${dash.dash}/${dash.gap}`],
+    [geom, pxPerMm, fixedColor, colorFor, gain, full, dash && `${dash.dash}/${dash.gap}`],
   )
 
   if (!useShape) return <>{lines}</>

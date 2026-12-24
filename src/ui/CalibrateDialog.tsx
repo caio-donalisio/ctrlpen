@@ -6,9 +6,11 @@ import type { GrblProfile } from '../core/types'
 import { validateProfile } from '../core/profileValidation'
 import { estimateGrblMs } from '../print/autoPlot'
 import {
-  CALIBRATION_FITS,
   correctedStretch,
+  FILL_GAPS,
+  PAIR_GAPS,
   safeSpeed,
+  sheetFor,
   SIDE_MM,
   STRIP_SPEEDS,
   testDrawing,
@@ -35,7 +37,7 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
     setStep(result === 'done' ? test : 'choose')
   }
   if (step === 'choose') return <Choose profile={profile} onDraw={(t) => void draw(t)} onAnswer={setStep} onClose={onClose} />
-  const Question = step === 'speed' ? SpeedQuestion : SizeQuestion
+  const Question = { speed: SpeedQuestion, size: SizeQuestion, line: LineQuestion }[step]
   return <Question profile={profile} onBack={() => setStep('choose')} onClose={onClose} />
 }
 
@@ -50,16 +52,16 @@ function Choose({ profile, onDraw, onAnswer, onClose }: {
   const setCorner = useSerial((s) => s.setCorner)
   const time = useMemo(() => {
     const of = (test: CalibrationTest) => duration(estimateGrblMs(planGrblTape(testDrawing(test, profile), profile), profile))
-    return { speed: of('speed'), size: of('size') }
+    return { speed: of('speed'), size: of('size'), line: of('line') }
   }, [profile])
 
-  const { width, height } = CALIBRATION_FITS
+  const sheet = sheetFor(profile.bed)
   const problem = !connected
     ? 'Connect the plotter in the side panel first.'
     : validateProfile(profile).length > 0
       ? 'Fix the machine profile first.'
-      : profile.bed.width < width || profile.bed.height < height
-        ? `The tests need a bed of at least ${width} × ${height} mm.`
+      : !sheet
+        ? 'This bed is too small for the tests.'
         : !corner && !profile.homing && isPenAway()
           ? `${PUT_PEN_BACK} Then press Set corner.`
           : null
@@ -68,7 +70,7 @@ function Choose({ profile, onDraw, onAnswer, onClose }: {
       <SectionTitle>{title}</SectionTitle>
       <p className="mb-2 text-sm">{text}</p>
       <div className="mb-3 flex gap-2">
-        <Button variant="primary" disabled={!!problem} onClick={() => onDraw(kind)}>
+        <Button disabled={!!problem} onClick={() => onDraw(kind)}>
           Draw it ({time[kind]})
         </Button>
         <Button onClick={() => onAnswer(kind)}>I have it on paper</Button>
@@ -78,11 +80,15 @@ function Choose({ profile, onDraw, onAnswer, onClose }: {
   return (
     <Modal title="Calibrate" onClose={onClose} className="max-w-[26rem]" keepOnOutsideClick>
       <p className="mb-3 text-sm">
-        Use a clean sheet, A5 or larger, and put the pen above its starting corner. Use a new sheet for each test.
+        {sheet === 'each'
+          ? 'Use a new sheet for each test, and put the pen above its starting corner.'
+          : `Each test has its own place on one A4 sheet. Lay it ${sheet === 'upright' ? 'upright' : 'sideways'}, put the pen above its ` +
+            'starting corner, press Set corner, and leave the sheet there. Take a new sheet only to repeat a test.'}
       </p>
       {problem && <Banner variant="warn">{problem}</Banner>}
       {test('speed', '1. Speed', `Draws ${STRIP_SPEEDS.length} strips, each faster than the one before, to find how fast your plotter can draw well.`)}
       {test('size', '2. Size', `Draws a ${SIDE_MM} mm square twice, to check that sizes are true and nothing slips. Have a ruler ready.`)}
+      {test('line', '3. Line thickness', 'Draws pairs of lines and filled blocks, to find how thick your pen draws and how fine a detail it can show.')}
       <div className="mt-4 flex justify-end gap-2">
         {!profile.homing && (
           <Button disabled={!connected} onClick={() => void setCorner()}>
@@ -189,6 +195,48 @@ function SizeQuestion({ profile, onBack, onClose }: QuestionProps) {
         <Button onClick={onBack}>Back</Button>
         <Button variant="primary" disabled={!same || !stretch} onClick={save}>
           Save size
+        </Button>
+      </div>
+    </Modal>
+  )
+}
+
+function LineQuestion({ onBack, onClose }: QuestionProps) {
+  const [pair, setPair] = useState<number | null>(null)
+  const [block, setBlock] = useState<number | null>(null)
+  const save = () => {
+    if (pair === null || block === null) return
+    const lineMm = FILL_GAPS[block]
+    saved(
+      `Line thickness set to ${lineMm} mm. Lines need ${PAIR_GAPS[pair]} mm from middle to middle to stay apart.`,
+      saveCalibration({ lineMm }),
+    )
+    onBack()
+  }
+  const numbers = (name: string, count: number, chosen: number | null, choose: (i: number) => void) => (
+    <div role="radiogroup" aria-label={name} className="mb-3 flex flex-wrap gap-x-4 gap-y-1">
+      {Array.from({ length: count }, (_, i) => (
+        <label key={i} className="flex items-center gap-1.5 text-sm">
+          <input type="radio" name={name} checked={chosen === i} onChange={() => choose(i)} /> {i + 1}
+        </label>
+      ))}
+    </div>
+  )
+  return (
+    <Modal title="Calibrate: line thickness" onClose={onClose} className="max-w-[26rem]" keepOnOutsideClick>
+      <p className="mb-2 text-sm">Pairs of lines: which is the lowest number with paper showing all the way between its two lines?</p>
+      {numbers('Closest pair', PAIR_GAPS.length, pair, setPair)}
+      <p className="mb-2 text-sm">Filled blocks: which is the highest number that is solid, with no paper showing?</p>
+      {numbers('Last solid block', FILL_GAPS.length, block, setBlock)}
+      <p className="text-sm text-muted">
+        {pair === null || block === null
+          ? 'Look closely, or take a photo and zoom in. Let the ink dry first.'
+          : `Lines are about ${FILL_GAPS[block]} mm thick. Details closer than ${PAIR_GAPS[pair]} mm run together. It is for this pen and paper: do it again when you change them.`}
+      </p>
+      <div className="mt-4 flex justify-end gap-2">
+        <Button onClick={onBack}>Back</Button>
+        <Button variant="primary" disabled={pair === null || block === null} onClick={save}>
+          Save thickness
         </Button>
       </div>
     </Modal>
