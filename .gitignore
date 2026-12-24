@@ -16,3 +16,4 @@ tools/checkpoints/
 model-*.data-*
 model-*.index
 model-*.meta
+release/

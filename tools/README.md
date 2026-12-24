@@ -21,3 +21,8 @@ python3 tools/gen_hershey.py /tmp/hershey-fonts/hershey-fonts
 Stdlib-only. The script self-checks against the existing json (stroke `d`-strings must match
 exactly) so a JHF parsing bug can't silently reshape the glyphs.
 
+## Releases (`release/`)
+
+`node tools/package.mjs` builds the Windows download after `npm run build`. To publish one, set the version
+in `package.json`, commit, and push the tag `v<version>`: `.github/workflows/release.yml` does the rest. A
+version with a dash, such as `0.2.0-beta.1`, becomes a pre-release.

@@ -3,38 +3,21 @@
 From nothing to the first drawing. You need a pen plotter with a USB cable, a Windows 10 or 11
 computer, and Edge or Chrome.
 
-## 1. Install the tools
+## 1. Download
 
-CtrlPen has no ready-made download yet, so these are needed to build it. In PowerShell:
+1. Install [uv](https://docs.astral.sh/uv/), which runs the print helper. In PowerShell:
+   `winget install -e --id astral-sh.uv`
+2. Get the newest `ctrlpen-...zip` from the
+   [releases page](https://github.com/caio-donalisio/ctrlpen/releases).
+3. Unzip it: right-click the file and choose **Extract All**.
 
-```powershell
-winget install -e --id Git.Git
-winget install -e --id OpenJS.NodeJS.LTS
-winget install -e --id Rustlang.Rustup
-winget install -e --id astral-sh.uv
-```
+To be sure of what you got, you can [check the download](#check-the-download) first.
 
-Rust on Windows also needs Microsoft's C++ Build Tools. If you don't have them, get them from
-[Microsoft](https://visualstudio.microsoft.com/visual-cpp-build-tools/) and choose **Desktop
-development with C++**. Then open a new PowerShell window and run:
+## 2. Install
 
-```powershell
-rustup target add wasm32-unknown-unknown
-npm install -g wasm-pack
-```
-
-Do you use WSL? You can build there instead, and run only the installer from Windows. That is how
-CtrlPen is developed; building directly on Windows has not been tried yet.
-
-## 2. Build and install
-
-```powershell
-git clone https://github.com/caio-donalisio/ctrlpen.git
-cd ctrlpen
-npm install
-npm run build
-powershell -ExecutionPolicy Bypass -File .\print-helper\windows\install.ps1
-```
+Open the unzipped folder and double-click **Install.cmd**. CtrlPen isn't signed, so Windows may warn that
+it comes from an unknown publisher. The installer is a plain script: open
+`print-helper\windows\install.ps1` in Notepad to see what it does.
 
 The installer asks two things:
 
@@ -106,3 +89,47 @@ bottom. After the last line of a page, CtrlPen asks for a new sheet if there are
 - [Print in several colors](plotting.md#pens-and-pressure)
 - [Print without a click, and add more plotters](../print-helper/README.md)
 - [Update or remove CtrlPen](../print-helper/README.md#install)
+
+## Check the download
+
+GitHub builds each release from the public source code and signs a record of it. With the
+[GitHub CLI](https://cli.github.com/) installed, run this in the folder with the ZIP, using its real name:
+
+```powershell
+gh attestation verify .\ctrlpen-0.1.0-beta.1.zip --repo caio-donalisio/ctrlpen
+```
+
+It confirms where the file was built, not that the program is free of bugs.
+
+## Build it yourself
+
+Instead of downloading, you can build CtrlPen from the source. Install the tools in PowerShell:
+
+```powershell
+winget install -e --id Git.Git
+winget install -e --id OpenJS.NodeJS.LTS
+winget install -e --id Rustlang.Rustup
+winget install -e --id astral-sh.uv
+```
+
+Rust on Windows also needs Microsoft's C++ Build Tools. If you don't have them, get them from
+[Microsoft](https://visualstudio.microsoft.com/visual-cpp-build-tools/) and choose **Desktop
+development with C++**. Then open a new PowerShell window and run:
+
+```powershell
+rustup target add wasm32-unknown-unknown
+npm install -g wasm-pack
+```
+
+Do you use WSL? You can build there instead, and run only the installer from Windows. That is how
+CtrlPen is developed; building directly on Windows has not been tried yet.
+
+Then build and install:
+
+```powershell
+git clone https://github.com/caio-donalisio/ctrlpen.git
+cd ctrlpen
+npm install
+npm run build
+powershell -ExecutionPolicy Bypass -File .\print-helper\windows\install.ps1
+```
