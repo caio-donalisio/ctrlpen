@@ -26,6 +26,7 @@ Choose the plotter in the print dialog, like any other printer:
   stops for each change.
 - **Checks the paper first.** The raised pen traces the edge of the sheet, so you can straighten it
   before any ink goes down.
+- **Calibrates itself with you.** Two small test drawings find the best speed and correct the size.
 - **Shows the pen as it draws.** Follow the position and time left, pause, and resume a print that was
   cut short.
 - **Handles several pages and plotters.** It asks for a new sheet between pages, and each plotter has

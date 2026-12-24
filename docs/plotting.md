@@ -81,6 +81,21 @@ moves slowly around the edge of the sheet and returns. If it doesn't follow the 
 the sheet, put the pen back on the corner, and trace again. When it does, press Print without moving
 the pen or the paper. The outline has the size of the printed page, or A4 for other documents.
 
+### Calibrate (GRBL)
+
+**Calibrate**, in the **...** menu, draws two tests and sets the plotter up from what you see on the paper. Use a
+clean sheet, A5 or larger, for each one, with the pen above its starting corner.
+
+1. **Speed** draws six numbered strips, each faster than the one before. Choose the highest number that
+   still looks good, and the draw speed is set a little below it.
+2. **Size** draws a 100 mm square twice. If the two don't lie exactly on each other, something slipped: tape
+   the paper down, and check the pen holder and the belts. If they do, measure sides A and B, and sizes are
+   corrected to match.
+
+The result is saved in the profile with your plotter's name, for this page and new prints. Pages that were already open
+keep their settings. You can change both in **Plotter settings**, under **Draw** and **Size along W / H**; 100% is
+no correction. Nothing is changed in the plotter itself.
+
 ### Go on after a stop (GRBL)
 
 If a plot is stopped, or the page is reloaded or loses the plotter, **Resume** appears beside Print

@@ -14,7 +14,7 @@
 //   • pauses (fiducial / pen swap) are always preceded by a pen-up.
 //
 // Coordinates are MACHINE mm (page → machine via toMachine, Y-flip per origin), so the renderer
-// emits them verbatim; distances are flip-invariant, so `dist` still matches the page-space
+// emits them as they are, but for the profile's size correction; distances are flip-invariant, so `dist` still matches the page-space
 // preview toolpath. Work zero (0,0) is the job's origin — the session establishes it with
 // `G10 L20` (or `$H`), and the tape both starts and ends there.
 //

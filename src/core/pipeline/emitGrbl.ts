@@ -64,7 +64,8 @@ export function grblPenLines(profile: GrblProfile, dir: 'down' | 'up', pressure:
 export function grblSegmentLines(tape: GrblTape, i: number, profile: GrblProfile, ctx: GrblEmitCtx): string[] {
   switch (tape.kind[i]) {
     case SEG.motion: {
-      const xy = `X${f3(tape.x[i])} Y${f3(tape.y[i])}`
+      const { x: sx, y: sy } = profile.stretch ?? { x: 1, y: 1 }
+      const xy = `X${f3(tape.x[i] * sx)} Y${f3(tape.y[i] * sy)}`
       if (!tape.penDown[i]) return [ctx.slowTravel ? `G1 ${xy} F${ctx.slowTravel}` : `G0 ${xy}`]
       // Pressure ramp: only Z mode with downLight set varies Z along a stroke; emit Z only when
       // the interpolated height changes (constant-pressure strokes emit none — pen-down set it).

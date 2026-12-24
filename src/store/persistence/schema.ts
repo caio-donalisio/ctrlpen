@@ -11,6 +11,7 @@
 //     callers report it and leave the stored bytes untouched rather than mangling them.
 import type { DocElement, FirstState, Fiducial, MachineProfile, Transform } from '../../core/types'
 import { IDENTITY_TRANSFORM } from '../../core/types'
+import { MAX_STRETCH } from '../../print/calibration'
 import { AXIDRAW_V3, GRBL_PLOTTER, GENERIC_A4 } from '../profiles'
 import { isContainer, isKnownType, sanitizeParams } from '../../elements/registry'
 import { sanitizeEffects } from '../../effects/registry'
@@ -161,6 +162,8 @@ function sanitizeAxidrawProfile(p: Record<string, any>): MachineProfile {
   }
 }
 
+const stretch = (v: unknown) => Math.min(1 + MAX_STRETCH, Math.max(1 - MAX_STRETCH, num(v, 1)))
+
 function sanitizeGrblProfile(p: Record<string, any>): MachineProfile {
   const base = GRBL_PLOTTER
   const pens = Array.isArray(p.pens) && p.pens.length ? p.pens.map(sanitizePen) : structuredClone(base.pens)
@@ -194,6 +197,7 @@ function sanitizeGrblProfile(p: Record<string, any>): MachineProfile {
     baudRate: num(p.baudRate, base.baudRate),
     feeds: { travel: num(p.feeds?.travel, base.feeds.travel), draw: num(p.feeds?.draw, base.feeds.draw) },
     pen,
+    ...(isObj(p.stretch) ? { stretch: { x: stretch(p.stretch.x), y: stretch(p.stretch.y) } } : {}),
     homing: p.homing === true,
     pens,
     preamble: str(p.preamble, base.preamble),

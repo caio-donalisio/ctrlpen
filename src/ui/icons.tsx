@@ -73,6 +73,7 @@ export const Scan = icon(o(W, 'M3.5 3.5h9v9h-9z', G), l(RED, 'M1.5 1.5h13v13h-13
 const SHEET = [o(W, 'M3.5 1.5h11v11h-11z', G), f(RED, 'M2 8h2v4h4v2H2z')]
 export const Corner = icon(...SHEET)
 export const CornerSet = icon(...SHEET, l(GREEN, 'M6 6l3 3 5-6', 2))
+export const Ruler = icon(o(Y, 'M1.5 5.5h13v6h-13z'), l(K, 'M4.5 6v2M7.5 6v3M10.5 6v2'))
 export const Palette = icon(o(S, 'M1.5 1.5h13v10h-13z'), f(TEAL, 'M3 3h10v7H3z'), f(W, 'M5 5h4v4H5z'), o(S, 'M4.5 13.5h7v1h-7z'), f(K, 'M7 12h2v1H7z'))
 
 // Files
