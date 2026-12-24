@@ -7,7 +7,7 @@ export function PrintingSection() {
   const { enabled, seconds, setEnabled, setSeconds } = useAutoPlot()
   return (
     <div className="mt-3">
-      <Field label="Plot automatically" title="Applies to pages printed to the plotter from other apps.">
+      <Field label="Print automatically" title="Applies to pages printed to the plotter from other apps.">
         <input
           type="checkbox"
           className="h-4 w-4 justify-self-start"

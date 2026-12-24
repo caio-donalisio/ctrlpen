@@ -10,7 +10,7 @@ export function Toaster() {
   const dismiss = useToast((s) => s.dismiss)
   if (toasts.length === 0) return null
   return (
-    <div className="pointer-events-none fixed left-1/2 top-16 z-50 flex w-[calc(100vw_-_1rem)] -translate-x-1/2 flex-col items-stretch gap-2 md:max-w-[28rem]">
+    <div className="pointer-events-none fixed left-1/2 top-[5.75rem] z-50 flex w-[calc(100vw_-_1rem)] -translate-x-1/2 flex-col items-stretch gap-2 md:max-w-[28rem]">
       {[...toasts].reverse().map((t) => {
         const Icon = ICON[t.kind]
         return (

@@ -171,6 +171,22 @@ header[role='toolbar'] [data-ui='icon-button'][aria-pressed='true'] {
   padding-block: 2px;
 }
 
+/* Print is what the window is for: larger than the rest, and set apart. */
+[data-ui='button'][data-size='large'] {
+  min-width: 112px;
+  min-height: 36px;
+  margin-inline: 6px 16px;
+  padding-inline: 20px;
+  font-size: 16px;
+}
+@media (max-width: 639px) {
+  [data-ui='button'][data-size='large'] {
+    min-width: 48px;
+    margin-inline: 4px 8px;
+    padding-inline: 12px;
+  }
+}
+
 /* Dividers are etched: a dark line and a light one. */
 header[role='toolbar'] > span.w-px,
 header[role='toolbar'] [role='group'] > span.w-px {

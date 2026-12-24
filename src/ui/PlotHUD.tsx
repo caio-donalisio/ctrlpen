@@ -45,7 +45,7 @@ export function SerialPlotCluster() {
   const stopped = kind === 'grbl' ? progressOf(docId) : null
   const resume = async () => {
     const ok = await confirmDialog({
-      title: 'Resume plot',
+      title: 'Resume print',
       message:
         'Keep the same sheet in place and put the pen, raised, exactly above its starting corner. ' +
         'After Stop it is already there. After a reload or a lost connection, move it back by hand with the plotter ' +
@@ -76,36 +76,38 @@ export function SerialPlotCluster() {
           }
         >
           <Scan size={15} />
-          <span className="hidden lg:inline">Trace paper outline</span>
+          <span className="hidden xl:inline">Trace paper outline</span>
         </Button>
       )}
       {stopped && (
         <Button
           onClick={() => void resume()}
           disabled={disabled}
-          aria-label="Resume plot"
-          title={connected ? 'Go on where this plot stopped' : 'Connect the plotter in the side panel to go on'}
+          aria-label="Resume print"
+          title={connected ? 'Go on where this print stopped' : 'Connect the plotter in the side panel to go on'}
         >
           <StepForward size={15} />
           <span className="hidden sm:inline">Resume at {Math.floor((stopped.dist / stopped.total) * 100)}%</span>
         </Button>
       )}
+      <span className="mx-2 hidden h-7 w-px bg-border sm:block" aria-hidden />
       <PlotEstimate />
       <Button
         variant="primary"
+        data-size="large"
         onClick={() => void plotFromHere()}
         disabled={disabled}
-        aria-label={`Plot on the ${machine}`}
+        aria-label={`Print on the ${machine}`}
         title={
           !connected
-            ? `Connect the ${machine} in the side panel to plot`
+            ? `Connect the ${machine} in the side panel to print`
             : profileInvalid
-              ? 'Fix the machine profile to plot'
-              : `Plot on the ${machine} (${parkHint})`
+              ? 'Fix the machine profile to print'
+              : `Print on the ${machine} (${parkHint})`
         }
       >
         <Printer size={15} />
-        <span className="hidden sm:inline">Plot</span>
+        <span className="hidden sm:inline">Print</span>
       </Button>
     </>
   )
@@ -128,7 +130,7 @@ export function PlotHUD() {
   return (
     <div
       role="group"
-      aria-label="Plot progress"
+      aria-label="Print progress"
       className="flex min-w-0 flex-1 items-center gap-2.5"
     >
       <span
@@ -144,12 +146,12 @@ export function PlotHUD() {
         {phase === 'plotting' ? (etaMs !== null ? `−${fmtEta(etaMs)}` : '…') : PHASE_LABEL[phase]}
       </span>
       {phase === 'paused' ? (
-        <IconButton aria-label="Resume plot" title="Resume plot" onClick={s.resume}>
+        <IconButton aria-label="Resume print" title="Resume print" onClick={s.resume}>
           <Play size={14} />
         </IconButton>
       ) : (
         <IconButton
-          aria-label="Pause plot"
+          aria-label="Pause print"
           title="Pause at the next safe point"
           disabled={phase !== 'plotting'}
           onClick={s.pause}
@@ -158,13 +160,13 @@ export function PlotHUD() {
         </IconButton>
       )}
       <IconButton
-        aria-label="Stop plot"
-        title="Stop the plot — the pen lifts and returns home"
+        aria-label="Stop print"
+        title="Stop the print — the pen lifts and returns home"
         onClick={async () => {
           const ok = await confirmDialog({
-            title: 'Stop plot',
-            message: 'Stop the plot? The pen will lift and return home.',
-            confirmLabel: 'Stop plot',
+            title: 'Stop print',
+            message: 'Stop the print? The pen will lift and return home.',
+            confirmLabel: 'Stop print',
             danger: true,
           })
           if (ok) s.cancel()
@@ -193,7 +195,7 @@ function OperatorPrompt({ kind, penName }: { kind: PromptKind; penName?: string 
         {text}
       </p>
       <div className="mt-4 flex justify-end gap-2">
-        <Button onClick={() => confirmPrompt(false)}>Stop plot</Button>
+        <Button onClick={() => confirmPrompt(false)}>Stop print</Button>
         <Button variant="primary" onClick={() => confirmPrompt(true)} autoFocus>
           Continue
         </Button>

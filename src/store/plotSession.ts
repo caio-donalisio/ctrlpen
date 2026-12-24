@@ -152,12 +152,12 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
       return null
     }
     if (profile.kind === 'grbl' && !resume && !profile.homing && isPenAway()) {
-      const ok = await confirmDialog({ title: 'Is the pen back at its corner?', message: PUT_PEN_BACK, confirmLabel: 'Plot' })
+      const ok = await confirmDialog({ title: 'Is the pen back at its corner?', message: PUT_PEN_BACK, confirmLabel: 'Print' })
       if (!ok) return 'cancelled'
       // It may have been switched off and on, as asked: start again with the new connection.
       setPenAway(false)
       if (!currentGrbl()) {
-        toast.info('Connect the plotter, then press Plot again.')
+        toast.info('Connect the plotter, then press Print again.')
         return null
       }
       return get().start()
@@ -261,16 +261,16 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
       const result = await runFromStart(run)
       if (result === 'done') {
         onDone()
-        toast.success('Plot finished.')
+        toast.success('Print finished.')
       }
-      else toast.info('Plot stopped — the pen returned home.')
+      else toast.info('Print stopped — the pen returned home.')
       return result
     } catch (e) {
       const recovery =
         profile.kind === 'axidraw'
           ? 'Re-park the carriage at the home corner before plotting again.'
           : 'Check the machine and re-zero it at the page origin before plotting again.'
-      toast.error(`Plot failed: ${e instanceof Error ? e.message : String(e)}. ${recovery}`)
+      toast.error(`Print failed: ${e instanceof Error ? e.message : String(e)}. ${recovery}`)
       return null
     } finally {
       stopPlayhead?.()
@@ -331,7 +331,7 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
         { slowTravel: OUTLINE_SPEED, holdToPause: true },
       )
       const result = await runFromStart(run)
-      if (result === 'done') toast.success('Outline finished. If it followed the paper, press Plot without moving the pen.')
+      if (result === 'done') toast.success('Outline finished. If it followed the paper, press Print without moving the pen.')
       else toast.info('Outline stopped — the pen returned to the start.')
     } catch (e) {
       const why = e instanceof Error ? e.message : String(e)

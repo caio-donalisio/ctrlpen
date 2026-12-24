@@ -7,6 +7,7 @@ import { useCursor, useViewport } from '../store/viewport'
 import { useDoc } from '../store/document'
 import { useSnap } from '../store/snap'
 import { usePlotSession } from '../store/plotSession'
+import { usePreview } from '../store/preview'
 import { PlotHUD } from './PlotHUD'
 import { toMachine } from '../core/pipeline/toMachine'
 import { penOffsetOf } from '../core/types'
@@ -15,6 +16,9 @@ const fmt = (v: number) => v.toFixed(1)
 
 export function StatusBar() {
   const plotting = usePlotSession((s) => s.phase !== 'idle')
+  // A preview has its own bar, with the pen's position.
+  const previewing = usePreview((s) => s.active && !s.driven)
+  if (previewing && !plotting) return null
   return (
     // Fixed height: starting a plot must not resize the page above.
     <div data-ui="statusbar" className="flex h-10 min-w-0 shrink-0 items-center gap-3 border-t border-border bg-surface px-3 text-xs text-muted">

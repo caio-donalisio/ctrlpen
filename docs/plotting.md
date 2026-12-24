@@ -52,13 +52,13 @@ paper.
 ## Getting it on paper
 
 Every job counts from where the pen is when it starts. If one was cut off, the app asks for the pen to
-be put back before the next. The estimated time is shown beside Plot, for this
+be put back before the next. The estimated time is shown beside Print, for this
 page and, for a print with several, for all of them. By machine kind (from the toolbar, G-code from its `...` menu):
 
 - **G-code plotters** - Generate G-code downloads the job for any sender or
-  printer. With a PrusaLink printer bound in the profile, Plot sends it straight to the printer
+  printer. With a PrusaLink printer bound in the profile, Print sends it straight to the printer
   through the companion Bridge browser extension.
-- **AxiDraw / EBB** - Plot streams the job live over Web Serial (the app does the motion
+- **AxiDraw / EBB** - Print streams the job live over Web Serial (the app does the motion
   planning), with pause and resume that land exactly, a live playhead, and a walk home at the
   end. There is no file in between.
 - **GRBL** - both: download GRBL-flavored G-code, or stream the byte-for-byte same moves live
@@ -68,12 +68,12 @@ page and, for a print with several, for all of them. By machine kind (from the t
 
 Put the pen above the paper's starting corner and press **Trace paper outline**. The raised pen
 moves slowly around the edge of the sheet and returns. If it doesn't follow the paper, straighten
-the sheet, put the pen back on the corner, and trace again. When it does, press Plot without moving
+the sheet, put the pen back on the corner, and trace again. When it does, press Print without moving
 the pen or the paper. The outline has the size of the printed page, or A4 for other documents.
 
 ### Go on after a stop (GRBL)
 
-If a plot is stopped, or the page is reloaded or loses the plotter, **Resume** appears beside Plot
+If a plot is stopped, or the page is reloaded or loses the plotter, **Resume** appears beside Print
 for that document. Leave the sheet where it is, put the raised pen exactly on its starting corner,
 and press Resume: it draws the last few millimetres again and goes on. You can change speed or pen
 heights first, but not the drawing.

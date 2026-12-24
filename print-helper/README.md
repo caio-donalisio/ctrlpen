@@ -1,7 +1,7 @@
 # Print helper
 
 Adds a Windows printer for each pen plotter. Print to it from any app, and the page opens in Pen
-Printer as strokes, ready to check and plot. Nothing is plotted until you press Plot.
+Printer as strokes, ready to check and plot. Nothing is plotted until you press Print.
 
 It is a separate program from the app and is licensed under the [MIT license](LICENSE).
 
@@ -17,9 +17,9 @@ printer. The helper starts with Windows and only accepts connections from your o
 the installer again to update. To remove everything, run `uninstall.ps1` in
 `%LOCALAPPDATA%\PenPrinter\windows`.
 
-## Plot without a click
+## Print without a click
 
-In the app's side panel, turn on **Plot automatically**. A print then opens, connects and
+In the app's side panel, turn on **Print automatically**. A print then opens, connects and
 starts after a countdown with **Cancel** and **Now** buttons. Set the countdown to 0 to start at
 once. The plotter can't tell whether paper is there, so leave a sheet in place and the pen on its
 starting corner.

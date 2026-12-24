@@ -60,8 +60,8 @@ function plotErrorMessage(code: string): string {
     case 'AUTH_FAILED': return 'Printer rejected the credentials'
     case 'PRINTER_BUSY': return 'Printer is busy'
     case 'NOT_INSTALLED': return 'Plotter extension not found'
-    case 'TIMEOUT': return 'Plot timed out'
-    default: return 'Plot failed'
+    case 'TIMEOUT': return 'Print timed out'
+    default: return 'Print failed'
   }
 }
 
@@ -165,7 +165,7 @@ export function Toolbar() {
     <header
       role="toolbar"
       aria-label="Main toolbar"
-      className="col-span-full flex min-w-0 items-center gap-2 border-b border-border bg-surface px-3 py-2"
+      className="col-span-full flex min-w-0 flex-wrap items-center gap-1.5 border-b border-border bg-surface px-3 py-2"
     >
       {/* Inspector drawer toggle — mobile only, pinned far left (the panel/hamburger). Desktop has
           the static inspector, so it's hidden there. */}
@@ -179,7 +179,7 @@ export function Toolbar() {
       </IconButton>
 
       <DocumentMenu />
-      <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
+      <span className="mx-1.5 hidden h-6 w-px bg-border sm:block" aria-hidden />
       <PageControls />
 
       {/* What a click on the page does, and bringing files in */}
@@ -202,7 +202,7 @@ export function Toolbar() {
       >
         <ImageIcon size={17} />
       </IconButton>
-      <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
+      <span className="mx-1.5 hidden h-6 w-px bg-border sm:block" aria-hidden />
 
       {/* Undo / redo */}
       <IconButton
@@ -221,7 +221,7 @@ export function Toolbar() {
       >
         <Redo2 size={17} />
       </IconButton>
-      <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
+      <span className="mx-1.5 hidden h-6 w-px bg-border sm:block" aria-hidden />
 
       {/* Regenerate edited (dirty) elements */}
       {dirtyCount > 0 && !previewActive && (
@@ -236,7 +236,8 @@ export function Toolbar() {
         </Button>
       )}
 
-      <span className="flex-1" />
+      {/* Stays together when a narrow window needs a second row */}
+      <div className="ml-auto flex items-center gap-1.5">
 
       {/* Output */}
       {!sessionActive && (
@@ -256,19 +257,20 @@ export function Toolbar() {
       {printer && (
         <Button
           variant="primary"
+          data-size="large"
           onClick={onPlot}
           disabled={plotting || elements.length === 0 || profileInvalid || !printerConnected}
-          aria-label={`Plot to ${printer.printerName}`}
+          aria-label={`Print to ${printer.printerName}`}
           title={
             profileInvalid
-              ? 'Fix the machine profile to plot'
+              ? 'Fix the machine profile to print'
               : !printerConnected
                 ? `${printer.printerName} is disconnected — reconnect it in the side panel`
-                : `Plot to ${printer.printerName}`
+                : `Print to ${printer.printerName}`
           }
         >
           <Printer size={15} />
-          <span className="hidden sm:inline">{plotting ? 'Sending…' : 'Plot'}</span>
+          <span className="hidden sm:inline">{plotting ? 'Sending…' : 'Print'}</span>
         </Button>
       )}
       {/* The rest, one click further away */}
@@ -309,6 +311,7 @@ export function Toolbar() {
         </MenuItem>
       </Menu>
       {colorsOpen && <ViewColorsDialog onClose={closeColors} />}
+      </div>
     </header>
   )
 }

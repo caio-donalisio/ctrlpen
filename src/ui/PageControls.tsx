@@ -42,7 +42,7 @@ export function PageControls() {
   const go = (to: number) => useDocuments.getState().openDocument(pages[to])
 
   return (
-    <div role="group" aria-label="Pages" className="flex shrink-0 items-center">
+    <div role="group" aria-label="Pages" className="flex shrink-0 items-center gap-1.5">
       <IconButton disabled={locked || layered || at === 0} onClick={() => go(at - 1)} aria-label="Previous page" title="Previous page">
         <ChevronLeft size={17} />
       </IconButton>
@@ -70,7 +70,7 @@ export function PageControls() {
       >
         <Layers size={17} />
       </IconButton>
-      <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden />
+      <span className="mx-1.5 hidden h-6 w-px bg-border sm:block" aria-hidden />
     </div>
   )
 }

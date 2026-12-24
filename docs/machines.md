@@ -42,7 +42,7 @@ and a Z axis fits.
 AxiDraw machines and EBB-compatible plotters like the iDraw family. The app is the whole
 toolchain for this kind: it plans the motion itself - trapezoidal acceleration,
 junction-deviation cornering - and streams it to the EBB board live over Web Serial. Plotting
-happens with the Plot button; there is no exported file in between.
+happens with the Print button; there is no exported file in between.
 
 - **No endstops.** Home is wherever you park the carriage (top-left, against both stops); the
   board's step counters are zeroed there when a plot starts, and position is dead-reckoned from

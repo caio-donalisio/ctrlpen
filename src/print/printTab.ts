@@ -161,7 +161,7 @@ export async function estimateOtherSheetsMs(wanted: () => boolean): Promise<numb
 }
 
 const explain = (why: string) =>
-  useToast.getState().push('info', `Not started automatically: ${why}. Press Plot when it is ready.`, EXPLAIN_MS)
+  useToast.getState().push('info', `Not started automatically: ${why}. Press Print when it is ready.`, EXPLAIN_MS)
 
 const machine: AutoPlotMachine = {
   open: (id) => {

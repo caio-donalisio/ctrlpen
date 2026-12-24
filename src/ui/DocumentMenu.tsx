@@ -42,7 +42,7 @@ function DocName() {
           ;(e.target as HTMLInputElement).blur()
         }
       }}
-      className="w-40 min-w-0 truncate rounded bg-transparent px-1.5 py-1 text-sm font-medium text-text outline-none placeholder:text-faint hover:bg-bg focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/35"
+      className="w-40 min-w-0 max-2xl:w-28 truncate rounded bg-transparent px-1.5 py-1 text-sm font-medium text-text outline-none placeholder:text-faint hover:bg-bg focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/35"
     />
   )
 }
@@ -154,7 +154,7 @@ export function DocumentMenu() {
         <Download size={15} /> Export…
       </MenuItem>
       <MenuItem onClick={() => printDocument()}>
-        <Printer size={15} /> Print…
+        <Printer size={15} /> Print on paper printer…
       </MenuItem>
       {recent.length > 0 && (
         <>
@@ -175,7 +175,7 @@ export function DocumentMenu() {
   return (
     <>
       {/* Desktop: inline-editable name + a chevron for the menu. */}
-      <div className="hidden min-w-0 items-center md:flex">
+      <div className="hidden shrink-0 items-center md:flex">
         <FileText size={15} className="mr-1 shrink-0 text-faint" />
         <SaveDot />
         <DocName />
@@ -192,7 +192,7 @@ export function DocumentMenu() {
       </div>
 
       {/* Mobile: one button; the title lives inside the menu as a tap-to-rename row. */}
-      <div className="min-w-0 md:hidden">
+      <div className="shrink-0 md:hidden">
         <Menu
           align="left"
           trigger={({ open }) => (

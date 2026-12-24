@@ -12,7 +12,7 @@ export function AutoPlotDialog() {
   if (pending)
     return (
       // Closing it any way at all means "don't".
-      <Modal title="Ready to plot" onClose={() => decide(false)}>
+      <Modal title="Ready to print" onClose={() => decide(false)}>
         <p className="text-sm">
           <strong>{pending.name}</strong>
           {pending.estimateMs !== null && ` takes ${duration(pending.estimateMs)}`}
