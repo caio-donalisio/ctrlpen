@@ -6,12 +6,14 @@ import { MockGrbl } from '../output/grbl/mock'
 import { Grbl } from '../output/grbl/protocol'
 import { GrblRun } from '../output/grbl/session'
 import { AX4 } from '../store/profiles'
-import { correctedStretch, lineTest, PAIR_GAPS, safeSpeed, sheetFor, sizeTest, speedTest, STRIP_SPEEDS } from './calibration'
+import { calibrationTape, correctedStretch, liftTest, LIFT_WAITS, lineTest, PAIR_GAPS, safeSpeed, safeWait, sheetFor, sizeTest, speedTest, STRIP_SPEEDS } from './calibration'
 import { DEFAULT_FILL, restyle } from './fills'
 
 const topLeft: GrblProfile = { ...structuredClone(AX4), origin: 'top-left' }
 const moves = (gcode: string) =>
   [...gcode.matchAll(/^G[01] X(\S+) Y(\S+)/gm)].map((m) => [Number(m[1]), Number(m[2])])
+
+const all = (p: GrblProfile) => [speedTest(p), sizeTest(p), lineTest(p), liftTest(p)]
 
 type Box = [number, number, number, number]
 /** The part of the bed a drawing covers, in machine mm from the starting corner. */
@@ -41,20 +43,40 @@ describe('the calibration drawings', () => {
   for (const profile of [AX4, topLeft])
     it(`each have their own place on one sheet (${profile.origin})`, () => {
       expect(sheetFor(profile.bed)).toBe('sideways')
-      apart([speedTest(profile), sizeTest(profile), lineTest(profile)].map((d) => box(d, profile)), 297, 210)
+      apart(all(profile).map((d) => box(d, profile)), 297, 210)
     })
 
   it('use an upright sheet on a narrow bed', () => {
     const narrow = { ...AX4, bed: { width: 210, height: 297 } }
     expect(sheetFor(narrow.bed)).toBe('upright')
-    apart([speedTest(narrow), sizeTest(narrow), lineTest(narrow)].map((d) => box(d, narrow)), 210, 297)
+    apart(all(narrow).map((d) => box(d, narrow)), 210, 297)
   })
 
   it('need a sheet each on a small bed, and are refused on a tiny one', () => {
     const small = { ...AX4, bed: { width: 200, height: 150 } }
     expect(sheetFor(small.bed)).toBe('each')
-    for (const d of [speedTest(small), sizeTest(small), lineTest(small)]) apart([box(d, small)], 200, 150)
+    for (const d of all(small)) apart([box(d, small)], 200, 150)
     expect(sheetFor({ width: 100, height: 100 })).toBeNull()
+  })
+
+  it('fit a kit with a 280 x 200 mm bed on one sheet', () => {
+    expect(sheetFor({ width: 280, height: 200 })).toBe('sideways')
+  })
+
+  it('shorten one wait of the pen at a time', () => {
+    const lines = emitGrbl(calibrationTape('lift', AX4), AX4).split('\n')
+    const waits = (s: number) =>
+      lines.flatMap((l, i) => (l === `M3 S${s}` ? [Math.round(Number(lines[i + 1].slice(4)) * 1000)] : []))
+    const [lower, raise] = [waits(255), waits(0).slice(1)] // the first is the pen going up before anything
+    for (const w of LIFT_WAITS) {
+      const [low, high] = [lower, raise].map((all) => [...all.keys()].filter((i) => all[i] === w))
+      expect(low.filter((i) => raise[i] === 500)).toHaveLength(6)
+      expect(high.filter((i) => lower[i] === 500)).toHaveLength(6)
+    }
+  })
+
+  it('leave the waits of other drawings as set', () => {
+    expect(emitGrbl(calibrationTape('size', AX4), AX4)).not.toMatch(/G4 P(?!0\.300)/)
   })
 
   it('draw pairs of lines at the distances asked about', () => {
@@ -76,6 +98,11 @@ describe('what is worked out from them', () => {
   it('leaves a margin below the fastest good strip', () => {
     expect(safeSpeed(1500)).toBe(1200)
     expect(safeSpeed(3000)).toBe(2400)
+  })
+
+  it('waits a little longer than the shortest good wait', () => {
+    expect(safeWait(100)).toBe(130)
+    expect(safeWait(400)).toBe(500)
   })
 
   it('stretches a side that came out short, on top of an earlier correction', () => {
@@ -160,8 +187,9 @@ describe('saving the result', () => {
     rememberPlotter('My Plotter')
     useDoc.setState({ profile: structuredClone(AX4) }) // a page from before it was saved
     saveCalibration({ stretch: { x: 1.01, y: 1 } })
+    saveCalibration({ waits: { raiseMs: 130, lowerMs: 190 } })
     const [saved] = useLibrary.getState().customProfiles as GrblProfile[]
-    expect(saved.pen).toMatchObject({ raiseMs: 500 })
+    expect(saved.pen).toEqual({ mode: 'servo', upS: 10, downS: 200, raiseMs: 130, lowerMs: 190 })
     expect(saved.stretch).toEqual({ x: 1.01, y: 1 })
   })
 

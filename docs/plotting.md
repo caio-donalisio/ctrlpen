@@ -83,9 +83,9 @@ the pen or the paper. The outline has the size of the printed page, or A4 for ot
 
 ### Calibrate (GRBL)
 
-**Calibrate**, in the **...** menu, draws three tests and sets the plotter up from what you see on the
+**Calibrate**, in the **...** menu, draws four tests and sets the plotter up from what you see on the
 paper. Each has its own place on one A4 sheet, so lay the sheet as the window says, put the pen above its starting
-corner, press **Set corner**, and leave the sheet there for all three. A bed too small for that needs a sheet for each.
+corner, press **Set corner**, and leave the sheet there for all four. A bed too small for that needs a sheet for each.
 
 1. **Speed** draws six numbered strips, each faster than the one before. Choose the highest number that
    still looks good, and the draw speed is set a little below it.
@@ -95,10 +95,13 @@ corner, press **Set corner**, and leave the sheet there for all three. A bed too
 3. **Line thickness** draws pairs of lines and filled blocks. The closest pair that stays apart is the finest detail
    your pen can show, and the last solid block tells how thick its line is. The page on screen then shows
    lines that thick, and filled areas don't get lines closer than that. Do this one again for another pen.
+4. **Pen lift** draws two groups of dashes with shorter and shorter waits for the pen. Dashes that lose their start need a
+   longer wait after lowering, and lines dragged through the gaps a longer one after raising. Pages with many
+   short lines spend much of their time on these waits. Only for pens lifted by a servo.
 
 The result is saved in the profile with your plotter's name, for this page and new prints. Pages that were already open
 keep their settings. You can change it all in **Plotter settings**, under **Draw**, **Size along W / H** (100% is
-no correction) and **Line**. Nothing is changed in the plotter itself.
+no correction), **Line**, and **Raise** and **Lower**. Nothing is changed in the plotter itself.
 
 ### Go on after a stop (GRBL)
 

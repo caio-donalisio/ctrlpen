@@ -43,6 +43,8 @@ export interface GrblTape {
   dist: Float32Array
   pen: Uint16Array
   blockStart: Uint8Array
+  /** Wait after a pen event, in ms, instead of the profile's; 0 = the profile's. */
+  waitMs?: Uint16Array
   totalDist: number
   length: number
 }

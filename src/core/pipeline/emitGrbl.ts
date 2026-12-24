@@ -41,7 +41,7 @@ function penDownZ(pen: { up: number; down: number; downLight?: number }, p: numb
 
 /** Pen up/down as G-code lines (Z move or servo `M3 S` + settle dwell). Exported for the
  *  streaming session's pause/cancel recovery, which lifts the pen outside the tape. */
-export function grblPenLines(profile: GrblProfile, dir: 'down' | 'up', pressure: number, ctx: GrblEmitCtx): string[] {
+export function grblPenLines(profile: GrblProfile, dir: 'down' | 'up', pressure: number, ctx: GrblEmitCtx, waitMs = 0): string[] {
   const pen = profile.pen
   if (pen.mode === 'z') {
     if (dir === 'up') {
@@ -53,7 +53,7 @@ export function grblPenLines(profile: GrblProfile, dir: 'down' | 'up', pressure:
     return [`G1 Z${ctx.lastZ} F${ctx.lastF}`]
   }
   const s = dir === 'down' ? pen.downS : pen.upS
-  const settleMs = dir === 'down' ? pen.lowerMs : pen.raiseMs
+  const settleMs = waitMs || (dir === 'down' ? pen.lowerMs : pen.raiseMs)
   const lines = [`M3 S${Math.round(s)}`]
   if (settleMs > 0) lines.push(`G4 P${(settleMs / 1000).toFixed(3)}`)
   return lines
@@ -83,9 +83,9 @@ export function grblSegmentLines(tape: GrblTape, i: number, profile: GrblProfile
       return [`G1 ${xy}${zPart}${fPart}`]
     }
     case SEG.penDown:
-      return grblPenLines(profile, 'down', tape.pressure[i], ctx)
+      return grblPenLines(profile, 'down', tape.pressure[i], ctx, tape.waitMs?.[i])
     case SEG.penUp:
-      return grblPenLines(profile, 'up', 0, ctx)
+      return grblPenLines(profile, 'up', 0, ctx, tape.waitMs?.[i])
     default:
       return [] // pauses — the caller's business
   }
