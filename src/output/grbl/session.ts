@@ -52,6 +52,8 @@ interface Inflight {
 }
 
 export class GrblRun {
+  /** The job has ended with the pen back where it began. False if it was cut off on the way. */
+  atStart = false
   private pauseFlag = false
   private holding = false
   private cancelFlag = false
@@ -205,6 +207,7 @@ export class GrblRun {
       for (const line of grblEndLines(profile)) await this.sendLine(line)
       for (const line of this.templateLines(profile.postamble)) await this.sendLine(line)
       await this.flushInflight()
+      this.atStart = true
       return 'done'
     } finally {
       clearInterval(poll)
@@ -408,6 +411,7 @@ export class GrblRun {
         if (s.state === 'Idle') break
         await sleep(DRAIN_POLL_MS)
       }
+      this.atStart = true
       for (const line of grblEndLines(profile)) await grbl.send(line)
     } catch (e) {
       // Best-effort: a disconnect mid-recovery leaves the machine where it is; surface the

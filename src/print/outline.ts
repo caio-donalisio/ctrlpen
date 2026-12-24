@@ -4,6 +4,7 @@
 import { MAX_SEG_MM, type GrblTape } from '../core/pipeline/grblTape'
 import { SEG } from '../core/pipeline/planTypes'
 import type { GrblProfile } from '../core/types'
+import { PUT_PEN_BACK } from './penAway'
 
 /** mm/min: slow enough to watch the pen tip against the paper's edge. */
 export const OUTLINE_SPEED = 1500
@@ -41,4 +42,25 @@ export function outlineTape(paper: { width: number; height: number }, profile: G
     totalDist: dist,
     length,
   }
+}
+
+/** Less room than this around the sheet, and the start has to be the plotter's own corner. */
+const TIGHT_MM = 10
+
+/** What the pen is about to do, for the user to check against the machine. */
+export function outlineNotice(paper: { width: number; height: number }, profile: GrblProfile, penAway: boolean): string {
+  const { bed, origin } = profile
+  const up = origin === 'bottom-left' ? 'up' : 'down'
+  const tight = bed.width - paper.width < TIGHT_MM || bed.height - paper.height < TIGHT_MM
+  return [
+    penAway ? PUT_PEN_BACK : '',
+    `The raised pen will go ${Math.round(paper.width)} mm to the right and ${Math.round(paper.height)} mm ${up}, ` +
+      'as seen on the screen, counted from where the pen is now.',
+    tight
+      ? `That is nearly all the plotter can reach (${bed.width} × ${bed.height} mm), so the pen must start at the very ` +
+        `end of its travel, in the plotter's ${origin} corner. From anywhere else it will hit the frame.`
+      : `Make sure there is that much room, and that the pen is above the paper's ${origin} corner.`,
+  ]
+    .filter(Boolean)
+    .join(' ')
 }

@@ -19,7 +19,9 @@ import { currentEbb, currentGrbl } from './serial'
 import { useDoc } from './document'
 import { usePreview } from './preview'
 import { useDocuments } from './documents'
-import { outlineProfile, outlineTape, OUTLINE_SPEED } from '../print/outline'
+import { outlineNotice, outlineProfile, outlineTape, OUTLINE_SPEED } from '../print/outline'
+import { isPenAway, PUT_PEN_BACK, setPenAway } from '../print/penAway'
+import { confirmDialog } from './dialogs'
 import { paperOf, placePaper } from '../print/paper'
 import { clearProgress, progressOf, resumeTape, saveProgress, tapeSignature } from '../print/resume'
 import { useTools } from './tools'
@@ -119,6 +121,17 @@ function startGrblPlayhead(): { onDist: (mm: number) => void; stop: () => void }
   return { onDist: (mm) => (target = Math.max(target, mm)), stop: () => cancelAnimationFrame(raf) }
 }
 
+/** Run a job, remembering for the next one if it left the pen on the page. */
+async function runFromStart(job: PlotDriver): Promise<'done' | 'cancelled'> {
+  if (!(job instanceof GrblRun)) return job.run()
+  setPenAway(true)
+  try {
+    return await job.run()
+  } finally {
+    if (job.atStart) setPenAway(false)
+  }
+}
+
 export const usePlotSession = create<PlotSessionStore>((set, get) => ({
   phase: 'idle',
   total: 0,
@@ -137,6 +150,17 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
     if (validateProfile(profile).length) {
       toast.error('Fix the machine profile before plotting.')
       return null
+    }
+    if (profile.kind === 'grbl' && !resume && !profile.homing && isPenAway()) {
+      const ok = await confirmDialog({ title: 'Is the pen back at its corner?', message: PUT_PEN_BACK, confirmLabel: 'Plot' })
+      if (!ok) return 'cancelled'
+      // It may have been switched off and on, as asked: start again with the new connection.
+      setPenAway(false)
+      if (!currentGrbl()) {
+        toast.info('Connect the plotter, then press Plot again.')
+        return null
+      }
+      return get().start()
     }
     set({ phase: 'planning', done: 0, total: 0, etaMs: null, prompt: null })
     let stopPlayhead: (() => void) | null = null
@@ -234,7 +258,7 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
       // The machine only asks at a change of pen, so say which one to begin with.
       if (profile.pens.length > 1 && !(await sessionHooks.prompt('firstPen', firstPen))) return 'cancelled'
       onStart()
-      const result = await run.run()
+      const result = await runFromStart(run)
       if (result === 'done') {
         onDone()
         toast.success('Plot finished.')
@@ -269,6 +293,13 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
     }
     const paper = placePaper(paperOf(useDocuments.getState().activeId), profile.bed)
     if (paper.cut) toast.info('The paper is larger than the plotter bed. Only the part the pen can reach is traced.')
+    const ok = await confirmDialog({
+      title: 'Trace paper outline',
+      message: outlineNotice(paper, profile, isPenAway()),
+      confirmLabel: 'Trace',
+    })
+    // The plotter may have been unplugged, or the page changed, while the question was open.
+    if (!ok || get().phase !== 'idle' || currentGrbl() !== grbl || useDoc.getState().profile !== profile) return
     const safe = outlineProfile(profile)
     const tape = outlineTape(paper, safe)
     // The overlay shows travels, not ink: one point per corner, ending back at the start.
@@ -299,7 +330,7 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
         },
         { slowTravel: OUTLINE_SPEED, holdToPause: true },
       )
-      const result = await run.run()
+      const result = await runFromStart(run)
       if (result === 'done') toast.success('Outline finished. If it followed the paper, press Plot without moving the pen.')
       else toast.info('Outline stopped — the pen returned to the start.')
     } catch (e) {
