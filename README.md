@@ -5,6 +5,16 @@ Word, a browser, or any other app, and the page is drawn in ink.
 
 ![A printed page in CtrlPen: single-line text, flowers and a hatched bar chart, split between four pens](docs/images/editor.png)
 
+<img src="docs/images/print-dialog.png" width="300" align="right" alt="The Windows print dialog with AX4 Plotter chosen as the printer, highlighted in red">
+
+Choose the plotter in the print dialog, like any other printer:
+
+1. Press Ctrl+P in your app and pick the plotter.
+2. The page opens in CtrlPen as pen strokes.
+3. Check it, put the paper in place, and press **Print**.
+
+<br clear="right">
+
 [Get started](docs/getting-started.md) | [User guide](docs/README.md) |
 [Troubleshooting](docs/troubleshooting.md) | [Contributing](CONTRIBUTING.md)
 

@@ -57,6 +57,8 @@ Windows from now on.
 Open any document, press Ctrl+P, choose your plotter, and print. The page opens in CtrlPen. Nothing
 moves yet.
 
+<img src="images/print-dialog.png" width="300" alt="The Windows print dialog with AX4 Plotter chosen as the printer, highlighted in red">
+
 An A4 page is turned to fit the plotter. Click the small page icon with a green arrow, beside the zoom,
 to read it upright. This changes only the view.
 
