@@ -12,6 +12,7 @@ import { progressOf } from '../print/resume'
 import { useDocuments } from '../store/documents'
 import { useSerial } from '../store/serial'
 import { validateProfile } from '../core/profileValidation'
+import { PlotEstimate } from './PlotEstimate'
 import { PenPosition } from './PenPosition'
 import { Button, IconButton, Modal } from './primitives'
 
@@ -89,6 +90,7 @@ export function SerialPlotCluster() {
           <span className="hidden sm:inline">Resume at {Math.floor((stopped.dist / stopped.total) * 100)}%</span>
         </Button>
       )}
+      <PlotEstimate />
       <Button
         variant="primary"
         onClick={() => void plotFromHere()}

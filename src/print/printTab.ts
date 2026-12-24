@@ -117,7 +117,8 @@ async function connect(choosing = false): Promise<string | null> {
   }
 }
 
-async function estimateMs(): Promise<number | null> {
+/** How long the open page takes to plot, or null if that can't be told. */
+export async function estimateMs(): Promise<number | null> {
   const { elements, profile, fiducial } = useDoc.getState()
   const out = await runPipeline(elements, profile, fiducial)
   if (out.kind === 'grbl' && profile.kind === 'grbl') return estimateGrblMs(out.tape, profile)

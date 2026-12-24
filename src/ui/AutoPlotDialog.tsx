@@ -1,14 +1,8 @@
 // The two questions of automatic plotting: "about to start" with its countdown, and "change the
 // paper" between pages.
 import { useAutoPlot } from '../store/autoPlot'
+import { duration } from '../print/duration'
 import { Button, Modal } from './primitives'
-
-function duration(ms: number): string {
-  const min = Math.round(ms / 60_000)
-  if (min < 1) return 'less than a minute'
-  if (min < 60) return `about ${min} min`
-  return `about ${Math.floor(min / 60)} h ${min % 60} min`
-}
 
 export function AutoPlotDialog() {
   const pending = useAutoPlot((s) => s.pending)

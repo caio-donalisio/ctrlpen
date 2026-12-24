@@ -51,7 +51,7 @@ paper.
 
 ## Getting it on paper
 
-By machine kind (from the toolbar, G-code from its `...` menu):
+The estimated time is shown beside Plot. By machine kind (from the toolbar, G-code from its `...` menu):
 
 - **G-code plotters** - Generate G-code downloads the job for any sender or
   printer. With a PrusaLink printer bound in the profile, Plot sends it straight to the printer
