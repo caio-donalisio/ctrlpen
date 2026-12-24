@@ -45,6 +45,8 @@ the right one.
 - Text from apps that print real text, such as Word, uses a single-line font at the original size.
 - Browsers print letters as shapes. Those are drawn along the middle of each letter.
 - Colors are kept, so the app can split a page between several pens. Photos are drawn with one pen.
+- Scanned line drawings, such as sheet music, are traced: lines become single pen lines. Scans with
+  photos or shading in them are drawn as photos.
 - Photos and solid areas are hatched. Fills thicker than 1.5 mm count as solid.
 - White text and characters the font lacks are left out, and the app says so.
 - A new print opens in the tab you already have. If the plotter is busy, it waits for it to finish.

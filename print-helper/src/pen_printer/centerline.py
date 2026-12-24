@@ -66,7 +66,7 @@ def _solve(shape: tuple[tuple[Point, ...], ...], even_odd: bool) -> list[Stroke]
         part = np.pad(parts[box] == i, 1)
         part_depth = np.pad(depth[box], 1)
         top, left = box[0].start - 1, box[1].start - 1
-        lines = _trace(skeletonize(part), part_depth)
+        lines = trace_skeleton(skeletonize(part), part_depth)
         drawn = sum(math.dist(a, b) for s in lines for a, b in zip(s, s[1:]))
         if drawn < part_depth[part].max():  # as wide as it is long: a dot
             rows, cols = np.nonzero(part)
@@ -146,7 +146,8 @@ def _branches(links: dict) -> list[list]:
     return out
 
 
-def _trace(skeleton: np.ndarray, depth: np.ndarray) -> list[list]:
+def trace_skeleton(skeleton: np.ndarray, depth: np.ndarray) -> list[list]:
+    """Pixel paths along a skeleton; `depth` is each pixel's distance to the shape's edge."""
     pixels = set(zip(*(a.tolist() for a in np.nonzero(skeleton))))
     links = _graph(pixels)
     # Thinning leaves whiskers that run into corners. They are short and end in a point; a real
@@ -170,24 +171,43 @@ def _join(paths: list[list]) -> list[list]:
         d = math.dist(a, b) or 1.0
         return (b[0] - a[0]) / d, (b[1] - a[1]) / d
 
-    paths = [p for p in paths]
-    while True:
-        best = None
-        at: dict = {}
-        for i, p in enumerate(paths):
-            if p[0] != p[-1]:
-                at.setdefault(p[0], []).append((i, p))
-                at.setdefault(p[-1], []).append((i, p[::-1]))
-        for meeting in at.values():
-            for k, (i, p) in enumerate(meeting):
-                for j, q in meeting[k + 1 :]:
-                    if i == j:
-                        continue
-                    (r1, c1), (r2, c2) = heading(p), heading(q)
-                    turn = r1 * r2 + c1 * c2
-                    if turn < STRAIGHT_THROUGH and (best is None or turn < best[0]):
-                        best = (turn, i, j, p[::-1] + q[1:])
-        if best is None:
-            return paths
-        _, i, j, joined = best
-        paths = [p for k, p in enumerate(paths) if k not in (i, j)] + [joined]
+    ends: dict = {}
+    for i, p in enumerate(paths):
+        if p[0] != p[-1]:
+            ends.setdefault(p[0], []).append(((i, 0), heading(p)))
+            ends.setdefault(p[-1], []).append(((i, 1), heading(p[::-1])))
+    pairs = []
+    for meeting in ends.values():
+        for k, (e, (r1, c1)) in enumerate(meeting):
+            for f, (r2, c2) in meeting[k + 1 :]:
+                turn = r1 * r2 + c1 * c2
+                if turn < STRAIGHT_THROUGH and e[0] != f[0]:
+                    pairs.append((turn, e, f))
+    partner: dict = {}
+    for _, e, f in sorted(pairs):
+        if e not in partner and f not in partner:
+            partner[e], partner[f] = f, e
+
+    out, used = [], set()
+
+    def run(i, side):
+        """From this end of path i through every path joined to its other end."""
+        whole = []
+        while i not in used:
+            used.add(i)
+            p = paths[i] if side == 0 else paths[i][::-1]
+            whole += p[1:] if whole else p
+            following = partner.get((i, 1 - side))
+            if following is None:
+                break
+            i, side = following
+        return whole
+
+    for i in range(len(paths)):  # first those with a loose end, then rings
+        for side in (0, 1):
+            if i not in used and (i, side) not in partner:
+                out.append(run(i, side))
+    for i in range(len(paths)):
+        if i not in used:
+            out.append(run(i, 0))
+    return out

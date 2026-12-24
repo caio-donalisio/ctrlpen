@@ -246,3 +246,14 @@ def test_transparent_color_is_the_color_seen(page):
 
     ink = of_type(page(draw), "path")[0]["ink"]
     assert ink[:3] == "#ff" and 0x7D <= int(ink[3:5], 16) <= 0x82
+
+
+def test_scanned_drawing_is_traced(page):
+    im = Image.new("RGB", (1600, 800), "white")
+    for y in range(200, 401, 50):
+        im.paste((0, 0, 0), (100, y, 1500, y + 3))
+    p = page(lambda c: c.drawImage(ImageReader(im), 10, 100, 160, 80))
+    assert not of_type(p, "raster") and not p.images
+    (e,) = of_type(p, "path")
+    assert e["name"] == "Scanned drawing"
+    assert ink(e) == pytest.approx(5 * 140, rel=0.02)

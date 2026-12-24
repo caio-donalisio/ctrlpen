@@ -16,6 +16,7 @@ import pypdfium2.raw as pdfium_c
 
 from .centerline import centerline
 from .kgz import element
+from .lineart import is_line_art, trace
 
 MM = 25.4 / 72
 HERSHEY_SIZE = 1.09
@@ -24,6 +25,7 @@ HERSHEY_BASELINE = 22 / 32
 """Baseline below the text element's top, per unit of size (see crate/src/text.rs)."""
 WHITE = 0.95
 IMAGE_DPI = 200
+SCAN_DPI = 300
 MIN_IMAGE_MM = 2.0
 TEXT_LINE_MM = 15.0
 
@@ -384,6 +386,13 @@ def _images(plumber, page, images: dict[str, bytes], warnings: list[str], number
         picture = page.render(scale=IMAGE_DPI / 72, crop=crop).to_pil().convert("RGB")
         if picture.convert("L").getextrema()[0] > 255 * WHITE:
             continue  # blank
+        if is_line_art(picture):
+            fine = page.render(scale=SCAN_DPI / 72, crop=crop, grayscale=True).to_pil()
+            strokes = trace(fine, w, h)
+            if strokes:
+                drawn = [_polyline([(x + x0 * MM, y + top * MM) for x, y in s]) for s in strokes]
+                out.append(_path(drawn, name="Scanned drawing", ink="#000000"))
+            continue
         png = io.BytesIO()
         picture.save(png, "PNG")
         image_id = str(uuid.uuid4())
