@@ -11,7 +11,7 @@ export interface Toast {
 
 interface ToastStore {
   toasts: Toast[]
-  push: (kind: ToastKind, message: string) => void
+  push: (kind: ToastKind, message: string, dismissMs?: number) => void
   dismiss: (id: string) => void
 }
 
@@ -19,10 +19,10 @@ const DISMISS_MS = 4000
 
 export const useToast = create<ToastStore>((set) => ({
   toasts: [],
-  push: (kind, message) => {
+  push: (kind, message, dismissMs = DISMISS_MS) => {
     const id = crypto.randomUUID()
     set((s) => ({ toasts: [...s.toasts, { id, kind, message }] }))
-    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), DISMISS_MS)
+    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), dismissMs)
   },
   dismiss: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }))

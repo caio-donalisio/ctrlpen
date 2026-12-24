@@ -51,6 +51,8 @@ def _solve(shape: tuple[tuple[Point, ...], ...], even_odd: bool) -> list[Stroke]
         return [_bar(0, 0, w, h)]
 
     scale = min(FINE_PX_PER_MM, max(COARSE_PX_PER_MM, math.sqrt(MAX_PIXELS / max(w * h, 1e-9))))
+    if not w * h * scale**2 <= 2 * MAX_PIXELS:  # also catches NaN
+        return None  # far larger than any sheet, even at the coarsest scale
     mask = _fill(shape, w, h, scale, even_odd)
     if not mask.any():
         return [_bar(0, 0, w, h)]

@@ -74,3 +74,8 @@ def test_square_ends_grow_no_whiskers():
 def test_hairline_is_kept():
     strokes = centerline([rect(0, 0, 100, 0.01)], even_odd=False)
     assert len(strokes) == 1 and length(strokes[0]) > 99
+
+
+def test_huge_shape_is_refused_before_it_is_drawn():
+    huge = [(0, 0), (1e5, 1), (1e5, 1e5), (0, 1e5 - 1)]
+    assert centerline([huge], even_odd=False) is None

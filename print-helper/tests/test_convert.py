@@ -196,3 +196,11 @@ def test_image_strips_merge(page):
 def test_tiny_image_reported(page):
     p = page(lambda c: c.drawImage(photo(5, 5), 20, 100, 1, 1))
     assert not of_type(p, "raster") and any("small image" in w for w in p.warnings)
+
+
+def test_shapes_off_the_page_are_dropped(page):
+    def draw(c):
+        c.rect(500, 500, 40, 40, stroke=0, fill=1)
+        c.rect(10, 10, 40, 40, stroke=0, fill=1)
+
+    assert len(of_type(page(draw), "path")) == 1

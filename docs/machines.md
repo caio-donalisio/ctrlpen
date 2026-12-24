@@ -76,6 +76,8 @@ lines and follows along.
   the playhead and progress - what you see is where the pen actually is, not an estimate.
 - **Pausing lands between strokes** (pen up, queue drained), so resume is exact. Stopping a plot
   feed-holds, resets the controller, lifts the pen, and returns to the origin.
+- **The AX4 preset is a starting point.** Its bed and speeds come from one real machine; use the pen
+  test to set the servo values for yours, then save the profile.
 - **Connection.** Streaming uses Web Serial at the profile's baud rate (default 115200). GRBL
   boards have no fixed USB identity, so the port picker shows every serial device - the app
   verifies it's talking to GRBL by its welcome banner.

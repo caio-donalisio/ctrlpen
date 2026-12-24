@@ -61,7 +61,7 @@ def _convert_page(plumber, page, number: int) -> Page:
     images: dict[str, bytes] = {}
     members = [
         *_images(plumber, page, images, warnings, number),
-        *_paths(page, height),
+        *_paths(page, width, height),
         *_text(plumber.chars, height, warnings, number),
     ]
     if members:
@@ -193,13 +193,15 @@ class _Contour:
     closed: bool = False
 
 
-def _paths(page, height: float) -> list[dict]:
+def _paths(page, width: float, height: float) -> list[dict]:
     out: list[dict] = []
     borders: list[dict] = []
     line: dict | None = None  # the text line being collected, with its vertical extent
     for obj in page.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_PATH], max_depth=15):
         contours = _contours(obj, height)
-        if not contours:
+        xs, ys = ([p[i] for c in contours for p in c.points] for i in (0, 1))
+        on_page = xs and max(xs) >= 0 and max(ys) >= 0 and min(xs) <= width * MM and min(ys) <= height * MM
+        if not on_page:
             continue
         fill_mode, stroked = ctypes.c_int(), ctypes.c_int()
         pdfium_c.FPDFPath_GetDrawMode(obj.raw, fill_mode, stroked)

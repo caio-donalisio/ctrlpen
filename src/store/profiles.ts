@@ -127,6 +127,11 @@ const grblVariant = (id: string, name: string, width: number, height: number): G
 // varies by build — the pen-test button is the dial-in tool.
 const ELEKSDRAW = grblVariant('eleksdraw', 'EleksDraw', 280, 200)
 const FOURXIDRAW = grblVariant('4xidraw', '4xiDraw (A4)', 300, 218)
+// Bed and speeds as configured on a real AX4 (GRBL 0.9i); it has no limit switches.
+export const AX4: GrblProfile = {
+  ...grblVariant('ax4', 'AX4 (A4)', 300, 210),
+  feeds: { travel: 3000, draw: 750 },
+}
 
 /** The preset catalog, ordered as the picker lists it (grouped by kind, this order within). */
 export const PROFILE_PRESETS: MachineProfile[] = [
@@ -147,6 +152,7 @@ export const PROFILE_PRESETS: MachineProfile[] = [
   GRBL_PLOTTER,
   ELEKSDRAW,
   FOURXIDRAW,
+  AX4,
 ]
 
 /** Built-in presets differ from custom profiles only in that they can't be deleted or renamed. */

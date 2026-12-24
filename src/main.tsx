@@ -5,6 +5,7 @@ import { App } from './App'
 import { initWasm } from './core/wasm'
 import { initDocuments } from './store/documents'
 import { installApi } from './api'
+import { openPrintJob } from './print/inbox'
 import { parseShareFragment } from './share/link'
 import { Button } from './ui/primitives'
 import '@fontsource-variable/inter/index.css'
@@ -47,6 +48,9 @@ initWasm().then(
     }
     // Restore this tab's document (or start a blank one) + start autosave before first paint.
     initDocuments()
+    void openPrintJob(location.search)
+    // Drop ?print= so a reload doesn't import the same print again.
+    if (new URLSearchParams(location.search).has('print')) history.replaceState(null, '', location.pathname)
     installApi() // the public window.kurvengefahr surface (userscripts, docs/screenshot.mjs)
     root.render(
       <StrictMode>
