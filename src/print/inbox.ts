@@ -11,6 +11,7 @@ import { useLibrary, withOwnPens } from '../store/library'
 import { findBuiltinProfile } from '../store/profiles'
 import { rememberPlotter } from './saveCalibration'
 import type { DocSnapshot } from '../store/persistence/schema'
+import { useSaveStatus } from '../store/saveStatus'
 import { useToast } from '../store/toast'
 import { fillsFor } from '../store/fills'
 import { pageWithPens } from '../store/pens'
@@ -91,6 +92,7 @@ export async function openPrintJob(search: string): Promise<PrintedJob | null> {
     )
     // Last to first: the import that comes last is the one left open.
     let next: NextPage | undefined
+    let unsaved = false
     const of = pages.length
     for (const [i, { page, parsed }] of [...pages.entries()].reverse()) {
       const { name, snapshot } = await stageContainerImport(parsed)
@@ -98,11 +100,13 @@ export async function openPrintJob(search: string): Promise<PrintedJob | null> {
       snapshot.elements = split.elements
       useDocuments.getState().loadImported(name, { ...fitPageToBed(snapshot, page, profile), profile: split.profile })
       const docId = useDocuments.getState().activeId
+      if (useSaveStatus.getState().failed) unsaved = true
       rememberPaper(docId, page, next)
       next = { docId, page: i + 1, of }
     }
 
     const problems = [...job.warnings]
+    if (unsaved) problems.push('there was no room to save every page')
     if (job.pages.some((p) => isTooLarge(p, profile.bed))) {
       problems.push('the page is larger than the plotter bed')
       say('error', 'This page is larger than the plotter bed. Parts outside it will not be drawn.', WARNING_MS)

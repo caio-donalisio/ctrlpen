@@ -57,6 +57,13 @@ version of CtrlPen keeps its old conversion: print it again.
 
 White text and characters the pen font lacks are left out, and the app says so when the page opens.
 
+## "No room to save this page"
+
+The browser gives CtrlPen a fixed amount of space, enough for dozens of scanned pages and many more of text. Delete
+documents you no longer need in the menu beside the document's name, then print the page again. Versions up to
+0.1.0-beta.6 had room for only about five scanned pages and did not say when it ran out: if a page of an older
+print is missing, print it again.
+
 ## Something else
 
 [Open an issue](https://github.com/caio-donalisio/ctrlpen/issues) with your plotter, its firmware, and
