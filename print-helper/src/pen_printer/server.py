@@ -27,6 +27,13 @@ TYPES = {
 }
 
 
+def _length(text: str, base: int) -> int:
+    """Digits only: int() also takes a minus sign, which would read without end."""
+    if not re.fullmatch(r"[0-9]{1,12}" if base == 10 else r"[0-9A-Fa-f]{1,8}", text):
+        raise ipp.BrokenOff
+    return int(text, base)
+
+
 class _Server(ThreadingHTTPServer):
     # On Windows, address reuse would let a second copy listen on the same port.
     allow_reuse_address = os.name != "nt"
@@ -88,12 +95,12 @@ class _Handler(BaseHTTPRequestHandler):
     def _body(self) -> ipp.Read:
         """Read the request like a file, whether it came in chunks or with its length."""
         chunked = self.headers.get("Transfer-Encoding", "").lower() == "chunked"
-        left = 0 if chunked else int(self.headers.get("Content-Length", 0))
+        left = 0 if chunked else _length(self.headers.get("Content-Length", "0"), 10)
         ended = not chunked
 
         def next_chunk() -> None:
             nonlocal left, ended
-            left = int(self.rfile.readline(100).split(b";")[0], 16)
+            left = _length(self.rfile.readline(100).split(b";")[0].decode("latin-1").strip(), 16)
             if left == 0:
                 ended = True
                 while self.rfile.readline(1000).strip():

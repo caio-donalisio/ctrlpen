@@ -1,4 +1,5 @@
 import http.client
+import socket
 import struct
 import threading
 
@@ -98,3 +99,11 @@ def test_nothing_is_accepted_where_windows_does_the_printing(tmp_path):
     assert c.getresponse().status == 404
     server.shutdown()
     server.server_close()
+
+
+@pytest.mark.parametrize("head", ["Content-Length: -1\r\n\r\n", "Transfer-Encoding: chunked\r\n\r\n-5\r\n", "Transfer-Encoding: chunked\r\n\r\nzz\r\n"])
+def test_lengths_that_make_no_sense(printer, head):
+    with socket.create_connection(("127.0.0.1", printer.port), timeout=5) as s:
+        start = f"POST /ipp/print/ax4 HTTP/1.1\r\nHost: 127.0.0.1:{printer.port}\r\nContent-Type: application/ipp\r\n"
+        s.sendall((start + head).encode())  # and stays open: the answer must not wait for more
+        assert b" 400 " in s.recv(100)

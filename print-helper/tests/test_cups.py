@@ -30,6 +30,7 @@ def test_adds_a_printer_and_lists_the_plotter(run):
     assert run("add", "--name", "AX4 Plotter", "--preset", "ax4") == (0, [{"id": "ax4-plotter", "name": "AX4 Plotter", "preset": "ax4"}])
     args = " ".join(run.calls[-1])
     assert "-p AX4_Plotter" in args and "ipp://127.0.0.1:8737/ipp/print/ax4-plotter" in args and "-m everywhere" in args
+    assert f"-u allow:{cups.getpass.getuser()}" in args  # not for others on the same computer
 
 
 def test_a_printer_that_was_refused_is_not_listed(run):

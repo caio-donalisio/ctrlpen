@@ -68,6 +68,7 @@ def add(path: Path, name: str, preset: str, paper: str) -> None:
     try:
         lpadmin(
             "-p", queue_of(name), "-D", name, "-v", uri_of(id), "-m", "everywhere", "-E",
+            "-u", f"allow:{getpass.getuser()}",
             "-o", f"PageSize={paper}", "-o", "printer-is-shared=false",
             # Prints made while the helper isn't running wait for it.
             "-o", "printer-error-policy=retry-job",
