@@ -27,6 +27,32 @@ TYPES = {
 }
 
 
+# Linux lists every connection with the user it belongs to.
+CONNECTIONS = Path("/proc/net/tcp")
+
+
+def _allowed_users() -> set[int]:
+    """Ourselves, and CUPS: root, and the user it runs its programs as."""
+    if os.name == "nt":
+        return set()
+    import pwd
+
+    return {os.getuid(), 0, *(u.pw_uid for u in pwd.getpwall() if u.pw_name in ("lp", "cups"))}
+
+
+ALLOWED_USERS = _allowed_users()
+
+
+def _user_of(port: int, server_port: int) -> int | None:
+    """Who opened the connection that comes from this port."""
+    ends = f":{port:04X}", f":{server_port:04X}"
+    for line in CONNECTIONS.read_text().splitlines()[1:]:
+        _, local, remote, _, _, _, _, uid, *_ = line.split()
+        if local.endswith(ends[0]) and remote.endswith(ends[1]):
+            return int(uid)
+    return None
+
+
 def _length(text: str, base: int) -> int:
     """Digits only: int() also takes a minus sign, which would read without end."""
     if not re.fullmatch(r"[0-9]{1,12}" if base == 10 else r"[0-9A-Fa-f]{1,8}", text):
@@ -69,6 +95,9 @@ class _Handler(BaseHTTPRequestHandler):
         """A print from CUPS."""
         self.close_connection = True  # whatever is left unread must not be taken for the next request
         if not self._from_this_computer("localhost"):  # as CUPS calls it
+            return
+        if CONNECTIONS.exists() and _user_of(self.client_address[1], self.server.server_address[1]) not in ALLOWED_USERS:
+            self.send_error(403)
             return
         match = PRINTER.fullmatch(self.path)
         printers = self.server.printers
