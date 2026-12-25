@@ -2,6 +2,8 @@
 
 import os
 import re
+import socket
+import struct
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -43,12 +45,16 @@ def _allowed_users() -> set[int]:
 ALLOWED_USERS = _allowed_users()
 
 
-def _user_of(port: int, server_port: int) -> int | None:
-    """Who opened the connection that comes from this port."""
-    ends = f":{port:04X}", f":{server_port:04X}"
+def _user_of(client: tuple[str, int], server: tuple[str, int]) -> int | None:
+    """Who holds the other end of this connection. None if nobody does any more: Linux lists a connection
+    whose program hung up as root's."""
+
+    def entry(address: tuple[str, int]) -> str:
+        return f"{struct.unpack('=I', socket.inet_aton(address[0]))[0]:08X}:{address[1]:04X}"
+
     for line in CONNECTIONS.read_text().splitlines()[1:]:
-        _, local, remote, _, _, _, _, uid, *_ = line.split()
-        if local.endswith(ends[0]) and remote.endswith(ends[1]):
+        _, local, remote, state, _, _, _, uid, _, inode, *_ = line.split()
+        if (local, remote, state) == (entry(client), entry(server), "01") and inode != "0":
             return int(uid)
     return None
 
@@ -96,7 +102,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.close_connection = True  # whatever is left unread must not be taken for the next request
         if not self._from_this_computer("localhost"):  # as CUPS calls it
             return
-        if CONNECTIONS.exists() and _user_of(self.client_address[1], self.server.server_address[1]) not in ALLOWED_USERS:
+        if CONNECTIONS.exists() and _user_of(self.client_address, self.connection.getsockname()) not in ALLOWED_USERS:
             self.send_error(403)
             return
         match = PRINTER.fullmatch(self.path)
