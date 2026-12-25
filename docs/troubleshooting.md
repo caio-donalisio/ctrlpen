@@ -10,7 +10,7 @@ and in again, or run the installer again.
 - Close other programs that use it, such as Candle. Only one can hold the port.
 - Use Edge or Chrome. Other browsers may not be able to reach USB serial devices.
 - If the port isn't listed, try another cable: some only carry power. Cheap boards may need a CH340
-  driver.
+  driver: search for "CH340 driver" on your plotter maker's website.
 
 ## The drawing starts in the wrong place, or hits the frame
 

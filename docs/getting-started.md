@@ -3,6 +3,16 @@
 From nothing to the first drawing. You need a pen plotter with a USB cable, a Windows 10 or 11
 computer, and Edge or Chrome.
 
+## Before you begin
+
+- **What kind of plotter is it?** If it came with, or works with, Candle, LaserGRBL or Universal Gcode Sender,
+  it is a GRBL plotter. If it works with the AxiDraw software, choose the AxiDraw preset. This guide follows a
+  GRBL plotter.
+- **Pen:** a 0.3 mm fineliner is a good first pen. Gel pens and ballpoints work too, with less even lines.
+- **Paper:** ordinary A4 printer paper is fine. Have tape ready to hold it flat.
+- **Time:** drawing is much slower than printing. A few lines of text take minutes, and a full page can take half an hour
+  or more. The time is shown beside the Print button.
+
 ## 1. Download
 
 1. Install [uv](https://docs.astral.sh/uv/), which runs the print helper. In PowerShell:
@@ -37,7 +47,7 @@ Windows from now on.
 
 ## 3. Print a page
 
-Open any document, press Ctrl+P, choose your plotter, and print. After a few seconds the page opens in
+Start small, with a few words in large letters. Open any document, press Ctrl+P, choose your plotter, and print. After a few seconds the page opens in
 CtrlPen, which is a browser tab: in Edge, or in Chrome if you don't have Edge. Nothing moves yet.
 
 <img src="images/print-dialog.png" width="300" alt="The Windows print dialog with AX4 Plotter chosen as the printer, highlighted in red">
@@ -62,7 +72,8 @@ to read it upright. This changes only the view.
 
 Close any other program that uses the plotter, such as Candle. In the side panel, press **Connect
 plotter...** and pick the port. It is often listed as "USB Serial". A green dot and the
-firmware's name appear when it works.
+firmware's name appear when it works. If no port is listed, see
+[The plotter doesn't connect](troubleshooting.md#the-plotter-doesnt-connect).
 
 ## 5. Test the pen
 
@@ -77,7 +88,10 @@ drawing from running into the frame.
 
 ## 6. Place the paper
 
-Most small plotters can't find out where the pen is, so you show them:
+For an AxiDraw, push the carriage to its home corner, put the paper's corner with the black dot under the pen,
+and go on to step 7.
+
+Most small GRBL plotters can't find out where the pen is, so you show them:
 
 1. Tape the sheet down, square to the plotter.
 2. Move the pen by hand to just above the paper's starting corner, the one with the black dot on the
@@ -92,7 +106,7 @@ If the pen doesn't follow the edge, straighten the sheet and trace again.
 ## 7. Print
 
 Press **Print**, and stay beside the plotter the first time. You can pause or stop from the bar at the
-bottom. After the last line of a page, CtrlPen asks for a new sheet if there are more.
+bottom. If anything sounds or looks wrong, press the stop button, or switch the plotter off. After the last line of a page, CtrlPen asks for a new sheet if there are more.
 
 ![A print in progress](images/printing.png)
 
