@@ -29,6 +29,7 @@ exactly) so a JHF parsing bug can't silently reshape the glyphs.
 ## Releases (`release/`)
 
 `node tools/package.mjs` builds the ZIP after `npm run build`. `tools/setup.iss` wraps it into the setup file with
-Inno Setup, on Windows, and `tools/test-setup.ps1` tries that file: run it only on a clean machine. CI does both. To publish one, set the version
+Inno Setup, on Windows, and `tools/test-setup.ps1` tries that file: run it only on a clean machine. `tools/test-linux.sh` does the same for the
+Linux download. CI does all of it. To publish one, set the version
 in `package.json`, commit, and push the tag `v<version>`: `.github/workflows/release.yml` does the rest. A
 version with a dash, such as `0.2.0-beta.1`, becomes a pre-release.

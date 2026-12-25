@@ -1,6 +1,6 @@
 # CtrlPen
 
-**Press Ctrl+P, get pen on paper.** CtrlPen turns a pen plotter into a Windows printer: print from
+**Press Ctrl+P, get pen on paper.** CtrlPen turns a pen plotter into a printer for Windows and Linux: print from
 Word, a browser, or any other app, and the page is drawn in ink.
 
 ![A printed page in CtrlPen: single-line text, flowers and a hatched bar chart, split between four pens](docs/images/editor.png)
@@ -20,7 +20,7 @@ Choose the plotter in the print dialog, like any other printer:
 
 ## What it does
 
-- **Prints from any Windows app.** Each plotter appears in the print dialog. Text becomes single pen
+- **Prints from any app.** Each plotter appears in the print dialog. Text becomes single pen
   lines, filled areas become hatching, and scanned line drawings such as sheet music are traced.
 - **Splits colors between pens.** Choose how many pens to use, and CtrlPen suggests which ones and
   stops for each change.
@@ -56,7 +56,10 @@ other machines are very welcome.
 
 ## Quick start
 
-You need Windows 10 or 11, and Edge or Chrome.
+You need Edge or Chrome, and Windows 10 or 11 or a Linux desktop that prints with CUPS, as most do.
+
+**On Linux**, which is new and has not been tried with a real plotter yet, see
+[Install on Linux](docs/linux.md). **On Windows:**
 
 1. Download **CtrlPen-Setup** from the [releases page](https://github.com/caio-donalisio/ctrlpen/releases).
 2. Open it. It isn't signed, so Windows warns you first: choose **More info**, then **Run anyway**. There is also
@@ -73,7 +76,7 @@ moves until you press **Print**. To open CtrlPen without printing, find it in th
 
 ```mermaid
 flowchart LR
-  A[Any Windows app] -->|Ctrl+P| B[Windows printer]
+  A[Any app] -->|Ctrl+P| B[Printer on your computer]
   B -->|PDF| C[Print helper]
   C -->|pen strokes| D[CtrlPen in the browser]
   D -->|USB| E[Plotter]
@@ -83,7 +86,7 @@ flowchart LR
 | --- | --- |
 | `src/` | The app: React and TypeScript |
 | `crate/` | The geometry: Rust compiled to WebAssembly |
-| `print-helper/` | The Windows printer and PDF conversion: Python and PowerShell |
+| `print-helper/` | The printer and PDF conversion: Python, with PowerShell for Windows and shell scripts for Linux |
 | `docs/` | The user guide |
 
 ## Development

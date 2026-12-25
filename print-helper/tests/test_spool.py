@@ -117,3 +117,10 @@ def test_only_old_jobs_are_cleaned(dirs):
         os.utime(jobs / name, (week_ago, week_ago))
     spool.clean_jobs(jobs)
     assert {p.name for p in jobs.iterdir()} == {new, other}
+
+
+def test_a_name_from_the_print_system_is_used(dirs):
+    source = dirs[1] / "x" / "source.pdf"
+    source.parent.mkdir()
+    pdf(source)
+    assert job_json(dirs[1], spool.make_job(source, AX4, "letter.odt"))["name"] == "letter.odt"

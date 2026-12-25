@@ -1,4 +1,5 @@
-// Build the download for Windows from a finished `npm run build`: release/ctrlpen-<version>.zip.
+// Build the downloads from a finished `npm run build`: release/ctrlpen-<version>.zip for Windows and
+// release/ctrlpen-<version>-linux.tar.gz.
 // Needs npm and cargo.
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -80,4 +81,20 @@ for (const f of readdirSync(out, { recursive: true, withFileTypes: true }))
     files[relative(join(root, 'release'), path).replaceAll('\\', '/')] = readFileSync(path)
   }
 writeFileSync(join(root, 'release', `${name}.zip`), zipSync(files, { level: 9 }))
-console.log(`release/${name}.zip, ${notices.size} notices`)
+
+// Linux: the same files with its own installer.
+const linux = join(root, 'release', 'linux', name)
+cpSync(out, linux, { recursive: true })
+for (const f of ['Install.cmd', 'print-helper/windows']) rmSync(join(linux, f), { recursive: true })
+cpSync(join(root, 'print-helper/linux'), join(linux, 'print-helper/linux'), { recursive: true })
+writeFileSync(join(linux, 'install.sh'), '#!/bin/sh\nexec bash "$(dirname "$0")/print-helper/linux/install.sh" "$@"\n', { mode: 0o755 })
+const readme = readFileSync(join(linux, 'README.txt'), 'utf8').replaceAll('\r\n', '\n')
+const steps = /1\. Unzip[^]*?Start menu\.\n/
+if (!steps.test(readme)) throw new Error('README.txt has changed: update the Linux steps too.')
+writeFileSync(
+  join(linux, 'README.txt'),
+  readme.replace('Windows printer', 'printer').replace(steps, 'In a terminal, in this folder, run ./install.sh and answer the questions.\nAfter that, CtrlPen is in the applications menu.\n'),
+)
+run('tar', ['-czf', `release/${name}-linux.tar.gz`, '--owner=0', '--group=0', '-C', 'release/linux', name])
+rmSync(join(root, 'release', 'linux'), { recursive: true })
+console.log(`release/${name}.zip and -linux.tar.gz, ${notices.size} notices`)

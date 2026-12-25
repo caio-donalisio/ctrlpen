@@ -2,7 +2,7 @@
 
 ## Nothing opens after I print
 
-Look in `%LOCALAPPDATA%\PenPrinter\helper.log`. If the print helper isn't running, choose **CtrlPen**
+Look in `%LOCALAPPDATA%\PenPrinter\helper.log` (on Linux, `~/.local/share/ctrlpen/helper.log`). If the print helper isn't running, choose **CtrlPen**
 in the Start menu, which starts it, or run the installer again.
 
 ## The plotter doesn't connect
