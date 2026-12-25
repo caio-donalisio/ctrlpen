@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { initWasm } from './core/wasm'
 import { initDocuments } from './store/documents'
+import { openExample } from './store/example'
 import { installApi } from './api'
 import { printJobId } from './print/inbox'
 import { initPrintTab } from './print/printTab'
@@ -30,8 +31,10 @@ initWasm().then(
     // Restore this tab's document (or start a blank one) + start autosave before first paint.
     initDocuments()
     initPrintTab(location.search)
-    // Drop ?print= so a reload doesn't import the same print again.
-    if (new URLSearchParams(location.search).has('print')) history.replaceState(null, '', location.pathname)
+    void openExample(location.search)
+    // Drop ?print= so a reload doesn't import the same print again, and ?example with it.
+    const params = new URLSearchParams(location.search)
+    if (params.has('print') || params.has('example')) history.replaceState(null, '', location.pathname)
     installApi() // the public window.kurvengefahr surface (userscripts)
     root.render(
       <StrictMode>

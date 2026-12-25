@@ -5,6 +5,9 @@ On Linux, [install it this way](linux.md) and go on from [step 3](#3-print-a-pag
 From nothing to the first drawing. You need a pen plotter with a USB cable, a Windows 10 or 11
 computer, and Edge or Chrome.
 
+No plotter yet? [Try the editor online](https://caiodonalisio.com/app/ctrlpen/?example), with a page to play with. Printing
+from other apps with Ctrl+P needs the installed version.
+
 ## Before you begin
 
 - **What kind of plotter is it?** If it came with, or works with, Candle, LaserGRBL or Universal Gcode Sender,
