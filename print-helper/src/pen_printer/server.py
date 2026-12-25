@@ -86,7 +86,8 @@ class _Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"  # CUPS sends prints in chunks
     timeout = 60
 
-    def _from_this_computer(self, *other_names: str) -> bool:
+    def _allowed(self, *other_names: str) -> bool:
+        """Only this computer's own pages and, where we can tell, only this user's programs."""
         # A web page can point its own domain at 127.0.0.1; checking the host keeps it from
         # reading what was printed.
         port = self.server.server_address[1]
@@ -95,15 +96,16 @@ class _Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             self.send_error(403)
             return False
+        if CONNECTIONS.exists() and _user_of(self.client_address, self.connection.getsockname()) not in ALLOWED_USERS:
+            self.close_connection = True
+            self.send_error(403)
+            return False
         return True
 
     def do_POST(self) -> None:
         """A print from CUPS."""
         self.close_connection = True  # whatever is left unread must not be taken for the next request
-        if not self._from_this_computer("localhost"):  # as CUPS calls it
-            return
-        if CONNECTIONS.exists() and _user_of(self.client_address, self.connection.getsockname()) not in ALLOWED_USERS:
-            self.send_error(403)
+        if not self._allowed("localhost"):  # as CUPS calls it
             return
         match = PRINTER.fullmatch(self.path)
         printers = self.server.printers
@@ -162,7 +164,7 @@ class _Handler(BaseHTTPRequestHandler):
         return read
 
     def do_GET(self) -> None:
-        if not self._from_this_computer():
+        if not self._allowed():
             return
         file = self._find(unquote(urlsplit(self.path).path))
         try:

@@ -3,6 +3,7 @@ import threading
 
 import pytest
 
+from pen_printer import server as helper_server
 from pen_printer.server import make_server
 
 JOB = "20261224-101500-abc123"
@@ -75,3 +76,11 @@ def test_rejects_foreign(get):
 )
 def test_no_traversal(get, path):
     assert get(path).status == 404
+
+
+@pytest.mark.skipif(not helper_server.CONNECTIONS.exists(), reason="Linux only")
+def test_other_users_of_the_computer_cannot_read_prints(get, monkeypatch):
+    assert get(f"/print-jobs/{JOB}/page-1.kgz").status == 200  # asked by ourselves
+    monkeypatch.setattr(helper_server, "ALLOWED_USERS", {54321})
+    assert get(f"/print-jobs/{JOB}/page-1.kgz").status == 403
+    assert get("/").status == 403
