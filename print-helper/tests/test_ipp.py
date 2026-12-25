@@ -5,7 +5,7 @@ import threading
 
 import pytest
 
-from pen_printer import ipp
+from pen_printer import ipp, server
 from pen_printer.plotters import Plotter
 from pen_printer.server import make_server
 
@@ -17,9 +17,9 @@ PDF = b"%PDF-1.7 " + b"x" * 200_000 + b"%%EOF"
 def printer(tmp_path):
     received = []
     (tmp_path / "jobs").mkdir()
-    server = make_server(tmp_path, tmp_path / "jobs", 0, ipp.Printers(lambda: [AX4], tmp_path / "jobs", lambda *a: received.append(a)))
-    port = server.server_address[1]
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    http_server = make_server(tmp_path, tmp_path / "jobs", 0, ipp.Printers(lambda: [AX4], tmp_path / "jobs", lambda *a: received.append(a)))
+    port = http_server.server_address[1]
+    threading.Thread(target=http_server.serve_forever, daemon=True).start()
 
     def send(op, *attributes, document=b"", path="/ipp/print/ax4", chunked=False, cut=None, **headers):
         body = struct.pack(">HHI", 0x0200, op, 7) + b"\x01"
@@ -36,8 +36,8 @@ def printer(tmp_path):
 
     send.received, send.jobs, send.port = received, tmp_path / "jobs", port
     yield send
-    server.shutdown()
-    server.server_close()
+    http_server.shutdown()
+    http_server.server_close()
 
 
 NAME = (0x42, "job-name", "12 - Olá.odt".encode())  # CUPS puts its job number in front
@@ -92,13 +92,13 @@ def test_web_pages_cannot_print(printer):
 
 
 def test_nothing_is_accepted_where_windows_does_the_printing(tmp_path):
-    server = make_server(tmp_path, tmp_path, 0)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    c = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
+    http_server = make_server(tmp_path, tmp_path, 0)
+    threading.Thread(target=http_server.serve_forever, daemon=True).start()
+    c = http.client.HTTPConnection("127.0.0.1", http_server.server_address[1], timeout=5)
     c.request("POST", "/ipp/print/ax4", b"x", {"Content-Type": "application/ipp"})
     assert c.getresponse().status == 404
-    server.shutdown()
-    server.server_close()
+    http_server.shutdown()
+    http_server.server_close()
 
 
 @pytest.mark.parametrize("head", ["Content-Length: -1\r\n\r\n", "Transfer-Encoding: chunked\r\n\r\n-5\r\n", "Transfer-Encoding: chunked\r\n\r\nzz\r\n"])
@@ -107,3 +107,11 @@ def test_lengths_that_make_no_sense(printer, head):
         start = f"POST /ipp/print/ax4 HTTP/1.1\r\nHost: 127.0.0.1:{printer.port}\r\nContent-Type: application/ipp\r\n"
         s.sendall((start + head).encode())  # and stays open: the answer must not wait for more
         assert b" 400 " in s.recv(100)
+
+
+@pytest.mark.skipif(not server.CONNECTIONS.exists(), reason="Linux only")
+def test_other_users_of_the_computer_cannot_print(printer, monkeypatch):
+    assert printer(ipp.PRINT_JOB, document=PDF)[0] == 200  # sent by ourselves
+    monkeypatch.setattr(server, "ALLOWED_USERS", {54321})
+    assert printer(ipp.PRINT_JOB, document=PDF)[0] == 403
+    assert len(printer.received) == 1
