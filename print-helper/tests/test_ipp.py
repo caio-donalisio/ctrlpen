@@ -115,3 +115,25 @@ def test_other_users_of_the_computer_cannot_print(printer, monkeypatch):
     monkeypatch.setattr(server, "ALLOWED_USERS", {54321})
     assert printer(ipp.PRINT_JOB, document=PDF)[0] == 403
     assert len(printer.received) == 1
+
+
+ROW = "  0: {} {} {} 00000000:00000000 00:00000000 00000000 {:>5} 0 {} 1 0000000000000000 20 4 30 10 -1\n"
+US, HELPER = "0100007F:C001", "0100007F:2221"
+
+
+@pytest.mark.parametrize(
+    ("row", "user"),
+    [
+        ((US, HELPER, "01", 1000, 77), 1000),
+        ((US, HELPER, "06", 0, 0), None),  # hung up: listed as root's, whoever it was
+        ((US, HELPER, "04", 0, 0), None),
+        ((US, HELPER, "01", 0, 0), None),
+        (("0200007F:C001", HELPER, "01", 0, 77), None),  # the same port at another address
+        ((US, "0200007F:2221", "01", 0, 77), None),
+    ],
+)
+def test_only_a_live_connection_tells_who_is_there(tmp_path, monkeypatch, row, user):
+    table = tmp_path / "tcp"
+    table.write_text("  sl  local_address rem_address   st\n" + ROW.format(*row))
+    monkeypatch.setattr(server, "CONNECTIONS", table)
+    assert server._user_of(("127.0.0.1", 0xC001), ("127.0.0.1", 0x2221)) == user
