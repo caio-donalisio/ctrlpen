@@ -35,6 +35,8 @@ jobs:
 
       - name: Install wasm-pack
         uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: v0.15.2 # "latest" falls back to a very old one when its lookup fails
 
       - run: npm ci
       - run: npm run build # prebuild → build:wasm, then tsc + vite build

@@ -11,14 +11,16 @@ For the whole setup, step by step, see [Getting started](../docs/getting-started
 
 You need Windows 10 or 11, and Edge or Chrome. The installer offers to install
 [uv](https://docs.astral.sh/uv/) if it is missing. From the
-[download](https://github.com/caio-donalisio/ctrlpen/releases), run `Install.cmd`. From the source, build the
+[downloads](https://github.com/caio-donalisio/ctrlpen/releases), open the setup file, or run `Install.cmd` from
+the ZIP. From the source, build the
 app with `npm run build`, then in PowerShell, from the `windows` folder:
 
     powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 It asks for your plotter's name and preset, and Windows asks for administrator approval to add the
 printer. It also adds CtrlPen to the Start menu. The helper starts with Windows and only accepts connections from your own computer. Run
-the installer again to update. To remove everything, run `uninstall.ps1` in
+the installer again to update. To remove everything, use Windows' list of installed apps or, after installing without
+the setup file, run `uninstall.ps1` in
 `%LOCALAPPDATA%\PenPrinter\windows`.
 
 ## Print without a click

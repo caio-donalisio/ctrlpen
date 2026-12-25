@@ -58,12 +58,12 @@ other machines are very welcome.
 
 You need Windows 10 or 11, and Edge or Chrome.
 
-1. Download the ZIP from the [releases page](https://github.com/caio-donalisio/ctrlpen/releases) and
-   unzip it.
-2. Double-click **Install.cmd**.
+1. Download **CtrlPen-Setup** from the [releases page](https://github.com/caio-donalisio/ctrlpen/releases).
+2. Open it. It isn't signed, so Windows warns you first: choose **More info**, then **Run anyway**. There is also
+   a [ZIP with a readable script](docs/getting-started.md#install-from-the-zip).
 
-The installer offers to install [uv](https://docs.astral.sh/uv/), a free tool the print helper runs on, if you
-don't have it. It asks for your plotter's name and type, and Windows asks for administrator approval to
+Setup also gets [uv](https://docs.astral.sh/uv/), a free tool the print helper runs on, if you don't have it. It
+asks for your plotter's name and type, and Windows asks for administrator approval to
 add the printer. Then print something to it: the page opens in CtrlPen, a tab in your browser, and nothing
 moves until you press **Print**. To open CtrlPen without printing, find it in the Start menu.
 
