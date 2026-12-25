@@ -37,10 +37,23 @@ Windows from now on.
 
 ## 3. Print a page
 
-Open any document, press Ctrl+P, choose your plotter, and print. The page opens in CtrlPen. Nothing
-moves yet.
+Open any document, press Ctrl+P, choose your plotter, and print. After a few seconds the page opens in
+CtrlPen, which is a browser tab: in Edge, or in Chrome if you don't have Edge. Nothing moves yet.
 
 <img src="images/print-dialog.png" width="300" alt="The Windows print dialog with AX4 Plotter chosen as the printer, highlighted in red">
+
+### Open CtrlPen yourself
+
+There is no separate program to start: CtrlPen runs in your browser, from your own computer, and works without
+internet. Every print opens it, or uses the tab that is already open. To open it without printing, go to:
+
+**http://127.0.0.1:8737**
+
+Bookmark it. Use this exact address in the same browser that your prints open in, because your pages and settings
+are kept there. If it doesn't open, see
+[Nothing opens after I print](troubleshooting.md#nothing-opens-after-i-print).
+
+### Read the page upright
 
 An A4 page is turned to fit the plotter. Click the small page icon with a green arrow, beside the zoom,
 to read it upright. This changes only the view.
@@ -85,6 +98,7 @@ bottom. After the last line of a page, CtrlPen asks for a new sheet if there are
 
 ## Next
 
+- [Calibrate the plotter](plotting.md#calibrate-grbl), for its best speed and true sizes
 - [Get better lines](troubleshooting.md#the-lines-are-not-sharp)
 - [Print in several colors](plotting.md#pens-and-pressure)
 - [Print without a click, and add more plotters](../print-helper/README.md)
