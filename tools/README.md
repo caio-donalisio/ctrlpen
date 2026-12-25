@@ -1,12 +1,17 @@
 # tools/ — dev-time asset generators
 
-Scripts that produce committed assets: the app name and the Hershey font data. **End users never run these** — the committed artifacts are all the
+Scripts that produce committed assets: the app name, the example page and the Hershey font data. **End users never run these** — the committed artifacts are all the
 app needs.
 
 ## App name (`src/ui/wordmark.ts`)
 
 `node tools/gen_wordmark.mjs` draws the name with the app's own script font. Run it after
 `npm run build:wasm`.
+
+## Example page (`public/example.kgz`)
+
+`tools/gen_example.py` draws the page that `?example` opens (`src/store/example.ts`), in a running copy of the app.
+The commands are at the top of the script.
 
 ## Hershey fonts (`crate/fonts/hershey.json`)
 
