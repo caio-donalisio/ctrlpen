@@ -81,8 +81,17 @@ describe('magnet places', () => {
     expect(at(tapeOf(...rows))).toEqual([])
   })
 
+  it('finds up to fourteen, and adding one leaves the others where they are', () => {
+    const text = tapeOf(line([40, 40], [250, 40], [250, 170], [40, 170], [40, 40]))
+    const all = at(text, 5, 14)
+    expect(all).toHaveLength(14)
+    for (let n = 1; n < 14; n++) expect(at(text, 5, n)).toEqual(all.slice(0, n))
+    // Near an edge, where they hold the paper and not the middle of it.
+    for (const p of all) expect(Math.min(p.x, p.y, 297 - p.x, 210 - p.y)).toBeLessThanOrEqual(20)
+  })
+
   it('does not let them overlap', () => {
-    const places = at(tapeOf(), 10, 8, 5, { width: 80, height: 80 })
+    const places = at(tapeOf(), 10, 14, 5, { width: 80, height: 80 })
     expect(places.length).toBeGreaterThan(1)
     for (const a of places) for (const b of places) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(20)
   })

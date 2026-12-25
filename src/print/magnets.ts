@@ -19,7 +19,7 @@ export interface MagnetOptions {
   count: number
 }
 
-export const MAX_MAGNETS = 8
+export const MAX_MAGNETS = 14
 /** mm/min: brisk, but slow enough to follow. */
 export const POINT_SPEED = 3000
 
@@ -29,8 +29,10 @@ const SAMPLE_MM = 1
 /** Added for what falls between those points and between directions. */
 const SLACK_MM = 1
 const DIRECTIONS = 1440
-/** How far a magnet may be from the corner or edge it is meant to hold, as part of the paper's shorter side. */
+/** How far a magnet may be from the corner it is meant to hold, as part of the paper's shorter side. */
 const REACH = 1 / 3
+/** How much farther in than right at the edge a magnet may lie. */
+const INWARD_MM = 15
 
 /** Positions along one side: evenly spread, and those where a magnet lies just inside the paper. */
 function positions(length: number, radius: number): number[] {
@@ -40,7 +42,8 @@ function positions(length: number, radius: number): number[] {
   return all.sort((a, b) => a - b)
 }
 
-/** The best places, going around the paper; fewer than asked for if there is no room for more. */
+/** The best places, most useful first, so asking for more only adds to them. Fewer than asked for if
+ *  there is no room. */
 export function magnetPlaces(tapes: GrblTape[], paper: { width: number; height: number }, { radius, room, count }: MagnetOptions): Place[] {
   const { width: w, height: h } = paper
   const keep = radius + room
@@ -103,34 +106,39 @@ export function magnetPlaces(tapes: GrblTape[], paper: { width: number; height: 
     for (let i = 0; i < xs.length; i++)
       if (!blocked[j * xs.length + i] && !onTheWayHome(xs[i], ys[j])) free.push({ x: xs[i], y: ys[j] })
 
-  // What to hold down, most useful first; `around` is its turn on the way around the paper.
-  const [r, right, top] = [radius, w - radius, h - radius]
-  const long = w >= h
-  const wanted = [
-    { x: right, y: top, around: 4 },
-    { x: right, y: r, around: 2 },
-    { x: r, y: top, around: 6 },
-    { x: r, y: r, around: 0 },
-    { x: w / 2, y: top, around: 5, long },
-    { x: right, y: h / 2, around: 3, long: !long },
-    { x: w / 2, y: r, around: 1, long },
-    { x: r, y: h / 2, around: 7, long: !long },
-  ]
-  // Corners, then the middles of the long sides, then of the short ones.
-  const order = [...wanted.slice(0, 4), ...wanted.slice(4).sort((a, b) => Number(b.long) - Number(a.long))]
+  const chosen: Place[] = []
+  const wanted = Math.min(count, MAX_MAGNETS)
+  const toOthers = (p: Place) => Math.min(...chosen.map((c) => Math.hypot(p.x - c.x, p.y - c.y)))
+  const apart = 2 * radius + 1
 
-  const chosen: (Place & { around: number })[] = []
-  for (const want of order) {
-    if (chosen.length >= Math.min(count, MAX_MAGNETS)) break
+  // The corners first, or as near to them as possible; the one the pen starts from last.
+  const [right, top] = [w - radius, h - radius]
+  for (const [cx, cy] of [[right, top], [right, radius], [radius, top], [radius, radius]]) {
+    if (chosen.length >= wanted) break
     let best: Place | null = null
     let nearest = Math.min(w, h) * REACH
     for (const p of free) {
-      const d = Math.hypot(p.x - want.x, p.y - want.y)
-      if (d < nearest && chosen.every((c) => Math.hypot(p.x - c.x, p.y - c.y) >= 2 * radius + 1)) [best, nearest] = [p, d]
+      const d = Math.hypot(p.x - cx, p.y - cy)
+      if (d < nearest && toOthers(p) >= apart) [best, nearest] = [p, d]
     }
-    if (best) chosen.push({ ...(best as Place), around: want.around })
+    if (best) chosen.push(best)
   }
-  return chosen.sort((a, b) => a.around - b.around).map(({ x, y }) => ({ x, y }))
+
+  // Then along the edges, each time in the widest gap; a little farther in only once the edges are full.
+  for (const inward of [0, INWARD_MM]) {
+    const band = free.filter((p) => Math.min(p.x, p.y, w - p.x, h - p.y) <= radius + inward)
+    while (chosen.length < wanted) {
+      let best: Place | null = null
+      let widest = apart
+      for (const p of band) {
+        const d = toOthers(p)
+        if (d >= widest && (d > widest || !best)) [best, widest] = [p, d]
+      }
+      if (!best) break
+      chosen.push(best)
+    }
+  }
+  return chosen
 }
 
 /** The other places the pen would come too close to on its straight way to one, if magnets lie there already. */

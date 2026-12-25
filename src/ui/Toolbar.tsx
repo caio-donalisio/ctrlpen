@@ -175,7 +175,8 @@ export function Toolbar() {
     <header
       role="toolbar"
       aria-label="Main toolbar"
-      className="col-span-full flex min-w-0 flex-wrap items-center gap-1.5 border-b border-border bg-surface px-3 py-2"
+      // As tall as with the Print button, which is hidden while the pen is out: the page must not move.
+      className="col-span-full flex min-h-[52px] min-w-0 flex-wrap items-center gap-1.5 border-b border-border bg-surface px-3 py-2"
     >
       {/* Inspector drawer toggle — mobile only, pinned far left (the panel/hamburger). Desktop has
           the static inspector, so it's hidden there. */}

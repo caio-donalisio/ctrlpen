@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GrblTape } from '../core/pipeline/grblTape'
 import { validateProfile } from '../core/profileValidation'
-import { inTheWay, magnetPlaces } from '../print/magnets'
+import { inTheWay, magnetPlaces, MAX_MAGNETS } from '../print/magnets'
 import { paperOf, placePaper } from '../print/paper'
 import { isPenAway, PUT_PEN_BACK } from '../print/penAway'
 import { printTapes } from '../print/printTab'
@@ -15,7 +15,7 @@ import { usePlotSession } from '../store/plotSession'
 import { useSerial } from '../store/serial'
 import { toast } from '../store/toast'
 import { Num } from './inspector/controls'
-import { Banner, Button, Modal } from './primitives'
+import { Button, Modal } from './primitives'
 
 const SETTLE_MS = 400
 
@@ -39,6 +39,8 @@ export function MagnetsDialog({ onClose }: { onClose: () => void }) {
   const [tapes, setTapes] = useState<GrblTape[] | 'working' | 'failed'>('working')
   /** Shown since the window opened, so there may be a magnet by now. */
   const shown = useRef(new Set<number>())
+  /** Said to be empty, and not shown since. */
+  const empty = useRef(new Set<number>())
   const queued = useRef<number | null>(null)
 
   useEffect(() => {
@@ -61,6 +63,7 @@ export function MagnetsDialog({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     shown.current.clear()
+    empty.current.clear()
     useMagnets.setState({ places: Array.isArray(tapes) ? magnetPlaces(tapes, placePaper(paperOf(docId), profile.bed), options) : [] })
   }, [tapes, options, docId, profile])
 
@@ -84,19 +87,21 @@ export function MagnetsDialog({ onClose }: { onClose: () => void }) {
     for (let next: number | null = first; next !== null; next = queued.current) {
       queued.current = null
       const all = useMagnets.getState().places
-      const remove = inTheWay(all, next, options.radius + options.room)
+      const remove = inTheWay(all, next, options.radius + options.room).filter((i) => !empty.current.has(i))
       if (shown.current.has(next)) remove.push(next)
       if (remove.length > 0) {
         const which = remove.sort((a, b) => a - b).map((i) => i + 1).join(', ')
         const ok = await confirmDialog({
           title: `Show place ${next + 1}`,
-          message: `The pen would hit a magnet at place ${which}. Take it off first if there is one.`,
+          message: `The pen would hit a magnet at place ${which}. Take it off first if there is one. Placing the farthest magnets first avoids this.`,
           confirmLabel: 'It is clear',
         })
         if (!ok) return
+        for (const i of remove) if (!shown.current.has(i)) empty.current.add(i)
       }
       if (!all[next]) return
       shown.current.add(next)
+      empty.current.delete(next)
       useMagnets.setState({ target: next })
       const result = await usePlotSession.getState().pointAt(all[next])
       useMagnets.setState({ target: null })
@@ -119,7 +124,24 @@ export function MagnetsDialog({ onClose }: { onClose: () => void }) {
 
   if (profile.kind !== 'grbl') return null
   const busy = phase !== 'idle'
-  const missing = options.count - places.length
+  const message =
+    target !== null
+      ? phase === 'waiting'
+        ? `The pen is above place ${target + 1}.`
+        : 'The pen is moving…'
+      : tapes === 'working'
+        ? 'Looking for places…'
+        : tapes === 'failed'
+          ? "The pen's path could not be worked out, so no place is safe to suggest."
+          : [
+              places.length === options.count
+                ? `${places.length} safe ${places.length === 1 ? 'place' : 'places'}.`
+                : `${places.length === 0 ? 'There is no safe place' : `Only ${places.length} safe ${places.length === 1 ? 'place' : 'places'}`}. ` +
+                  'For more, use smaller magnets or a wider margin.',
+              problem,
+            ]
+              .filter(Boolean)
+              .join(' ')
   return (
     <Modal title="Place magnets" onClose={close} className="max-w-[21rem]" aside keepOnOutsideClick pageInUse>
       <p className="mb-2 text-sm">
@@ -136,57 +158,43 @@ export function MagnetsDialog({ onClose }: { onClose: () => void }) {
         />
         <Num label="How many" value={options.count} onChange={(count) => change({ count })} />
       </fieldset>
-      {tapes === 'working' && <p className="text-sm">Looking for places…</p>}
-      {tapes === 'failed' && <Banner variant="warn">The pen&apos;s path could not be worked out, so no place is safe to suggest.</Banner>}
-      {Array.isArray(tapes) && (
-        <>
-          {missing > 0 && (
-            <Banner variant="warn">
-              {places.length === 0 ? 'There is no safe place' : `Only ${places.length} safe ${places.length === 1 ? 'place' : 'places'}`}.
-              For more, use smaller magnets or leave a wider margin around the drawing.
-            </Banner>
-          )}
-          {places.length > 0 && (
-            <>
-              <p className="mb-1.5 text-sm">
-                Click a disk or its number, and the raised pen goes there and waits. Mark the place, send the pen back,
-                then put the magnet down.
-              </p>
-              <div className="mb-2 flex flex-wrap gap-2">
-                {places.map((p, i) => (
-                  <Button
-                    key={i}
-                    disabled={!!problem || (busy && phase !== 'waiting')}
-                    aria-pressed={target === i}
-                    aria-label={`Show place ${i + 1} with the pen`}
-                    title={`${Math.round(p.x)} mm along and ${Math.round(p.y)} mm across from the paper's starting corner`}
-                    onClick={() => void pick(i)}
-                  >
-                    {i + 1}
-                  </Button>
-                ))}
-              </div>
-            </>
-          )}
-        </>
-      )}
-      {target !== null && (
-        <p className="mb-2 text-sm" role="status">
-          {phase === 'waiting' ? `The pen is above place ${target + 1}.` : 'The pen is moving…'}
-        </p>
-      )}
-      {problem && !busy && <Banner variant="warn">{problem}</Banner>}
+      <p className="mb-1.5 text-sm">
+        Click a disk or its number, and the raised pen goes there and waits. Mark the place, send the pen back, then
+        put the magnet down.
+      </p>
+      <div className="mb-2 grid grid-cols-7 gap-1.5">
+        {Array.from({ length: MAX_MAGNETS }, (_, i) => {
+          const place = places.at(i)
+          return (
+            <Button
+              key={i}
+              className="w-full px-0"
+              disabled={!place || !!problem || (busy && phase !== 'waiting')}
+              aria-pressed={target === i}
+              aria-label={`Show place ${i + 1} with the pen`}
+              title={place && `${Math.round(place.x)} mm along and ${Math.round(place.y)} mm across from the paper's starting corner`}
+              onClick={() => void pick(i)}
+            >
+              {i + 1}
+            </Button>
+          )
+        })}
+      </div>
+      {/* One message at a time, always in the same space: the window keeps its size. */}
+      <p role="status" data-ui="message" className="mb-2 h-[7.5rem] overflow-y-auto border border-border p-2 text-sm">
+        {message}
+      </p>
       <p className="text-xs">
         Changing the page changes the places. Take the magnets off before Trace paper outline and Calibrate.
       </p>
       <div className="mt-4 flex justify-end gap-2">
         {target !== null ? (
-          <Button variant="primary" onClick={leave} disabled={phase !== 'waiting'}>
+          <Button className="w-44 whitespace-nowrap" variant="primary" onClick={leave} disabled={phase !== 'waiting'}>
             Send the pen back
           </Button>
         ) : (
           !profile.homing && (
-            <Button disabled={!connected || busy} onClick={() => void setCorner()}>
+            <Button className="w-44 whitespace-nowrap" disabled={!connected || busy} onClick={() => void setCorner()}>
               {corner ? 'Set corner again' : 'Set corner'}
             </Button>
           )
