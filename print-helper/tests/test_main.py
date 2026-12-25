@@ -28,6 +28,8 @@ def start(tmp_path, monkeypatch):
 
     monkeypatch.setattr(helper.time, "sleep", sleep)
 
+    monkeypatch.setattr(helper, "WINDOWS", True)
+
     def run(*args, running=False):
         def make_server(*_):
             if running:
@@ -67,3 +69,31 @@ def test_a_print_opens_its_own_job(start):
     start("--open", running=True)
     helper.open_app("job")
     assert start(running=True)[1] == [APP, APP + "?print=job"]
+
+
+def test_linux_browsers_are_found_by_name(monkeypatch):
+    monkeypatch.setattr(helper, "WINDOWS", False)
+    monkeypatch.setattr(helper.shutil, "which", lambda name: f"/usr/bin/{name}" if name == "chromium" else None)
+    assert str(helper.find_browser()) == "/usr/bin/chromium"
+
+
+def test_a_received_print_is_converted_and_opened(start, monkeypatch, tmp_path):
+    def make_server(app, jobs, port, printers):
+        printers.receive(tmp_path / "source.pdf", "plotter", "letter.odt")
+
+        class Server:
+            def serve_forever(self):
+                pass
+
+        return Server()
+
+    start()  # sets the stage
+    monkeypatch.setattr(helper, "WINDOWS", False)
+    monkeypatch.setattr(helper, "make_server", make_server)
+    monkeypatch.setattr(helper, "make_job", lambda source, plotter, name: f"{plotter}:{name}")
+    opened = []
+    monkeypatch.setattr(helper, "open_app", opened.append)
+    monkeypatch.setattr(sys, "argv", ["pen_printer", "--home", str(tmp_path / "home")])
+    with pytest.raises(Stop):
+        helper.main()
+    assert opened == ["plotter:letter.odt"]

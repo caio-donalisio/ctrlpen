@@ -1,7 +1,7 @@
 # CtrlPen — print to a pen plotter
 
-A modified Kurvengefahr (GPL-2.0-only) plus `print-helper/` (Python, MIT), which adds a Windows
-printer per plotter and hands each page to the app as a `.kgz` over HTTP on 127.0.0.1:8737. The
+A modified Kurvengefahr (GPL-2.0-only) plus `print-helper/` (Python, MIT), which adds a
+printer per plotter (Windows: a PDF printer that writes to a file; Linux: CUPS prints to the helper over IPP, `ipp.py`) and hands each page to the app as a `.kgz` over HTTP on 127.0.0.1:8737. The
 app side of printing is `src/print/`. Names saved in documents and browser storage
 (`kurvengefahr/document`, the IndexedDB name, `window.kurvengefahr`) stay as they are.
 

@@ -1,4 +1,4 @@
-// What happens after a print from another Windows app. App-wide, not part of the document.
+// What happens after a print from another app. App-wide, not part of the document.
 import { useAutoPlot } from '../../store/autoPlot'
 import { Field } from '../primitives'
 import { Num } from './controls'

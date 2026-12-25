@@ -1,5 +1,7 @@
 # Getting started
 
+On Linux, [install it this way](linux.md) and go on from [step 3](#3-print-a-page).
+
 From nothing to the first drawing. You need a pen plotter with a USB cable, a Windows 10 or 11
 computer, and Edge or Chrome.
 
@@ -132,7 +134,7 @@ GitHub builds each release from the public source code and signs a record of it.
 [GitHub CLI](https://cli.github.com/) installed, run this in the folder with the file, using its real name:
 
 ```powershell
-gh attestation verify .\CtrlPen-Setup-0.1.0-beta.4.exe --repo caio-donalisio/ctrlpen
+gh attestation verify .\CtrlPen-Setup-0.1.0-beta.5.exe --repo caio-donalisio/ctrlpen
 ```
 
 It confirms where the file was built, not that the program is free of bugs.
