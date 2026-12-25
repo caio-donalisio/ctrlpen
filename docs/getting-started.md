@@ -42,7 +42,7 @@ Windows' list of installed apps.
 
 ## 3. Print a page
 
-Start small, with a few words in large letters. Open any document, press Ctrl+P, choose your plotter, and print. After a few seconds the page opens in
+Start small, with a few words in large letters. Open any document, press Ctrl+P, choose your plotter, and print. CtrlPen opens and shows how far it is: text takes a moment, a scanned page several seconds. Then the page opens in
 CtrlPen, which is a browser tab: in Edge, or in Chrome if you don't have Edge. Nothing moves yet.
 
 <img src="images/print-dialog.png" width="300" alt="The Windows print dialog with AX4 Plotter chosen as the printer, highlighted in red">

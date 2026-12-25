@@ -16,7 +16,7 @@ from .home import default_home
 from .ipp import Printers
 from .plotters import PlotterList
 from .server import PORT, make_server
-from .spool import Watcher, clean_jobs, make_job
+from .spool import Watcher, clean_jobs, converting, make_job
 
 log = logging.getLogger("pen_printer")
 POLL_SECONDS = 0.5
@@ -45,6 +45,16 @@ def open_app(job: str | None = None) -> None:
         subprocess.Popen([browser, url])
         return
     log.error("Edge or Chrome is needed. Open this address in one of them: %s", url)
+
+
+def convert_waiting(waiting: queue.SimpleQueue) -> None:
+    """Turn prints into jobs, one after another, while the main loop keeps taking new ones."""
+    while True:
+        source, *details = waiting.get()
+        try:
+            make_job(source, *details)
+        except Exception:
+            log.exception("Could not make a job of %s", source)
 
 
 def main() -> int:
@@ -80,15 +90,20 @@ def main() -> int:
         open_app()
     clean_jobs(jobs)
     watcher = Watcher(plotters, args.spool, jobs)
+    waiting: queue.SimpleQueue = queue.SimpleQueue()
+    threading.Thread(target=convert_waiting, args=(waiting,), daemon=True).start()
     log.info("Waiting for prints")
     while True:
         try:
-            made = watcher.poll()
+            taken = watcher.poll()
             while not received.empty():
-                made.append(make_job(*received.get()))
-            for job in made:
+                taken.append(received.get())
+            for source, *details in taken:
+                job = source.parent.name
                 log.info("New print: %s", job)
-                open_app(job)
+                converting[job] = (0, 0)
+                waiting.put((source, *details))
+                open_app(job)  # at once: it shows how far the conversion is
         except Exception:
             log.exception("Something went wrong; still waiting for prints")
         time.sleep(POLL_SECONDS)

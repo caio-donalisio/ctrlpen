@@ -75,9 +75,9 @@ export function printQueue(tab: { isBusy(): boolean; open(id: string): Promise<v
         await new Promise((r) => setTimeout(r, RETRY_MS))
         continue
       }
-      const id = waiting.shift()!
+      await tab.open(waiting[0])
+      waiting.shift() // only now: opening can take a while, and a reload must not lose it
       save()
-      await tab.open(id)
     }
     running = false
   }

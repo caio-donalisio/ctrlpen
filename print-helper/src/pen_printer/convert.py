@@ -6,6 +6,7 @@ import math
 import re
 import unicodedata
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from importlib.resources import files
 from pathlib import Path
@@ -44,12 +45,14 @@ class Page:
     warnings: list[str] = field(default_factory=list)
 
 
-def convert_pdf(path: Path) -> list[Page]:
+def convert_pdf(path: Path, on_page: Callable[[int, int], None] = lambda *_: None) -> list[Page]:
+    """`on_page` hears the number of each page before it is converted, and how many there are."""
     pages = []
     drawing = pdfium.PdfDocument(path)
     try:
         with pdfplumber.open(path) as text:
             for number, (plumber, page) in enumerate(zip(text.pages, drawing), 1):
+                on_page(number, len(drawing))
                 pages.append(_convert_page(plumber, page, number))
                 plumber.close()
     finally:

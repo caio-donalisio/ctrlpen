@@ -12,6 +12,7 @@ import { useToast } from '../store/toast'
 import { useFills } from '../store/fills'
 import { DEFAULT_FILL } from './fills'
 import { nextPageOf } from './paper'
+import { useArriving } from '../store/arriving'
 import { choosePrintProfile, fitPageToBed, openPrintJob } from './inbox'
 
 const JOB = '20261224-101500-abc123'
@@ -166,6 +167,18 @@ describe('openPrintJob', () => {
     serve({ name: 'Doc', plotter, pages: [{ file: 'page-1.kgz', widthMm: 420, heightMm: 297 }], warnings: [] }, { 'page-1.kgz': await kgz('Doc') })
     await openPrintJob(`?print=${JOB}`)
     expect(messages().join()).toContain('larger than the plotter bed')
+  })
+
+  it('shows how far the conversion is, then opens the print', async () => {
+    const f = serve({ name: 'Doc', plotter, pages: [page(1)], warnings: [] }, { 'page-1.kgz': await kgz('Doc') })
+    const seen: unknown[] = []
+    const stop = useArriving.subscribe((s) => seen.push(s.print))
+    for (const at of [{ page: 0, pages: 0 }, { page: 2, pages: 4 }])
+      f.mockImplementationOnce(async () => new Response(JSON.stringify(at), { status: 202 }))
+    await openPrintJob(`?print=${JOB}`)
+    stop()
+    expect(seen).toEqual([{ page: 0, pages: 0 }, { page: 2, pages: 4 }, null])
+    expect(imported).toEqual(['Doc'])
   })
 
   it('reports a job that cannot be fetched or read', async () => {

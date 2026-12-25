@@ -71,7 +71,7 @@ export function initPrintTab(search: string): void {
         title.arrived()
         if (job) await handlePrint(job, false)
       }),
-    onWait: () => toast.info('A new print is waiting. It opens when the plotter is done.'),
+    onWait: () => toast.info('A new print is waiting. It opens after this one.'),
   })
   if (typeof BroadcastChannel !== 'undefined') {
     takePrints(queue.add)
@@ -86,6 +86,8 @@ export function initPrintTab(search: string): void {
   }
   void whileWorking(async () => {
     const job = await openPrintJob(search)
+    // Until here a reload would still need it; from now on it would import the same print again.
+    if (new URLSearchParams(location.search).has('print')) history.replaceState(null, '', location.pathname)
     if (job) await handlePrint(job, true)
   }).then(queue.resume)
 }

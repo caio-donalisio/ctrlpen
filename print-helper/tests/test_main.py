@@ -1,4 +1,5 @@
 import sys
+import threading
 
 import pytest
 
@@ -90,10 +91,22 @@ def test_a_received_print_is_converted_and_opened(start, monkeypatch, tmp_path):
     start()  # sets the stage
     monkeypatch.setattr(helper, "WINDOWS", False)
     monkeypatch.setattr(helper, "make_server", make_server)
-    monkeypatch.setattr(helper, "make_job", lambda source, plotter, name: f"{plotter}:{name}")
-    opened = []
-    monkeypatch.setattr(helper, "open_app", opened.append)
+    events, done = [], threading.Event()
+    monkeypatch.setattr(helper, "make_job", lambda source, plotter, name: (events.append(f"convert {plotter}:{name}"), done.set()))
+    monkeypatch.setattr(helper, "open_app", lambda job: events.append(f"open {job}"))
     monkeypatch.setattr(sys, "argv", ["pen_printer", "--home", str(tmp_path / "home")])
     with pytest.raises(Stop):
         helper.main()
-    assert opened == ["plotter:letter.odt"]
+    assert done.wait(5)
+    assert sorted(events) == ["convert plotter:letter.odt", f"open {tmp_path.name}"]
+    assert tmp_path.name in helper.converting
+    helper.converting.clear()
+
+
+def test_the_app_opens_without_waiting_for_the_conversion(start, monkeypatch, tmp_path):
+    release = threading.Event()
+    monkeypatch.setattr(helper, "make_job", lambda *_: release.wait(5))
+    monkeypatch.setattr(helper.Watcher, "poll", lambda self: [(tmp_path / "source.pdf", "plotter")])
+    assert start() == ("waiting", [APP + f"?print={tmp_path.name}"])
+    release.set()
+    helper.converting.clear()

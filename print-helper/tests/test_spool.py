@@ -29,7 +29,7 @@ def pdf(path, text="Hi", title="My page"):
 
 def settle(watcher):
     """Two polls: the first notes the size, the second sees it unchanged."""
-    return watcher.poll() + watcher.poll()
+    return [spool.make_job(*taken) for taken in watcher.poll() + watcher.poll()]
 
 
 def job_json(jobs, job):
@@ -117,6 +117,28 @@ def test_only_old_jobs_are_cleaned(dirs):
         os.utime(jobs / name, (week_ago, week_ago))
     spool.clean_jobs(jobs)
     assert {p.name for p in jobs.iterdir()} == {new, other}
+
+
+def test_progress_can_be_followed_until_the_job_is_whole(dirs, monkeypatch):
+    source = dirs[1] / "x" / "source.pdf"
+    source.parent.mkdir()
+    c = canvas.Canvas(str(source))
+    for text in ("one", "two"):
+        c.drawString(100, 700, text)
+        c.showPage()
+    c.save()
+    seen = []
+    write = spool.write_kgz
+    monkeypatch.setattr(spool, "write_kgz", lambda *a: (seen.append(dict(spool.converting)), write(*a)))
+    convert = spool.convert_pdf
+
+    def watched(path, on_page):
+        return convert(path, lambda *at: (on_page(*at), seen.append(dict(spool.converting))))
+
+    monkeypatch.setattr(spool, "convert_pdf", watched)
+    spool.make_job(source, AX4)
+    assert seen[:2] == [{"x": (1, 2)}, {"x": (2, 2)}]
+    assert spool.converting == {} and (dirs[1] / "x" / "job.json").exists()
 
 
 def test_a_name_from_the_print_system_is_used(dirs):
