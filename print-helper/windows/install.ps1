@@ -1,12 +1,12 @@
 # Install CtrlPen for this Windows user. Safe to run again to update it.
-# Needs uv (https://docs.astral.sh/uv/) and a built app: run `npm run build` first.
+# Needs a built app: run `npm run build` first. Offers to install uv (https://docs.astral.sh/uv/) if it is missing.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
 
 $source = Split-Path (Split-Path $PSScriptRoot)
 $dist = Join-Path $source 'dist'
 if (-not (Test-Path (Join-Path $dist 'index.html'))) { throw "The app is not built: $dist is missing. Run 'npm run build' first." }
-if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { throw 'uv is not installed. Get it from https://docs.astral.sh/uv/' }
+Install-Uv
 
 Stop-Helper
 New-Item -ItemType Directory -Force -Path $PenPrinterHome | Out-Null
@@ -39,6 +39,15 @@ $link.WorkingDirectory = $PenPrinterHome
 $link.Description = 'Opens pages printed to a pen plotter'
 $link.Save()
 
+# In the Start menu: opens the app in Edge or Chrome, and starts the helper if it isn't running.
+$menu = $shell.CreateShortcut($MenuLink)
+$menu.TargetPath = $link.TargetPath
+$menu.Arguments = '-m pen_printer --open'
+$menu.WorkingDirectory = $PenPrinterHome
+$menu.IconLocation = Join-Path $PenPrinterHome 'app\favicon.ico'
+$menu.Description = 'Print to a pen plotter'
+$menu.Save()
+
 if (@(Read-Plotters).Count -eq 0) {
     $name = Read-Host 'Name for your plotter in the print dialog (for example AX4 Plotter)'
     $preset = Read-Host 'Machine preset (for example ax4, 4xidraw, eleksdraw, grbl-plotter, axidraw-v3)'
@@ -51,7 +60,7 @@ for ($i = 0; $i -lt 40; $i++) {
     Start-Sleep -Milliseconds 500
     try {
         Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 'http://127.0.0.1:8737/' | Out-Null
-        Write-Host 'CtrlPen is installed and waiting for prints.'
+        Write-Host 'CtrlPen is installed and waiting for prints. To open it yourself, look for CtrlPen in the Start menu.'
         exit 0
     }
     catch { }

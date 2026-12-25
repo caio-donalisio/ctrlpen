@@ -3,6 +3,22 @@ $PenPrinterHome = Join-Path $env:LOCALAPPDATA 'PenPrinter'
 $PlottersFile = Join-Path $PenPrinterHome 'plotters.json'
 $HelperDir = Join-Path $PenPrinterHome 'helper'
 $StartupLink = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup\Pen Printer.lnk'
+$MenuLink = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\CtrlPen.lnk'
+
+# The print helper runs on uv. Offer to install it, so nobody has to open PowerShell for that.
+function Install-Uv {
+    # A window keeps the PATH it was opened with, so look at the current one too.
+    $update = { $env:Path = (@($env:Path) + ('User', 'Machine' | ForEach-Object { [Environment]::GetEnvironmentVariable('Path', $_) })) -join ';' }
+    . $update
+    if (Get-Command uv -ErrorAction SilentlyContinue) { return }
+    $byHand = 'Install it from https://docs.astral.sh/uv/ and run this again.'
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw "CtrlPen needs uv, a free tool that runs its print helper. $byHand" }
+    $answer = Read-Host 'CtrlPen needs uv, a free tool that runs its print helper. Install it now from Microsoft''s winget catalog? [Y/n]'
+    if ($answer -and $answer.Trim() -notmatch '^(y|yes|s|sim)$') { throw "uv was not installed. $byHand" }
+    & winget install -e --id astral-sh.uv --source winget | Out-Host
+    . $update
+    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { throw "uv could not be installed. $byHand" }
+}
 
 # Only processes started from our own folder; the launcher's child Python is stopped with it.
 function Stop-Helper {

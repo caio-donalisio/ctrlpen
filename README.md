@@ -58,14 +58,14 @@ other machines are very welcome.
 
 You need Windows 10 or 11, and Edge or Chrome.
 
-1. Install [uv](https://docs.astral.sh/uv/). In PowerShell: `winget install -e --id astral-sh.uv`
-2. Download the ZIP from the [releases page](https://github.com/caio-donalisio/ctrlpen/releases) and
+1. Download the ZIP from the [releases page](https://github.com/caio-donalisio/ctrlpen/releases) and
    unzip it.
-3. Double-click **Install.cmd**.
+2. Double-click **Install.cmd**.
 
-The installer asks for your plotter's name and type, and Windows asks for administrator approval to
+The installer offers to install [uv](https://docs.astral.sh/uv/), a free tool the print helper runs on, if you
+don't have it. It asks for your plotter's name and type, and Windows asks for administrator approval to
 add the printer. Then print something to it: the page opens in CtrlPen, a tab in your browser, and nothing
-moves until you press **Print**. To open CtrlPen without printing, go to http://127.0.0.1:8737.
+moves until you press **Print**. To open CtrlPen without printing, find it in the Start menu.
 
 [Getting started](docs/getting-started.md) goes through it step by step, up to the first drawing.
 

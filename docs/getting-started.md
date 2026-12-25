@@ -15,11 +15,9 @@ computer, and Edge or Chrome.
 
 ## 1. Download
 
-1. Install [uv](https://docs.astral.sh/uv/), which runs the print helper. In PowerShell:
-   `winget install -e --id astral-sh.uv`
-2. Get the newest `ctrlpen-...zip` from the
+1. Get the newest `ctrlpen-...zip` from the
    [releases page](https://github.com/caio-donalisio/ctrlpen/releases).
-3. Unzip it: right-click the file and choose **Extract All**.
+2. Unzip it: right-click the file and choose **Extract All**.
 
 To be sure of what you got, you can [check the download](#check-the-download) first.
 
@@ -29,7 +27,10 @@ Open the unzipped folder and double-click **Install.cmd**. CtrlPen isn't signed,
 it comes from an unknown publisher. The installer is a plain script: open
 `print-helper\windows\install.ps1` in Notepad to see what it does.
 
-The installer asks two things:
+If you don't have [uv](https://docs.astral.sh/uv/), a free tool that runs the print helper, the installer offers to
+get it with winget, Microsoft's own installer. Press Enter to accept.
+
+Then it asks two things:
 
 - **Name**: what the print dialog will show, such as `AX4 Plotter`.
 - **Machine preset**: the type of plotter.
@@ -54,13 +55,11 @@ CtrlPen, which is a browser tab: in Edge, or in Chrome if you don't have Edge. N
 
 ### Open CtrlPen yourself
 
-There is no separate program to start: CtrlPen runs in your browser, from your own computer, and works without
-internet. Every print opens it, or uses the tab that is already open. To open it without printing, go to:
+CtrlPen runs in your browser, from your own computer, and works without internet. Every print opens it, or uses
+the tab that is already open. To open it without printing, choose **CtrlPen** in the Start menu.
 
-**http://127.0.0.1:8737**
-
-Bookmark it. Use this exact address in the same browser that your prints open in, because your pages and settings
-are kept there. If it doesn't open, see
+You can also go to **http://127.0.0.1:8737**. Use this exact address in the same browser that your prints open in,
+because your pages and settings are kept there. If it doesn't open, see
 [Nothing opens after I print](troubleshooting.md#nothing-opens-after-i-print).
 
 ### Read the page upright

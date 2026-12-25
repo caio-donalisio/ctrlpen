@@ -24,9 +24,9 @@ BROWSERS = (
 )
 
 
-def open_app(job: str) -> None:
+def open_app(job: str | None = None) -> None:
     """Open Edge or Chrome by name: other browsers can't talk to the plotter over USB."""
-    url = f"http://127.0.0.1:{PORT}/?print={job}"
+    url = f"http://127.0.0.1:{PORT}/" + (f"?print={job}" if job else "")
     for variable, path in BROWSERS:
         browser = Path(os.environ.get(variable, "")) / path
         if browser.is_file():
@@ -41,6 +41,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="pen_printer", description=__doc__)
     parser.add_argument("--home", type=Path, default=local, help="holds app, jobs and plotters.json")
     parser.add_argument("--spool", type=Path, default=shared / "spool")
+    parser.add_argument("--open", action="store_true", help="open the app, and start waiting if nothing is yet")
     args = parser.parse_args()
 
     jobs = args.home / "jobs"
@@ -54,9 +55,14 @@ def main() -> int:
     try:
         server = make_server(args.home / "app", jobs)
     except OSError as e:
+        if args.open:
+            open_app()
+            return 0
         log.error("Port %d is in use. Is CtrlPen already running? (%s)", PORT, e)
         return 1
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    if args.open:
+        open_app()
     clean_jobs(jobs)
     watcher = Watcher(PlotterList(args.home / "plotters.json"), args.spool, jobs)
     log.info("Waiting for prints")

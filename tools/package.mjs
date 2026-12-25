@@ -36,9 +36,11 @@ writeFileSync(
   crlf(`CtrlPen ${version}
 Turns a pen plotter into a Windows printer.
 
-1. Install uv, if you don't have it. In PowerShell: winget install -e --id astral-sh.uv
-2. Unzip this whole folder. Don't run anything from inside the ZIP.
-3. Double-click Install.cmd and answer the questions.
+1. Unzip this whole folder. Don't run anything from inside the ZIP.
+2. Double-click Install.cmd and answer the questions. It offers to install uv, a free tool that
+   the print helper needs, if you don't have it.
+
+After that, CtrlPen is in the Start menu.
 
 You can delete this folder afterwards. To update, do the same with a newer version.
 
