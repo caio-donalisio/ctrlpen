@@ -7,6 +7,8 @@ import path from 'node:path'
 // `@wasm` points at the wasm-pack output (crate/pkg). The `.wasm` itself is loaded
 // at runtime via a `?url` import + `init()`, so no extra wasm plugin is needed.
 export default defineConfig({
+  // Relative, so one build runs from the print helper's root and from a folder of a website.
+  base: './',
   plugins: [
     react(),
     tailwindcss(),
@@ -22,11 +24,11 @@ export default defineConfig({
         theme_color: '#000080',
         background_color: '#c0c0c0',
         display: 'standalone',
-        start_url: '/',
+        start_url: './',
       },
       workbox: {
         // Precache the app shell so it boots offline.
-        globPatterns: ['**/*.{js,css,html,svg,woff2,wasm}'],
+        globPatterns: ['**/*.{js,css,html,svg,woff2,wasm,kgz}'],
       },
     }),
   ],
