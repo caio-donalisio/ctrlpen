@@ -15,36 +15,25 @@ computer, and Edge or Chrome.
 
 ## 1. Download
 
-1. Get the newest `ctrlpen-...zip` from the
-   [releases page](https://github.com/caio-donalisio/ctrlpen/releases).
-2. Unzip it: right-click the file and choose **Extract All**.
-
-To be sure of what you got, you can [check the download](#check-the-download) first.
+Get the newest **CtrlPen-Setup** file from the
+[releases page](https://github.com/caio-donalisio/ctrlpen/releases). To be sure of what you got, you can
+[check the download](#check-the-download) first.
 
 ## 2. Install
 
-Open the unzipped folder and double-click **Install.cmd**. CtrlPen isn't signed, so Windows may warn that
-it comes from an unknown publisher. The installer is a plain script: open
-`print-helper\windows\install.ps1` in Notepad to see what it does.
+Open the file. **CtrlPen isn't signed**, because a certificate costs money every year, so Windows warns that it
+doesn't know the publisher. If you trust the file, choose **More info** and then **Run anyway**. Your browser
+or antivirus may warn too. If you'd rather not, [install from the ZIP](#install-from-the-zip).
 
-If you don't have [uv](https://docs.astral.sh/uv/), a free tool that runs the print helper, the installer offers to
-get it with winget, Microsoft's own installer. Press Enter to accept.
+Setup asks which plotter you have and what the printer should be called, such as `AX4 Plotter`. Then it:
 
-Then it asks two things:
+- downloads what it needs to read your pages, so you need internet. A black window shows the progress;
+- gets [uv](https://docs.astral.sh/uv/), the free tool that does this, from Microsoft's winget catalog if you don't
+  have it;
+- asks for administrator approval, only to add the printer.
 
-- **Name**: what the print dialog will show, such as `AX4 Plotter`.
-- **Machine preset**: the type of plotter.
-
-| Preset | For |
-| --- | --- |
-| `ax4` | AX4 |
-| `4xidraw` | 4xiDraw |
-| `eleksdraw` | EleksDraw |
-| `grbl-plotter` | Any other GRBL plotter |
-| `axidraw-v3` | AxiDraw V3 and compatible |
-
-Windows then asks for administrator approval, only to add the printer. The print helper starts with
-Windows from now on.
+The print helper starts with Windows from now on. To update, open a newer setup file. To remove CtrlPen, use
+Windows' list of installed apps.
 
 ## 3. Print a page
 
@@ -117,13 +106,30 @@ bottom. If anything sounds or looks wrong, press the stop button, or switch the 
 - [Print without a click, and add more plotters](../print-helper/README.md)
 - [Update or remove CtrlPen](../print-helper/README.md#install)
 
+## Install from the ZIP
+
+The `ctrlpen-...zip` on the same page has the same files, and its installer is a plain script that you can read in
+Notepad first: `print-helper\windows\install.ps1`.
+
+1. Right-click the ZIP and choose **Extract All**.
+2. In the unzipped folder, double-click **Install.cmd**.
+3. Answer its questions. For the machine preset, type one of these:
+
+| Preset | For |
+| --- | --- |
+| `ax4` | AX4 |
+| `4xidraw` | 4xiDraw |
+| `eleksdraw` | EleksDraw |
+| `grbl-plotter` | Any other GRBL plotter |
+| `axidraw-v3` | AxiDraw V3 and compatible |
+
 ## Check the download
 
 GitHub builds each release from the public source code and signs a record of it. With the
-[GitHub CLI](https://cli.github.com/) installed, run this in the folder with the ZIP, using its real name:
+[GitHub CLI](https://cli.github.com/) installed, run this in the folder with the file, using its real name:
 
 ```powershell
-gh attestation verify .\ctrlpen-0.1.0-beta.3.zip --repo caio-donalisio/ctrlpen
+gh attestation verify .\CtrlPen-Setup-0.1.0-beta.4.exe --repo caio-donalisio/ctrlpen
 ```
 
 It confirms where the file was built, not that the program is free of bugs.
