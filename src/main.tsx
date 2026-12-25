@@ -32,9 +32,9 @@ initWasm().then(
     initDocuments()
     initPrintTab(location.search)
     void openExample(location.search)
-    // Drop ?print= so a reload doesn't import the same print again, and ?example with it.
+    // Not again after a reload. ?print= goes once its print is open.
     const params = new URLSearchParams(location.search)
-    if (params.has('print') || params.has('example')) history.replaceState(null, '', location.pathname)
+    if (params.has('example') && !params.has('print')) history.replaceState(null, '', location.pathname)
     installApi() // the public window.kurvengefahr surface (userscripts)
     root.render(
       <StrictMode>

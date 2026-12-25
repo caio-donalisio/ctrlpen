@@ -66,6 +66,7 @@ aside {
   box-shadow: inset 1px 1px #fff, inset -1px -1px #808080;
 }
 [role='dialog'],
+[data-ui='arriving'],
 [data-ui='menu'] {
   border: 0;
   box-shadow: var(--raised);
@@ -334,6 +335,40 @@ input::-webkit-inner-spin-button {
 [data-ui='progress'] > div {
   background: repeating-linear-gradient(90deg, #000080 0 9px, transparent 9px 11px);
   transition: none;
+}
+
+/* How far is not known: a few blocks run through, as in Windows 95. */
+[data-ui='progress'][data-running] {
+  overflow: hidden;
+}
+[data-ui='progress'][data-running] > div {
+  width: 30%;
+  animation: run-through 1.6s steps(20) infinite;
+}
+@keyframes run-through {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(334%);
+  }
+}
+[data-ui='hourglass'] {
+  animation: turn-over 2s steps(1) infinite;
+}
+@keyframes turn-over {
+  50% {
+    transform: rotate(90deg);
+  }
+  75% {
+    transform: rotate(180deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ui='progress'][data-running] > div,
+  [data-ui='hourglass'] {
+    animation: none;
+  }
 }
 
 [data-ui='statusbar'] {

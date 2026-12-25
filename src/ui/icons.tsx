@@ -74,6 +74,11 @@ const SHEET = [o(W, 'M3.5 1.5h11v11h-11z', G), f(RED, 'M2 8h2v4h4v2H2z')]
 export const Corner = icon(...SHEET)
 export const CornerSet = icon(...SHEET, l(GREEN, 'M6 6l3 3 5-6', 2))
 export const Ruler = icon(o(Y, 'M1.5 5.5h13v6h-13z'), l(K, 'M4.5 6v2M7.5 6v3M10.5 6v2'))
+export const Hourglass = icon(
+  o(W, 'M4.5 2.5h7v3l-2.5 2.5 2.5 2.5v3h-7v-3l2.5-2.5-2.5-2.5z'),
+  f(OLIVE, 'M6 5h4v1h-1v1h-2v-1h-1zM7 11h2v1h1v1h-4v-1h1z'),
+  l(K, 'M3 1.5h10M3 14.5h10', 2),
+)
 export const Magnet = icon(
   o(RED, 'M2.5 1.5h4v7l1 1h1l1-1v-7h4v8l-3 4h-5l-3-4z'),
   f(S, 'M3 2h3v3H3zM10 2h3v3h-3z'),

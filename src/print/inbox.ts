@@ -5,12 +5,14 @@
 import type { MachineProfile } from '../core/types'
 import { parseDocumentContainer } from '../output/container'
 import { stageContainerImport } from '../output/documentContainer'
+import { useArriving, type Arriving } from '../store/arriving'
 import { useDoc } from '../store/document'
 import { useDocuments } from '../store/documents'
 import { useLibrary, withOwnPens } from '../store/library'
 import { findBuiltinProfile } from '../store/profiles'
 import { rememberPlotter } from './saveCalibration'
 import type { DocSnapshot } from '../store/persistence/schema'
+import { usePlotSession } from '../store/plotSession'
 import { useSaveStatus } from '../store/saveStatus'
 import { useToast } from '../store/toast'
 import { fillsFor } from '../store/fills'
@@ -28,6 +30,7 @@ interface PrintJob {
 
 /** Long enough to read: these say what is missing from the drawing. */
 const WARNING_MS = 20_000
+const POLL_MS = 400
 
 const JOB_ID = /^[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$/
 
@@ -70,6 +73,20 @@ async function get(url: string): Promise<Response> {
   return res
 }
 
+/** The job, once the helper has converted it. The window that says so shows meanwhile. */
+async function whenConverted(id: string): Promise<PrintJob> {
+  try {
+    for (;;) {
+      const res = await get(`/print-jobs/${id}/job.json`)
+      if (res.status !== 202) return (await res.json()) as PrintJob
+      useArriving.setState({ print: (await res.json()) as Arriving })
+      await new Promise((r) => setTimeout(r, POLL_MS))
+    }
+  } finally {
+    if (useArriving.getState().print) useArriving.setState({ print: null })
+  }
+}
+
 /** Open the job named in the page's query string, if there is one. Never throws. Resolves to what
  *  was opened, or null. */
 export async function openPrintJob(search: string): Promise<PrintedJob | null> {
@@ -77,7 +94,9 @@ export async function openPrintJob(search: string): Promise<PrintedJob | null> {
   if (!id) return null
   const say = useToast.getState().push
   try {
-    const job = (await (await get(`/print-jobs/${id}/job.json`)).json()) as PrintJob
+    const job = await whenConverted(id)
+    // Something may have been started meanwhile, and opening a page would pull it away.
+    while (usePlotSession.getState().phase !== 'idle') await new Promise((r) => setTimeout(r, POLL_MS))
     rememberPlotter(job.plotter.name)
     const chosen = choosePrintProfile(useLibrary.getState().customProfiles, job.plotter)
     const profile = structuredClone(chosen ?? withOwnPens(useDoc.getState().profile))

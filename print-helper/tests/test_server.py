@@ -1,9 +1,11 @@
 import http.client
+import json
 import threading
 
 import pytest
 
 from pen_printer import server as helper_server
+from pen_printer import spool
 from pen_printer.server import make_server
 
 JOB = "20261224-101500-abc123"
@@ -51,6 +53,14 @@ def test_serves_job_and_app(get):
     assert get("/").body == b"app" and get(f"/?print={JOB}").body == b"app"
     wasm = get("/assets/a.wasm")
     assert (wasm.status, wasm.getheader("Content-Type")) == (200, "application/wasm")
+
+
+def test_a_print_being_converted_says_how_far_it_is(get, monkeypatch):
+    other = "20260101-000000-cccccc"
+    assert get(f"/print-jobs/{other}/job.json").status == 404
+    monkeypatch.setitem(spool.converting, other, (2, 4))
+    answer = get(f"/print-jobs/{other}/job.json")
+    assert answer.status == 202 and json.loads(answer.body) == {"page": 2, "pages": 4}
 
 
 def test_rejects_foreign(get):

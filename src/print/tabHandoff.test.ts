@@ -64,6 +64,15 @@ describe('printQueue', () => {
     expect(log).toEqual(['open a'])
   })
 
+  it('still has a print after a reload while it was being opened', async () => {
+    queue({ now: false }).q.add('a')
+    await vi.advanceTimersByTimeAsync(500)
+    const { q, log } = queue({ now: false })
+    q.resume()
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(log).toEqual(['open a', 'done a'])
+  })
+
   it('waits for the plotter, then opens prints one by one in order', async () => {
     const busy = { now: true }
     const { q, log } = queue(busy)

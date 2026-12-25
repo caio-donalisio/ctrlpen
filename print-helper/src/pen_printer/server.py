@@ -1,5 +1,6 @@
 """Serve the app and its print jobs to this computer's browser, and to nothing else."""
 
+import json
 import os
 import re
 import socket
@@ -9,7 +10,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from . import ipp
-from .spool import JOB_ID
+from .spool import JOB_ID, converting
 
 PORT = 8737
 JOB_FILE = re.compile(rf"/print-jobs/({JOB_ID.pattern})/(job\.json|page-[0-9]{{1,4}}\.kgz)")
@@ -166,7 +167,12 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if not self._allowed():
             return
-        file = self._find(unquote(urlsplit(self.path).path))
+        path = unquote(urlsplit(self.path).path)
+        match = JOB_FILE.fullmatch(path)
+        if match and match[2] == "job.json" and (at := converting.get(match[1])):
+            self._send(202, "application/json", json.dumps({"page": at[0], "pages": at[1]}).encode(), "no-store")
+            return
+        file = self._find(path)
         try:
             body = file.read_bytes() if file else None
         except OSError:
@@ -174,11 +180,15 @@ class _Handler(BaseHTTPRequestHandler):
         if body is None:
             self.send_error(404)
             return
-        self.send_response(200)
-        self.send_header("Content-Type", TYPES.get(file.suffix, "application/octet-stream"))
+        cache = "no-store" if file.is_relative_to(self.server.jobs) else "no-cache"
+        self._send(200, TYPES.get(file.suffix, "application/octet-stream"), body, cache)
+
+    def _send(self, status: int, kind: str, body: bytes, cache: str) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Cache-Control", "no-store" if file.is_relative_to(self.server.jobs) else "no-cache")
+        self.send_header("Cache-Control", cache)
         self.end_headers()
         self.wfile.write(body)
 

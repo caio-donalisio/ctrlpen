@@ -22,6 +22,9 @@ log = logging.getLogger(__name__)
 JOB_ID = re.compile(r"[0-9]{8}-[0-9]{6}-[0-9a-f]{6}")
 KEEP_DAYS = 7
 
+converting: dict[str, tuple[int, int]] = {}
+"""Prints on their way to becoming jobs: the page being converted and how many there are, 0 if not known yet."""
+
 
 def new_job_folder(jobs: Path) -> Path:
     folder = jobs / f"{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(3)}"
@@ -52,10 +55,11 @@ def take_finished(spool: Path, jobs: Path) -> Path | None:
 def make_job(source: Path, plotter: Plotter, print_name: str | None = None) -> str:
     """Convert a taken print. A file that can't be read still gives a job, to tell the user."""
     folder = source.parent
+    converting.setdefault(folder.name, (0, 0))
     pages, warnings, name = [], [], plotter.name
     try:
         name = (print_name or "").strip()[:80] or _title(source) or name
-        for i, page in enumerate(converted := convert_pdf(source), 1):
+        for i, page in enumerate(converted := convert_pdf(source, lambda *at: converting.update({folder.name: at})), 1):
             title = name if len(converted) == 1 else f"{name} ({i})"
             write_kgz(page, title, folder / f"page-{i}.kgz")
             pages.append({"file": f"page-{i}.kgz", "widthMm": page.width_mm, "heightMm": page.height_mm})
@@ -64,8 +68,11 @@ def make_job(source: Path, plotter: Plotter, print_name: str | None = None) -> s
         log.exception("Could not convert %s", source)
         pages, warnings = [], ["This print could not be read. Try printing it again."]
     info = {"name": name, "plotter": asdict(plotter), "pages": pages, "warnings": warnings}
-    # Written last: a job exists for the app only once it is whole.
-    (folder / "job.json").write_text(json.dumps(info, ensure_ascii=False), "utf-8")
+    try:
+        # Written last: a job exists for the app only once it is whole.
+        (folder / "job.json").write_text(json.dumps(info, ensure_ascii=False), "utf-8")
+    finally:
+        converting.pop(folder.name, None)
     source.unlink(missing_ok=True)
     return folder.name
 
@@ -89,9 +96,9 @@ class Watcher:
         self._plotters, self._spool, self._jobs = plotters, spool, jobs
         self._sizes: dict[str, int] = {}
 
-    def poll(self) -> list[str]:
-        """Ids of the jobs made from prints whose size has not changed since the last poll."""
-        made = []
+    def poll(self) -> list[tuple[Path, Plotter]]:
+        """The prints whose size has not changed since the last poll, taken and ready for make_job."""
+        taken = []
         for plotter in self._plotters():
             file = self._spool / plotter.id / "print.pdf"
             try:
@@ -104,5 +111,5 @@ class Watcher:
                 continue
             if source := take_finished(file, self._jobs):
                 self._sizes.pop(plotter.id, None)
-                made.append(make_job(source, plotter))
-        return made
+                taken.append((source, plotter))
+        return taken

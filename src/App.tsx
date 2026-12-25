@@ -6,6 +6,7 @@ import { HelpDialog } from './ui/HelpDialog'
 import { SvgImportDialog } from './ui/SvgImportDialog'
 import { DxfImportDialog } from './ui/DxfImportDialog'
 import { ExportDialog } from './ui/ExportDialog'
+import { PrintArriving } from './ui/PrintArriving'
 import { Toaster } from './ui/Toaster'
 import { DialogHost } from './ui/DialogHost'
 import { Canvas } from './canvas/Canvas'
@@ -66,6 +67,7 @@ export function App() {
       <SvgImportDialog />
       <DxfImportDialog />
       <ExportDialog />
+      <PrintArriving />
       <Toaster />
       <DialogHost />
     </div>
