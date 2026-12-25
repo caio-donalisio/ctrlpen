@@ -131,7 +131,7 @@ GitHub builds each release from the public source code and signs a record of it.
 [GitHub CLI](https://cli.github.com/) installed, run this in the folder with the file, using its real name:
 
 ```powershell
-gh attestation verify .\CtrlPen-Setup-0.1.0-beta.4.exe --repo caio-donalisio/ctrlpen
+gh attestation verify .\CtrlPen-Setup-0.1.0-beta.5.exe --repo caio-donalisio/ctrlpen
 ```
 
 It confirms where the file was built, not that the program is free of bugs.
