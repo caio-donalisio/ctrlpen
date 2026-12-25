@@ -9,9 +9,11 @@ import { create } from 'zustand'
 interface SaveStatus {
   /** The active doc has changes not yet written to localStorage. */
   dirty: boolean
+  /** There was no room for the last save. */
+  failed: boolean
 }
 
-export const useSaveStatus = create<SaveStatus>(() => ({ dirty: false }))
+export const useSaveStatus = create<SaveStatus>(() => ({ dirty: false, failed: false }))
 
 export const setDirty = (dirty: boolean): void => {
   if (useSaveStatus.getState().dirty !== dirty) useSaveStatus.setState({ dirty })

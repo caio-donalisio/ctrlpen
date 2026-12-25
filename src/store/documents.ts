@@ -16,11 +16,12 @@ import {
   enter as enterHistory,
   undoReachableImageIds,
 } from './history'
-import { type DocSnapshot, type StoredDoc, CURRENT_DOC_SCHEMA, loadStoredDoc } from './persistence/schema'
+import { type DocSnapshot, type StoredDoc, CURRENT_DOC_SCHEMA } from './persistence/schema'
 import * as storage from './persistence/storage'
 import type { DocMeta } from './persistence/storage'
 import { randomDocName } from './randomName'
-import { setDirty } from './saveStatus'
+import { setDirty, useSaveStatus } from './saveStatus'
+import { toast } from './toast'
 import { deleteImage, listImageIds, referencedImageIds } from './images'
 
 const emptySnapshot = (): DocSnapshot => ({
@@ -195,7 +196,16 @@ function persistActive(opts?: { force?: boolean }): void {
     selectedIds,
     fiducial,
   }
-  storage.writeDocRaw(activeId, storage.docPayload(doc))
+  const saved = storage.writeDocRaw(activeId, storage.docPayload(doc))
+  if (saved !== !useSaveStatus.getState().failed) {
+    useSaveStatus.setState({ failed: !saved })
+    if (!saved) toast.error('No room to save this page: it is lost when you leave it. Delete documents you no longer need, in the menu beside the name.')
+  }
+  if (!saved) {
+    lastContent = null // try again with the next change
+    setDirty(true)
+    return
+  }
   const index = upsert(useDocuments.getState().index, { id: activeId, name: activeName, updatedAt: doc.updatedAt })
   storage.writeIndex(index)
   useDocuments.getState()._setIndex(index)
@@ -274,14 +284,10 @@ function wire(): void {
     }
     // Another tab changed *our* document → last-write-wins sync.
     if (e.key === storage.docKey(useDocuments.getState().activeId) && e.newValue) {
-      try {
-        const res = loadStoredDoc(JSON.parse(e.newValue))
-        if (res.status !== 'ok') return
-        if (isEditingText()) pendingRemote = res.value // defer; don't clobber an active edit
-        else applyRemote(res.value)
-      } catch {
-        /* ignore malformed cross-tab payloads */
-      }
+      const doc = storage.readDoc(useDocuments.getState().activeId)
+      if (!doc) return
+      if (isEditingText()) pendingRemote = doc // defer; don't clobber an active edit
+      else applyRemote(doc)
     }
   })
 
@@ -306,6 +312,7 @@ function wire(): void {
 /** Boot persistence: reattach this tab to its document (or start a blank one) and start autosaving.
  *  Call once before first render. */
 export function initDocuments(): void {
+  storage.packDocs()
   const index = storage.readIndex()
   const activeId = storage.getActiveId()
   if (activeId) {
