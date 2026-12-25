@@ -35,8 +35,14 @@ jobs:
           path: release/*.zip
           if-no-files-found: error
 
-  publish:
+  setup:
     needs: build
+    permissions:
+      contents: read
+    uses: ./.github/workflows/setup.yml
+
+  publish:
+    needs: [build, setup]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -48,16 +54,18 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: download
           path: release
-      - run: cd release && sha256sum *.zip | tee SHA256SUMS.txt
+          merge-multiple: true
+      - run: cd release && sha256sum *.exe *.zip | tee SHA256SUMS.txt
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: release/*.zip
+          subject-path: |
+            release/*.exe
+            release/*.zip
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" release/*.zip release/SHA256SUMS.txt $pre --verify-tag \
+          gh release create "$GITHUB_REF_NAME" release/*.exe release/*.zip release/SHA256SUMS.txt $pre --verify-tag \
             --title "CtrlPen ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md

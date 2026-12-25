@@ -1,0 +1,38 @@
+name: Setup file
+
+# Turns the ZIP of the calling workflow (its "download" artifact) into the Windows setup file, and tries it.
+# The file is uploaded before the test runs any downloaded code.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: download
+          path: release
+      - name: Build the setup file
+        shell: powershell
+        run: |
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          Expand-Archive "release\ctrlpen-$version.zip" release
+          Copy-Item -Recurse "release\ctrlpen-$version\dist" dist
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DVersion=$version" tools\setup.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: setup
+          path: release/*.exe
+          if-no-files-found: error
+      - name: Install, print, update, uninstall
+        shell: powershell
+        run: tools\test-setup.ps1 (Get-Item release\*.exe).FullName
