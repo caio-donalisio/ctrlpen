@@ -87,10 +87,12 @@ On a steel base, small disk magnets hold the sheet flat. **Place magnets**, in t
 they can go: numbered gray disks, true to size, with a dashed ring for the space the pen holder needs.
 
 1. Enter the **Magnet radius**, the **Gap for the pen holder** (from the pen's tip to the farthest side of its holder,
-   plus a little) and how many magnets you have.
+   plus a little) and how many magnets you have, up to 14.
+   Adding one leaves the others where they are.
 2. Put the pen above the paper's starting corner and press **Set corner**.
 3. Click a disk, on the page or by its number. The raised pen goes there and waits. Mark the place, press **Send the pen
-   back**, and put the magnet down once the pen is gone.
+   back**, and put the magnet down once the pen is gone. Start with the farthest ones, so that none is in the pen's way
+   to the next.
 
 The magnets may be tall: the pen passes over none of them, not even raised, and neither do Stop and Resume. The places
 suit all pages of the print, but only as they are now, so look again after changing one. If there are too few, use
