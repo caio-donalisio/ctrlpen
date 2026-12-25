@@ -55,7 +55,7 @@ def test_serves_job_and_app(get):
 def test_rejects_foreign(get):
     assert get("/", Host="evil.example").status == 403
     assert get(f"/print-jobs/{JOB}/job.json", Origin="https://evil.example").status == 403
-    assert get("/", method="POST").status in (403, 501)
+    assert get("/", method="POST").status == 404
 
 
 @pytest.mark.parametrize(

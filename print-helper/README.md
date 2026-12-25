@@ -1,6 +1,7 @@
 # Print helper
 
-Adds a Windows printer for each pen plotter. Print to it from any app, and the page opens in
+Adds a printer to Windows or Linux for each pen plotter. This page is about Windows; for Linux, see
+[Install on Linux](../docs/linux.md). Print to it from any app, and the page opens in
 CtrlPen as strokes, ready to check and plot. Nothing is plotted until you press Print.
 
 It is a separate program from the app and is licensed under the [MIT license](LICENSE).

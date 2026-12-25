@@ -1,0 +1,100 @@
+import http.client
+import struct
+import threading
+
+import pytest
+
+from pen_printer import ipp
+from pen_printer.plotters import Plotter
+from pen_printer.server import make_server
+
+AX4 = Plotter("ax4", "AX4 Plotter", "ax4")
+PDF = b"%PDF-1.7 " + b"x" * 200_000 + b"%%EOF"
+
+
+@pytest.fixture
+def printer(tmp_path):
+    received = []
+    (tmp_path / "jobs").mkdir()
+    server = make_server(tmp_path, tmp_path / "jobs", 0, ipp.Printers(lambda: [AX4], tmp_path / "jobs", lambda *a: received.append(a)))
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def send(op, *attributes, document=b"", path="/ipp/print/ax4", chunked=False, cut=None, **headers):
+        body = struct.pack(">HHI", 0x0200, op, 7) + b"\x01"
+        for tag, name, value in ((0x47, "attributes-charset", b"utf-8"), *attributes):
+            body += struct.pack(">BH", tag, len(name)) + name.encode() + struct.pack(">H", len(value)) + value
+        body = (body + b"\x03" + document)[:cut]
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        headers = {"Content-Type": "application/ipp", **{k.replace("_", "-"): v for k, v in headers.items()}}
+        data = (body[i : i + 5000] for i in range(0, len(body), 5000)) if chunked else body
+        c.request("POST", path, data, headers, encode_chunked=chunked)
+        r = c.getresponse()
+        answer = r.read()
+        return r.status, struct.unpack(">H", answer[2:4])[0] if r.status == 200 else None, answer
+
+    send.received, send.jobs, send.port = received, tmp_path / "jobs", port
+    yield send
+    server.shutdown()
+    server.server_close()
+
+
+NAME = (0x42, "job-name", "12 - Olá.odt".encode())  # CUPS puts its job number in front
+
+
+@pytest.mark.parametrize("chunked", [False, True])
+def test_a_print_is_taken_whole_with_its_name(printer, chunked):
+    assert printer(ipp.PRINT_JOB, NAME, document=PDF, chunked=chunked)[:2] == (200, 0)
+    [(source, plotter, name)] = printer.received
+    assert source.read_bytes() == PDF and (plotter, name) == (AX4, "Olá.odt")
+
+
+def test_describes_a_printer_that_takes_pdf(printer):
+    status, code, answer = printer(ipp.GET_PRINTER_ATTRIBUTES)
+    assert (status, code) == (200, 0)
+    for text in (b"application/pdf", b"AX4 Plotter", b"iso_a4_210x297mm", b"/ipp/print/ax4"):
+        assert text in answer
+
+
+def test_only_pdf_is_accepted(printer):
+    assert printer(ipp.PRINT_JOB, document=b"\x89PNG")[1] == 0x040A
+    assert printer.received == [] and list(printer.jobs.iterdir()) == []
+
+
+def test_a_print_that_breaks_off_leaves_nothing(printer):
+    assert printer(ipp.PRINT_JOB, cut=20)[0] == 400
+    assert printer.received == [] and list(printer.jobs.iterdir()) == []
+
+
+def test_a_print_that_is_too_large_is_refused(printer, monkeypatch):
+    monkeypatch.setattr(ipp, "MAX_DOCUMENT", 1000)
+    assert printer(ipp.PRINT_JOB, document=PDF)[1] == 0x0408
+    assert printer.received == [] and list(printer.jobs.iterdir()) == []
+
+
+def test_unknown_operations_and_plotters(printer):
+    assert printer(0x3FFF)[1] == 0x0501
+    assert printer(ipp.PRINT_JOB, document=PDF, path="/ipp/print/other")[0] == 404
+
+
+def test_cups_calls_this_computer_localhost(printer):
+    port = printer.port
+    assert printer(ipp.PRINT_JOB, document=PDF, Host=f"localhost:{port}")[:2] == (200, 0)
+    assert printer(ipp.PRINT_JOB, document=PDF, Host=f"localhost:{port}", Origin=f"http://localhost:{port}")[0] == 403
+
+
+def test_web_pages_cannot_print(printer):
+    assert printer(ipp.PRINT_JOB, document=PDF, Origin="http://evil.example")[0] == 403
+    assert printer(ipp.PRINT_JOB, document=PDF, Host="evil.example")[0] == 403
+    assert printer(ipp.PRINT_JOB, document=PDF, Content_Type="text/plain")[0] == 415
+    assert printer.received == []
+
+
+def test_nothing_is_accepted_where_windows_does_the_printing(tmp_path):
+    server = make_server(tmp_path, tmp_path, 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    c = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
+    c.request("POST", "/ipp/print/ax4", b"x", {"Content-Type": "application/ipp"})
+    assert c.getresponse().status == 404
+    server.shutdown()
+    server.server_close()

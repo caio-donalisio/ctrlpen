@@ -23,6 +23,12 @@ JOB_ID = re.compile(r"[0-9]{8}-[0-9]{6}-[0-9a-f]{6}")
 KEEP_DAYS = 7
 
 
+def new_job_folder(jobs: Path) -> Path:
+    folder = jobs / f"{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(3)}"
+    folder.mkdir(parents=True)
+    return folder
+
+
 def take_finished(spool: Path, jobs: Path) -> Path | None:
     """Move a complete print file into a new job folder, freeing the way for the next print."""
     try:
@@ -32,8 +38,7 @@ def take_finished(spool: Path, jobs: Path) -> Path | None:
                 return None
     except (FileNotFoundError, PermissionError):
         return None
-    folder = jobs / f"{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(3)}"
-    folder.mkdir(parents=True)
+    folder = new_job_folder(jobs)
     try:
         os.replace(spool, folder / "source.pdf")
     except OSError as e:
@@ -44,12 +49,12 @@ def take_finished(spool: Path, jobs: Path) -> Path | None:
     return folder / "source.pdf"
 
 
-def make_job(source: Path, plotter: Plotter) -> str:
+def make_job(source: Path, plotter: Plotter, print_name: str | None = None) -> str:
     """Convert a taken print. A file that can't be read still gives a job, to tell the user."""
     folder = source.parent
     pages, warnings, name = [], [], plotter.name
     try:
-        name = _title(source) or name
+        name = (print_name or "").strip()[:80] or _title(source) or name
         for i, page in enumerate(converted := convert_pdf(source), 1):
             title = name if len(converted) == 1 else f"{name} ({i})"
             write_kgz(page, title, folder / f"page-{i}.kgz")

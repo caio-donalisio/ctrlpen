@@ -7,7 +7,7 @@ import { useLibrary } from '../store/library'
 
 const KEY = 'pp-plotter'
 
-/** The Windows printer the last print was sent to. */
+/** The system printer the last print was sent to. */
 export function rememberPlotter(name: string): void {
   try {
     localStorage.setItem(KEY, name)
