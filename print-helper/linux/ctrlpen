@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# The ctrlpen command: open the app, manage plotters, uninstall.
+set -euo pipefail
+home=${XDG_DATA_HOME:-$HOME/.local/share}/ctrlpen
+python=$home/helper/.venv/bin/python
+export PATH=$PATH:/usr/sbin
+
+helpers() { # only our own: the whole path is part of the command
+  local pid
+  for pid in $(pgrep -u "$(id -u)" -f -- '-m pen_printer'); do
+    case "$(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null)" in "$python -m pen_printer "*) echo "$pid" ;; esac
+  done
+}
+answers() { "$python" -c 'import urllib.request as u; u.urlopen("http://127.0.0.1:8737/", timeout=2)' 2>/dev/null; }
+
+case ${1:-open} in
+  open) exec "$python" -m pen_printer --open ;;
+  run) exec "$python" -m pen_printer ;;
+  start)
+    answers && exit 0
+    setsid "$python" -m pen_printer >/dev/null 2>&1 </dev/null &
+    for _ in $(seq 40); do sleep 0.5; answers && exit 0; done
+    echo "The print helper did not start. See $home/helper.log." >&2
+    exit 1
+    ;;
+  stop)
+    for pid in $(helpers); do kill "$pid" 2>/dev/null || true; done
+    for _ in $(seq 20); do [ -n "$(helpers)" ] || exit 0; sleep 0.2; done
+    ;;
+  add | remove | list) exec "$python" -m pen_printer.cups "$@" ;;
+  uninstall)
+    "$python" -m pen_printer.cups remove-all
+    "$0" stop
+    rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/ctrlpen.desktop" \
+      "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/ctrlpen.desktop" "$HOME/.local/bin/ctrlpen"
+    cd /
+    for part in app helper jobs spool plotters.json helper.log helper.log.1 ctrlpen; do rm -rf "${home:?}/$part"; done
+    rmdir "$home" 2>/dev/null || true
+    echo 'CtrlPen is removed. Drawings you saved in the browser are still there, and so is uv.'
+    ;;
+  *)
+    echo 'Usage: ctrlpen [open | add --name NAME --preset PRESET [--paper A4] | remove --name NAME | list | start | stop | uninstall]' >&2
+    exit 1
+    ;;
+esac

@@ -43,7 +43,7 @@ export function HelpDialog() {
   return (
     <Modal title="About CtrlPen" onClose={() => setHelpOpen(false)}>
       <p className="text-sm leading-relaxed text-text">
-        Print to your pen plotter from any Windows app, or draw a page here and plot it. Your
+        Print to your pen plotter from any app, or draw a page here and plot it. Your
         documents stay on this computer.
       </p>
       <p className="mt-2 text-sm leading-relaxed text-muted">

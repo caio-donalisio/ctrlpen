@@ -1,4 +1,4 @@
-"""The list of plotters, written by the Windows scripts."""
+"""The list of plotters, written by the Windows scripts or, on Linux, by cups.py."""
 
 import json
 import logging

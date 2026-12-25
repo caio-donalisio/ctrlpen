@@ -1,5 +1,7 @@
 # Getting started
 
+On Linux, [install it this way](linux.md) and go on from [step 3](#3-print-a-page).
+
 From nothing to the first drawing. You need a pen plotter with a USB cable, a Windows 10 or 11
 computer, and Edge or Chrome.
 
