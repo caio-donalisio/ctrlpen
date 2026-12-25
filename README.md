@@ -64,8 +64,8 @@ You need Windows 10 or 11, and Edge or Chrome.
 3. Double-click **Install.cmd**.
 
 The installer asks for your plotter's name and type, and Windows asks for administrator approval to
-add the printer. Then print something to it: the page opens in CtrlPen, and nothing moves until you
-press **Print**.
+add the printer. Then print something to it: the page opens in CtrlPen, a tab in your browser, and nothing
+moves until you press **Print**. To open CtrlPen without printing, go to http://127.0.0.1:8737.
 
 [Getting started](docs/getting-started.md) goes through it step by step, up to the first drawing.
 
