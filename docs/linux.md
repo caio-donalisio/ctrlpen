@@ -57,5 +57,9 @@ CtrlPen acts as a network printer that only your own computer can reach, at 127.
 CUPS sends each page there as a PDF. The print helper starts when you log in. Prints made while it isn't running wait
 in the queue.
 
+Only the user who installed it can print to it. Still, on a computer that you share with people you don't trust, don't
+use it for private documents: while your print helper isn't running, another user's program could take its place
+and receive what is waiting.
+
 If nothing opens after you print, look in `~/.local/share/ctrlpen/helper.log`, and check that `lpstat -t` shows the
 printer as enabled.
