@@ -28,6 +28,7 @@ import { PreviewLayer } from './PreviewLayer'
 import { NodeEditLayer, NODE_ANCHOR, NODE_MIDPOINT } from './NodeEditLayer'
 import { GhostLayer } from './GhostLayer'
 import { FiducialLayer } from './FiducialLayer'
+import { MagnetLayer } from './MagnetLayer'
 import { SnapGrid } from './SnapLayer'
 import { useViewColors } from '../store/viewColors'
 import { useSnap } from '../store/snap'
@@ -667,6 +668,7 @@ export function Canvas() {
               return <ContainerNode key={el.id} element={el} membersOf={membersOf} pxPerMm={scale} interactive={interactive} />
             return <ElementNode key={el.id} element={el} pxPerMm={scale} interactive={interactive} />
           })}
+          <MagnetLayer pxPerMm={scale} />
           {previewActive && <PreviewLayer pxPerMm={scale} />}
           {!previewActive && !placing && <GhostLayer />}
           {!previewActive && !placing && <NodeEditLayer pxPerMm={scale} />}

@@ -26,6 +26,8 @@ Choose the plotter in the print dialog, like any other printer:
   stops for each change.
 - **Checks the paper first.** The raised pen traces the edge of the sheet, so you can straighten it
   before any ink goes down.
+- **Finds room for magnets.** It suggests where magnets can hold the paper out of the pen's way, and points at each
+  place with the pen.
 - **Calibrates itself with you.** Four small test drawings on one sheet find the best speed, correct the size,
   measure how thick your pen draws and cut the time it takes to lift.
 - **Shows the pen as it draws.** Follow the position and time left, pause, and resume a print that was

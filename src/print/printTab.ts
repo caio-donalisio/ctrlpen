@@ -3,6 +3,7 @@
 import { generationStatus } from '../api'
 import { generateElsewhere } from '../core/generation'
 import { runPipeline } from '../core/pipeline'
+import type { GrblTape } from '../core/pipeline/grblTape'
 import { useAutoPlot } from '../store/autoPlot'
 import { useDoc } from '../store/document'
 import { useDocuments } from '../store/documents'
@@ -158,6 +159,38 @@ export async function estimateOtherSheetsMs(wanted: () => boolean): Promise<numb
     total += known.ms
   }
   return wanted() ? total : null
+}
+
+/** The other pages' moves, with the content they were planned from. */
+const plans = new Map<string, { content: string; tape: GrblTape }>()
+
+/** All the moves of the open page and of the rest of its print, or null if they can't be told or
+ *  `wanted` says no meanwhile. GRBL only. */
+export async function printTapes(wanted: () => boolean): Promise<GrblTape[] | null> {
+  const failed = await ready()
+  if (failed || !wanted()) return null
+  const { elements, profile, fiducial } = useDoc.getState()
+  const open = await runPipeline(elements, profile, fiducial)
+  if (open.kind !== 'grbl') return null
+  const tapes = [open.tape]
+  const { activeId, index } = useDocuments.getState()
+  const pages = pagesOf(activeId).filter((id) => index.some((d) => d.id === id))
+  for (const id of sheetsLeft(elements, pages, activeId)) {
+    const page = readDoc(id)
+    if (!page) return null
+    const content = JSON.stringify([page.elements, page.profile, page.fiducial])
+    let known = plans.get(id)
+    if (known?.content !== content) {
+      if (!(await generateElsewhere(page.elements))) return null
+      await sleep(0) // let the window respond between pages
+      if (!wanted() || usePlotSession.getState().phase !== 'idle') return null
+      const out = await runPipeline(page.elements, page.profile, page.fiducial)
+      if (out.kind !== 'grbl') return null
+      plans.set(id, (known = { content, tape: out.tape }))
+    }
+    tapes.push(known.tape)
+  }
+  return wanted() ? tapes : null
 }
 
 const explain = (why: string) =>

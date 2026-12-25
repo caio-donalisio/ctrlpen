@@ -15,19 +15,19 @@ export function outlineProfile(profile: GrblProfile): GrblProfile {
   return { ...profile, preamble: '', postamble: '' }
 }
 
-/** Work zero is the paper's starting corner for either bed origin, as in a plot. */
-export function outlineTape(paper: { width: number; height: number }, profile: GrblProfile): GrblTape {
-  const w = Math.min(paper.width, profile.bed.width)
-  const h = Math.min(paper.height, profile.bed.height)
+/** Raised moves from work zero, the paper's starting corner for either bed origin, as in a plot. After
+ *  a stop with `wait` the job asks before it goes on. */
+export function raisedTape(stops: { x: number; y: number; wait?: boolean }[]): GrblTape {
   // [kind, x, y, distance]
   const steps: [number, number, number, number][] = [[SEG.penUp, 0, 0, 0]]
   let [x, y, dist] = [0, 0, 0]
-  for (const [toX, toY] of [[w, 0], [w, h], [0, h], [0, 0]]) {
+  for (const { x: toX, y: toY, wait } of stops) {
     const len = Math.hypot(toX - x, toY - y)
     const n = Math.max(1, Math.ceil(len / MAX_SEG_MM))
     for (let i = 1; i <= n; i++)
       steps.push([SEG.motion, x + ((toX - x) * i) / n, y + ((toY - y) * i) / n, dist + (len * i) / n])
     ;[x, y, dist] = [toX, toY, dist + len]
+    if (wait) steps.push([SEG.pauseFiducial, x, y, dist])
   }
   const length = steps.length
   return {
@@ -45,6 +45,12 @@ export function outlineTape(paper: { width: number; height: number }, profile: G
   }
 }
 
+export function outlineTape(paper: { width: number; height: number }, profile: GrblProfile): GrblTape {
+  const w = Math.min(paper.width, profile.bed.width)
+  const h = Math.min(paper.height, profile.bed.height)
+  return raisedTape([{ x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }, { x: 0, y: 0 }])
+}
+
 /** Less room than this around the sheet, and the start has to be the plotter's own corner. */
 const TIGHT_MM = 10
 
@@ -60,6 +66,7 @@ export function outlineNotice(paper: { width: number; height: number }, profile:
     corner ? 'The raised pen first goes back to the corner you set.' : penAway ? PUT_PEN_BACK : '',
     `${corner ? 'Then it goes' : 'The raised pen will go'} ${Math.round(paper.width)} mm ${across} and ${Math.round(paper.height)} mm ${along}, ` +
       `as seen on the screen${corner ? '' : ', counted from where the pen is now'}.`,
+    'Take any magnets off the edge first.',
     tight
       ? `That is nearly all the plotter can reach (${bed.width} × ${bed.height} mm), so ${corner ? 'that corner must be' : 'the pen must start'} at the very ` +
         `end of its travel, in the plotter's ${origin} corner (the black dot on the screen). From anywhere else it will hit the frame.`

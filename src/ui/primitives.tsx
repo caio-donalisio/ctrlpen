@@ -275,6 +275,7 @@ export function Modal({
   className,
   aside,
   keepOnOutsideClick,
+  pageInUse,
 }: {
   title: string
   onClose: () => void
@@ -283,6 +284,8 @@ export function Modal({
   aside?: boolean
   /** For dialogs with edits that a stray click would lose. */
   keepOnOutsideClick?: boolean
+  /** The page behind can be clicked while the window is open. */
+  pageInUse?: boolean
 }) {
   const panel = useRef<HTMLDivElement>(null)
   const drag = useWindowDrag(panel)
@@ -302,7 +305,7 @@ export function Modal({
         onClose()
         return
       }
-      if (e.key !== 'Tab' || !panel.current) return
+      if (e.key !== 'Tab' || pageInUse || !panel.current) return
       // Minimal focus trap: keep Tab within the panel's focusable descendants.
       const f = panel.current.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
@@ -324,12 +327,13 @@ export function Modal({
       document.removeEventListener('keydown', onKey)
       restore?.focus?.()
     }
-  }, [onClose])
+  }, [onClose, pageInUse])
 
   return (
     <div
       className={cx(
         'fixed inset-0 z-50 flex items-center p-4',
+        pageInUse && 'pointer-events-none',
         aside ? 'justify-end' : 'justify-center bg-black/40 backdrop-blur-[1px]',
       )}
       onPointerDown={(e) => {
@@ -346,7 +350,7 @@ export function Modal({
       <div
         ref={panel}
         role="dialog"
-        aria-modal="true"
+        aria-modal={!pageInUse}
         aria-labelledby={titleId}
         tabIndex={-1}
         style={drag.style}
@@ -354,6 +358,7 @@ export function Modal({
         className={cx(
           'flex max-h-[85vh] w-[min(34rem,92vw)] flex-col overflow-hidden rounded-card border ' +
             'border-border bg-surface shadow-panel outline-none',
+          pageInUse && 'pointer-events-auto',
           className,
         )}
       >

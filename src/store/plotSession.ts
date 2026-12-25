@@ -11,7 +11,7 @@ import { runPipeline } from '../core/pipeline'
 import type { GrblTape } from '../core/pipeline/grblTape'
 import { buildToolpath, type Toolpath } from '../core/preview/toolpath'
 import type { GrblProfile } from '../core/types'
-import { penParkInPage } from '../core/pipeline/toMachine'
+import { penParkInPage, toMachine } from '../core/pipeline/toMachine'
 import { SEG, STEPS_PER_MM } from '../core/pipeline/planTypes'
 import { validateProfile } from '../core/profileValidation'
 import { PlotRun } from '../output/ebb/session'
@@ -24,6 +24,7 @@ import { usePreview } from './preview'
 import { useDocuments } from './documents'
 import { estimateGrblMs } from '../print/autoPlot'
 import { calibrationTape, testDrawing, type CalibrationTest } from '../print/calibration'
+import { pointTape, POINT_SPEED, type Place } from '../print/magnets'
 import { outlineNotice, outlineProfile, outlineTape, OUTLINE_SPEED } from '../print/outline'
 import { isPenAway, PUT_PEN_BACK, setPenAway } from '../print/penAway'
 import { confirmDialog } from './dialogs'
@@ -62,6 +63,8 @@ interface PlotSessionStore {
   traceOutline: () => Promise<void>
   /** Draw a calibration test beside the page's own drawing, which it leaves alone. */
   calibrate: (test: CalibrationTest) => Promise<'done' | 'cancelled' | null>
+  /** Hold the raised pen above a place (machine mm) until `confirmPrompt`, then bring it back (GRBL only). */
+  pointAt: (place: Place) => Promise<'done' | 'cancelled' | null>
   pause: () => void
   resume: () => void
   cancel: () => void
@@ -148,12 +151,14 @@ interface AsideJob {
   toolpath: Toolpath
   totalMs: number
   opts: ConstructorParameters<typeof GrblRun>[4]
+  /** Wait where the tape asks to, for `confirmPrompt`. */
+  waits?: boolean
   /** What to say at the end, if nothing else shows that it is over. */
   done?: string
 }
 
 /** Run a job that is not the page itself, such as the paper outline. There is nothing to resume. */
-async function runAside({ name, tape, grbl, profile, toolpath, totalMs, opts, done }: AsideJob): Promise<'done' | 'cancelled' | null> {
+async function runAside({ name, tape, grbl, profile, toolpath, totalMs, opts, waits, done }: AsideJob): Promise<'done' | 'cancelled' | null> {
   const set = usePlotSession.setState
   useTools.getState().setTool('select')
   usePreview.getState().enterDriven(toolpath)
@@ -168,7 +173,12 @@ async function runAside({ name, tape, grbl, profile, toolpath, totalMs, opts, do
       {
         onPaused: () => set({ phase: 'paused' }),
         onResumed: () => set({ phase: 'plotting' }),
-        prompt: async () => true,
+        prompt: async () =>
+          !waits ||
+          new Promise<boolean>((resolve) => {
+            promptResolve = resolve
+            set({ phase: 'waiting' })
+          }),
         onProgress: () => {},
         onDist: (mm) => {
           playhead.onDist(mm)
@@ -192,6 +202,7 @@ async function runAside({ name, tape, grbl, profile, toolpath, totalMs, opts, do
     playhead.stop()
     window.removeEventListener('beforeunload', blockUnload)
     run = null
+    promptResolve = null
     usePreview.getState().exit()
     set({ phase: 'idle' })
   }
@@ -404,6 +415,28 @@ export const usePlotSession = create<PlotSessionStore>((set, get) => ({
       toolpath: buildToolpath(drawing, penParkInPage(profile)),
       totalMs: estimateGrblMs(tape, profile),
       opts: { fromCorner: grbl.cornerSet && !profile.homing },
+    })
+  },
+
+  pointAt: async (place) => {
+    if (get().phase !== 'idle') return null
+    const { profile } = useDoc.getState()
+    const grbl = currentGrbl()
+    if (profile.kind !== 'grbl' || !grbl || validateProfile(profile).length) return null
+    const safe = outlineProfile(profile)
+    const tape = pointTape(place)
+    const speed = Math.min(POINT_SPEED, profile.feeds.travel)
+    const park = penParkInPage(profile)
+    const there = toMachine(place, profile) // the flip is its own inverse
+    return runAside({
+      name: 'Showing the place',
+      tape,
+      grbl,
+      profile: safe,
+      toolpath: buildToolpath([there, park].map(({ x, y }) => ({ points: [{ x, y }], pen: 0, reversible: false })), park),
+      totalMs: (tape.totalDist / speed) * 60_000,
+      opts: { slowTravel: speed, holdToPause: true, fromCorner: grbl.cornerSet && !profile.homing },
+      waits: true,
     })
   },
 

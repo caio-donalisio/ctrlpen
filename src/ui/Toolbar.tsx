@@ -13,6 +13,7 @@ import {
   MoreHorizontal,
   Palette,
   Ruler,
+  Magnet,
   Maximize,
   Focus,
   MousePointer2,
@@ -42,6 +43,7 @@ import { SerialPlotCluster } from './PlotHUD'
 import { Button, IconButton, Menu, MenuItem, MenuSeparator } from './primitives'
 import { ViewColorsDialog } from './ViewColorsDialog'
 import { CalibrateDialog } from './CalibrateDialog'
+import { MagnetsDialog } from './MagnetsDialog'
 import { DocumentMenu } from './DocumentMenu'
 import { PageControls } from './PageControls'
 import { useViewport } from '../store/viewport'
@@ -90,6 +92,8 @@ export function Toolbar() {
   const closeColors = useCallback(() => setColorsOpen(false), [])
   const [calibrateOpen, setCalibrateOpen] = useState(false)
   const closeCalibrate = useCallback(() => setCalibrateOpen(false), [])
+  const [magnetsOpen, setMagnetsOpen] = useState(false)
+  const closeMagnets = useCallback(() => setMagnetsOpen(false), [])
 
   // The bound printer may have vanished from the extension since the profile was saved; gate the
   // Plot button on the live granted list (probed once here — the toolbar is always mounted).
@@ -301,6 +305,11 @@ export function Toolbar() {
             <Ruler size={15} /> Calibrate…
           </MenuItem>
         )}
+        {machineKind === 'grbl' && (
+          <MenuItem disabled={sessionActive} onClick={() => setMagnetsOpen(true)}>
+            <Magnet size={15} /> Place magnets…
+          </MenuItem>
+        )}
         <MenuItem onClick={() => setColorsOpen(true)}>
           <Palette size={15} /> Paper and background…
         </MenuItem>
@@ -326,6 +335,7 @@ export function Toolbar() {
       </Menu>
       {colorsOpen && <ViewColorsDialog onClose={closeColors} />}
       {calibrateOpen && <CalibrateDialog onClose={closeCalibrate} />}
+      {magnetsOpen && <MagnetsDialog onClose={closeMagnets} />}
       </div>
     </header>
   )

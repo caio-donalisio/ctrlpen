@@ -81,6 +81,24 @@ moves slowly around the edge of the sheet and returns. If it doesn't follow the 
 the sheet, put the pen back on the corner, and trace again. When it does, press Print without moving
 the pen or the paper. The outline has the size of the printed page, or A4 for other documents.
 
+### Hold the paper with magnets (GRBL)
+
+On a steel base, small disk magnets hold the sheet flat. **Place magnets**, in the **...** menu, shows on the page where
+they can go: numbered gray disks, true to size, with a dashed ring for the space the pen holder needs.
+
+1. Enter the **Magnet radius**, the **Gap for the pen holder** (from the pen's tip to the farthest side of its holder,
+   plus a little) and how many magnets you have.
+2. Put the pen above the paper's starting corner and press **Set corner**.
+3. Click a disk, on the page or by its number. The raised pen goes there and waits. Mark the place, press **Send the pen
+   back**, and put the magnet down once the pen is gone.
+
+The magnets may be tall: the pen passes over none of them, not even raised, and neither do Stop and Resume. The places
+suit all pages of the print, but only as they are now, so look again after changing one. If there are too few, use
+smaller magnets or a wider margin; 15 mm is usually enough for three or four. The corner the pen starts from always stays free.
+
+Only the pen and its holder are taken into account, not the arm that carries them: check that it clears your magnets.
+Take the magnets off before **Trace paper outline**, which follows the edge, and before **Calibrate**.
+
 ### Calibrate (GRBL)
 
 **Calibrate**, in the **...** menu, draws four tests and sets the plotter up from what you see on the
