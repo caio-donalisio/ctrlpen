@@ -1,13 +1,16 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import '../elements/text'
-import { exportDocumentContainer } from '../output/container'
+import { exportDocumentContainer, parseDocumentContainer } from '../output/container'
 import { useDoc } from './document'
 import { useDocuments } from './documents'
-import { openExample, shouldOpenExample } from './example'
+import { EXAMPLE_NAME, openExample, shouldOpenExample } from './example'
 import { documentFile, loadStoredDoc } from './persistence/schema'
 
 // The browser-only half of opening a document (tab storage, undo history) is not here to run.
 beforeEach(() => {
+  useDocuments.setState({ index: [] })
+  useDoc.setState({ elements: [] })
   const data = new Map<string, string>()
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => data.get(k) ?? null,
@@ -24,12 +27,15 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('opens only when asked, in a browser with no work in it', () => {
-  expect(shouldOpenExample('?example', 0, 0)).toBe(true)
-  expect(shouldOpenExample('', 0, 0)).toBe(false)
-  expect(shouldOpenExample('?example', 1, 0)).toBe(false)
-  expect(shouldOpenExample('?example', 0, 1)).toBe(false)
-  expect(shouldOpenExample('?example&print=20261225-101010-abcdef', 0, 0)).toBe(false)
+it('opens only when asked', () => {
+  expect(shouldOpenExample('?example')).toBe(true)
+  expect(shouldOpenExample('')).toBe(false)
+  expect(shouldOpenExample('?example&print=20261225-101010-abcdef')).toBe(false)
+})
+
+it('knows the name of the example it ships', async () => {
+  const file = await parseDocumentContainer(new Blob([readFileSync('public/example.kgz')]))
+  expect(file.status === 'ok' && file.value.name).toBe(EXAMPLE_NAME)
 })
 
 it('leaves the blank page when the file does not load', async () => {
@@ -69,4 +75,35 @@ it('opens the example as a document of its own', async () => {
   await openExample('?example')
   expect(useDocuments.getState().activeName).toBe('Hello')
   expect(useDoc.getState().elements).toHaveLength(1)
+})
+
+const meta = (id: string, name: string) => ({ id, name, updatedAt: 1 })
+
+it('opens in a browser that has other pages, next to them', async () => {
+  useDocuments.setState({ index: [meta('mine', 'My page')], activeId: 'mine', activeName: 'My page' })
+  useDoc.getState().addElement('text', { text: 'mine' })
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(await exampleFile()))
+  await openExample('?example')
+  expect(useDocuments.getState().activeName).toBe('Hello')
+  expect(useDocuments.getState().index).toContainEqual(meta('mine', 'My page'))
+})
+
+it('goes back to the copy already saved instead of adding another', async () => {
+  useDocuments.setState({ index: [meta('mine', 'My page'), meta('saved', EXAMPLE_NAME)], activeId: 'blank' })
+  const open = vi
+    .spyOn(useDocuments.getState(), 'openDocument')
+    .mockImplementation((id) => useDocuments.setState({ activeId: id }))
+  const fetched = vi.fn()
+  vi.stubGlobal('fetch', fetched)
+  await openExample('?example')
+  expect(open).toHaveBeenCalledWith('saved')
+  expect(fetched).not.toHaveBeenCalled()
+})
+
+it('gets a new copy when the saved one cannot be read', async () => {
+  useDocuments.setState({ index: [meta('gone', EXAMPLE_NAME)], activeId: 'blank' })
+  vi.spyOn(useDocuments.getState(), 'openDocument').mockImplementation(() => {})
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(await exampleFile()))
+  await openExample('?example')
+  expect(useDocuments.getState().activeName).toBe('Hello')
 })
